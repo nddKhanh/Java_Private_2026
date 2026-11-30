@@ -3,6 +3,22 @@
 Ghi các thay đổi đã hoàn thành theo kết quả cuối cùng.
 Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay đổi.
 
+## 2026-11-30 — Phòng chờ: chọn chỗ bằng mã trận
+
+### Added
+
+- Phòng chờ có ghế khán giả không giới hạn; người vào bằng mã trận ngồi ghế khán giả rồi bấm vào ô trống để vào đội.
+
+### Changed
+
+- Bỏ token đội; mã trận là lời mời, ai có mã cũng chọn được ô trống của đội bất kỳ.
+- Trước khi bắt đầu có thể đổi đội hoặc ra ghế khán giả, mỗi lần đổi chỗ thì Desktop phải Pair lại; khi trận đã chạy, vị trí được giữ cố định.
+- Desktop báo rõ khi tài khoản đang ở ghế khán giả mà bấm Pair.
+
+### Verified
+
+- `mvnw test`, 35 test web và `npm run build` pass.
+
 ## 2026-11-30 — Đồ họa đợt 3: chuyển động trên bản đồ
 
 ### Added

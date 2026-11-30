@@ -62,11 +62,9 @@ class LobbyFlowIntegrationTest {
         JsonNode lobby = objectMapper.readTree(created.getBody());
         String matchCode = lobby.path("matchCode").asText();
         String pairingKey = lobby.path("pairingKey").asText();
-        String teamOneToken = lobby.path("teams").get(0).path("token").asText();
-        String teamTwoToken = "RED";
         assertEquals(6, matchCode.length());
         assertEquals(6, pairingKey.length());
-        assertEquals("BLUE", teamOneToken);
+        assertTrue(lobby.path("teams").get(0).path("token").isMissingNode());
         assertEquals(1, lobby.path("teams").get(0).path("members").size());
 
         ResponseEntity<String> paired = restTemplate.getForEntity(
@@ -78,16 +76,24 @@ class LobbyFlowIntegrationTest {
         assertTrue(pairing.path("serverUrl").asText().endsWith("/game"));
         assertTrue(pairing.path("teams").isMissingNode());
 
+        String seatPath = "/api/lobbies/" + matchCode + "/seat";
+        String controlPath = "/api/desktop/pairing/" + pairingKey + "/control";
         ResponseEntity<String> joined = exchange(
-                "/api/lobbies/join", HttpMethod.POST, secondToken,
-                Map.of("matchCode", matchCode, "teamToken", teamTwoToken)
+                "/api/lobbies/join", HttpMethod.POST, secondToken, Map.of("matchCode", matchCode)
         );
         assertEquals(HttpStatus.OK, joined.getStatusCode());
-        assertEquals(1, objectMapper.readTree(joined.getBody()).path("teams").get(1).path("members").size());
-        org.junit.jupiter.api.Assertions.assertNull(lobbyService.resolveTeamId(matchCode, teamTwoToken));
+        assertEquals(1, objectMapper.readTree(joined.getBody()).path("spectators").size());
+        org.junit.jupiter.api.Assertions.assertNull(lobbyService.resolveTeamId(matchCode, secondToken));
+        assertTrue(lobbyService.isMember(matchCode, secondToken));
+        ResponseEntity<String> spectatorControl = exchange(controlPath, HttpMethod.POST, secondToken, Map.of());
+        assertEquals("NO_TEAM_SEAT", objectMapper.readTree(spectatorControl.getBody()).path("code").asText());
+
+        ResponseEntity<String> seated = exchange(seatPath, HttpMethod.POST, secondToken, Map.of("teamId", "TEAM_2"));
+        assertEquals(HttpStatus.OK, seated.getStatusCode());
+        assertEquals(1, objectMapper.readTree(seated.getBody()).path("teams").get(1).path("members").size());
+        assertEquals(0, objectMapper.readTree(seated.getBody()).path("spectators").size());
         assertEquals("TEAM_2", lobbyService.resolveTeamId(matchCode, secondToken));
 
-        String controlPath = "/api/desktop/pairing/" + pairingKey + "/control";
         ResponseEntity<String> control = exchange(controlPath, HttpMethod.POST, secondToken, Map.of());
         assertEquals(HttpStatus.OK, control.getStatusCode());
         JsonNode desktop = objectMapper.readTree(control.getBody());
@@ -100,10 +106,8 @@ class LobbyFlowIntegrationTest {
         org.junit.jupiter.api.Assertions.assertNull(lobbyService.resolveTeamId(matchCode, controlToken));
         assertEquals("TEAM_2", lobbyService.resolveTeamId(matchCode, renewedToken));
 
-        ResponseEntity<String> full = exchange(
-                "/api/lobbies/join", HttpMethod.POST, thirdToken,
-                Map.of("matchCode", matchCode, "teamToken", teamOneToken)
-        );
+        exchange("/api/lobbies/join", HttpMethod.POST, thirdToken, Map.of("matchCode", matchCode));
+        ResponseEntity<String> full = exchange(seatPath, HttpMethod.POST, thirdToken, Map.of("teamId", "TEAM_1"));
         assertEquals(HttpStatus.CONFLICT, full.getStatusCode());
         assertEquals("TEAM_FULL", objectMapper.readTree(full.getBody()).path("code").asText());
 
@@ -116,11 +120,15 @@ class LobbyFlowIntegrationTest {
         assertEquals(2, matchRegistry.require(matchCode).state().teams().stream()
                 .map(com.antcolonywars.core.Team::factionId).distinct().count());
         ResponseEntity<String> rejoined = exchange(
-                "/api/lobbies/join", HttpMethod.POST, secondToken,
-                Map.of("matchCode", matchCode, "teamToken", teamTwoToken)
+                "/api/lobbies/join", HttpMethod.POST, secondToken, Map.of("matchCode", matchCode)
         );
         assertEquals(HttpStatus.OK, rejoined.getStatusCode());
         assertEquals(1, objectMapper.readTree(rejoined.getBody()).path("teams").get(1).path("members").size());
+        Map<String, Object> toSpectators = new java.util.HashMap<>();
+        toSpectators.put("teamId", null);
+        ResponseEntity<String> locked = exchange(seatPath, HttpMethod.POST, secondToken, toSpectators);
+        assertEquals("MATCH_ALREADY_STARTED", objectMapper.readTree(locked.getBody()).path("code").asText());
+        assertEquals("TEAM_2", lobbyService.resolveTeamId(matchCode, renewedToken));
     }
 
     private String registerAndLogin(String username, String password) throws Exception {

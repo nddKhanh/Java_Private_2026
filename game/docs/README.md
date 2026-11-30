@@ -72,9 +72,11 @@ Máy chủ mở `http://127.0.0.1:5173/`; các máy cùng Wi-Fi mở `http://IP_
 Ví dụ: `http://192.168.1.23:5173/`.
 
 Đăng ký bằng username/password trên web.
-Sau khi đăng nhập, chọn **Tạo trận** để nhập JSON map script hoặc **Tìm trận** để nhập mã trận cùng token đội.
-Phòng chờ hiển thị mã trận, pairing key, token màu của đội mình, slot tài khoản và nút bắt đầu dành cho chủ phòng.
-Token màu chỉ dùng để mời người vào đội, không dùng để điều khiển quân.
+Sau khi đăng nhập, chọn **Tạo trận** để nhập JSON map script hoặc **Tìm trận** để nhập mã trận.
+Phòng chờ hiển thị mã trận, pairing key, slot tài khoản của từng đội, ghế khán giả và nút bắt đầu dành cho chủ phòng.
+Người mới vào ngồi ghế khán giả rồi bấm vào một ô trống để vào đội; ghế khán giả không giới hạn số người.
+Trước khi bắt đầu có thể đổi đội hoặc ra ghế khán giả, và mỗi lần đổi chỗ thì Desktop phải Pair lại.
+Khi trận đã chạy, mọi vị trí được giữ cố định để không ai đổi đội mà xem được hàng chờ lệnh của đội khác.
 
 Terminal thứ ba chạy một bot mẫu:
 
@@ -129,9 +131,10 @@ Lệnh đã vào hàng chờ vẫn chạy sau khi dừng chương trình; dùng 
 
 REST API hỗ trợ đăng ký qua `POST /api/accounts`, đăng nhập qua `POST /api/sessions`, xem account qua `GET /api/lobby/me` và join team qua `PUT /api/lobby/membership`.
 Web viewer gọi trực tiếp các API này; display name mặc định bằng username nên form đăng ký chỉ cần username/password.
-Lobby động dùng `POST /api/lobbies`, `POST /api/lobbies/join`, `GET /api/lobbies/{matchCode}` và `POST /api/lobbies/{matchCode}/start`.
+Lobby động dùng `POST /api/lobbies`, `POST /api/lobbies/join`, `GET /api/lobbies/{matchCode}`, `POST /api/lobbies/{matchCode}/seat` và `POST /api/lobbies/{matchCode}/start`.
+`seat` nhận `teamId` của đội muốn ngồi, hoặc `null` để ra ghế khán giả.
 Desktop pairing dùng `GET /api/desktop/pairing/{key}` để tìm server và nhận WebSocket URL, match code cùng trạng thái.
-Sau đó Desktop đăng nhập và gọi `POST /api/desktop/pairing/{key}/control` để nhận token điều khiển cho đội của tài khoản; tài khoản chưa vào trận nhận lỗi `NOT_IN_MATCH`.
+Sau đó Desktop đăng nhập và gọi `POST /api/desktop/pairing/{key}/control` để nhận token điều khiển cho đội của tài khoản; tài khoản chưa vào trận nhận lỗi `NOT_IN_MATCH`, tài khoản đang ở ghế khán giả nhận lỗi `NO_TEAM_SEAT`.
 Token điều khiển chỉ dùng được trong trận đó và được thay mới ở mỗi lần Pair.
 Mật khẩu được lưu bằng BCrypt; session token trả về cho client chỉ được lưu dưới dạng SHA-256 trong database.
 Sau khi join team, dùng session token ở trường Token của Desktop Code Studio hoặc tham số thứ hai của `GameClient.connect`/`GameBots.connect`.

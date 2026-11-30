@@ -54,8 +54,14 @@ public class TokenHandshakeInterceptor implements HandshakeInterceptor {
         if (token == null) {
             return true;
         }
-        String teamId = lobbyService.resolveTeamId(matchId, token);
-        if (teamId == null) {
+        String teamId;
+        if (lobbyService.isLobbyMatch(matchId)) {
+            teamId = lobbyService.resolveTeamId(matchId, token);
+            if (teamId == null) {
+                // A member in the spectator seats watches without control; other tokens are refused.
+                return lobbyService.isMember(matchId, token);
+            }
+        } else {
             teamId = accountService.resolveTeamId(token);
         }
         String resolvedTeamId = teamId;
