@@ -1,4 +1,5 @@
 // Watches match-default in Edge headless while WinningScenario plays, capturing frames, errors and frame rate.
+// Build first: mvnw -pl game-server,game-demo-bots -am install -DskipTests
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -9,6 +10,12 @@ mkdirSync(join(OUT, 'frames'), { recursive: true });
 const API = 'http://127.0.0.1:8080';
 const WEB = 'http://127.0.0.1:5173/';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const MAX_FRAMES = 60;
+// Frames are taken from this revision on, zoomed into the board's top-right corner where the demo fights.
+const START_REVISION = 45;
+const FOCUS = { fx: 0.93, fy: 0.1, wheelSteps: 6 };
+const DEMO_MS = 90_000;
+setTimeout(() => { console.log('watchdog: gave up after 150 s'); process.exit(2); }, 150_000).unref();
 
 async function api(path, body) {
   const res = await fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -16,6 +23,10 @@ async function api(path, body) {
 }
 await api('/api/accounts', { username: 'wave3viewer', password: 'secret123' });
 const token = (await api('/api/sessions', { username: 'wave3viewer', password: 'secret123' })).token;
+// A signed-in viewer must belong to a team of the match, or the socket handshake is refused.
+await fetch(API + '/api/lobby/membership', {
+  method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ teamId: 'BLUE' }),
+});
 
 const edge = spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', [
   '--headless=new', '--remote-debugging-port=9223', `--user-data-dir=${join(OUT, 'profile')}`,
@@ -71,8 +82,14 @@ await shot('before.png');
 await evaluate(`window.__fps = { frames: 0, slow: 0, last: performance.now(), run: true };
   (function tick(now) { const f = window.__fps; if (!f.run) return; f.frames++; if (now - f.last > 50) f.slow++; f.last = now; requestAnimationFrame(tick); })(performance.now()); true`);
 
+for (let i = 0; i < FOCUS.wheelSteps; i++) {
+  await call('Input.dispatchMouseEvent', { type: 'mouseWheel', x: boardRect.x + boardRect.width * FOCUS.fx, y: boardRect.y + boardRect.height * FOCUS.fy, deltaX: 0, deltaY: -120 });
+  await sleep(80);
+}
+await shot('zoomed.png');
+
 // Start the demo bot; it walks, shoots units in its way and destroys the SWARM headquarters.
-const demo = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(GAME, 'scripts', 'run-demo.ps1'), '-Scenario', 'WinningScenario'], { stdio: ['ignore', 'pipe', 'pipe'] });
+const demo = spawn(join(GAME, 'mvnw.cmd'), ['-q', '-f', join(GAME, 'game-demo-bots', 'pom.xml'), 'exec:java', '-Dexec.mainClass=com.antcolonywars.demo.WinningScenario'], { stdio: ['ignore', 'pipe', 'pipe'], shell: true });
 let demoOut = '';
 demo.stdout.on('data', (d) => { demoOut += d; });
 demo.stderr.on('data', (d) => { demoOut += d; });
@@ -81,18 +98,24 @@ demo.on('exit', () => { demoDone = true; });
 
 const start = Date.now();
 let frame = 0;
+let shots = 0;
 let lastRevision = '';
-while (!demoDone && Date.now() - start < 240_000) {
+while (!demoDone && Date.now() - start < DEMO_MS) {
   const revision = await evaluate(`document.querySelector('#revision').textContent`);
-  if (revision !== lastRevision || frame % 5 === 0) {
-    await shot(`frames/f${String(frame).padStart(4, '0')}-r${revision}.png`);
+  if (revision !== lastRevision && Number(revision) >= START_REVISION && shots < MAX_FRAMES) {
+    // One frame as the revision lands and one mid-tick, to catch sliding units and flying shots.
+    await shot(`frames/f${String(frame).padStart(4, '0')}-r${revision}-a.png`);
+    await sleep(60);
+    await shot(`frames/f${String(frame).padStart(4, '0')}-r${revision}-b.png`);
+    shots += 2;
   }
   lastRevision = revision;
   frame++;
-  await sleep(40);
+  await sleep(30);
 }
+if (!demoDone) demo.kill();
 const fps = await evaluate(`(() => { const f = window.__fps; f.run = false; return { frames: f.frames, slow: f.slow }; })()`);
-console.log('demo finished', demoDone, 'seconds', ((Date.now() - start) / 1000).toFixed(1), 'frames captured', frame, 'raf', JSON.stringify(fps));
+console.log('demo finished', demoDone, 'seconds', ((Date.now() - start) / 1000).toFixed(1), 'frames captured', shots, 'raf', JSON.stringify(fps));
 console.log(demoOut.split('\n').filter((l) => /Match status|ERROR|Exception/.test(l)).join('\n'));
 await sleep(1500);
 await shot('after.png');

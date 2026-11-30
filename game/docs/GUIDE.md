@@ -298,6 +298,9 @@ Khởi động lại máy chủ trước mỗi kịch bản độc lập.
 - [x] Xem đèn ở góc trên bên phải bot của đội mình: xám là rảnh, xanh là còn lệnh chờ, cam là vừa bị từ chối lệnh.
 - [x] Đọc số cột phía trên và số hàng bên trái bản đồ để đếm ô khi viết lệnh MOVE.
 - [x] Phóng to bằng lăn chuột, nút −/+ ở góc dưới bên phải hoặc phím `+`, `-`; bấm **Vừa khung** hoặc phím `0` để xem cả bản đồ; kéo chuột để di chuyển.
+- [x] Xem quân trượt sang ô mới, nháy đỏ kèm số HP mất khi trúng đòn, vỡ thành mảnh khi bị phá; HQ bị phá để lại tàn tích mờ.
+- [ ] Xem đạn bay từ quân bắn tới mục tiêu.
+- [ ] Ẩn tab rồi quay lại khi trận đang chạy: bản đồ nhảy thẳng tới trạng thái mới, không chạy bù hiệu ứng.
 - [x] Theo dõi số lần thay đổi trạng thái của trận đấu.
 - [x] Theo dõi đội thắng khi toàn bộ HQ của phe đối phương bị phá hủy.
 

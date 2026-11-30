@@ -1,5 +1,12 @@
 # Tiến độ dự án
 
+## 2026-11-30 — Đồ họa đợt 3: chuyển động trên bản đồ (B-06)
+
+- **Trạng thái:** `IMPLEMENTED`; đã kiểm bằng `mvnw test`, test web, production build và Edge headless trên server thật, còn vài mục chờ người dùng xem tay.
+- **Đã đạt:** Viewer giữ đối tượng theo id, quân và đạn trượt 250 ms, trúng đòn nháy đỏ kèm số HP mất, quân và công trình vỡ mảnh, HQ để lại tàn tích.
+- **Bằng chứng:** `WinningScenario` kết thúc FINISHED, BLUE thắng ở revision 154; khoảng 60 khung hình/giây khi trận chạy và 60,2 khi phóng to; ảnh phóng to 299% cho thấy quân dịch dần trong một nhịp, `hq-mage` nháy đỏ "-1", vỡ mảnh rồi thành tàn tích; không có lỗi console.
+- **Chưa kiểm chứng:** Đạn bay xa (bot demo chỉ đánh ô kề), ẩn tab rồi quay lại, bản đồ 50×50 đông quân.
+
 ## 2026-11-30 — Đồ họa đợt 2: nhật ký lệnh có màu (B-06)
 
 - **Trạng thái:** `VERIFIED` bằng `mvnw test`, `npm test`, production build và ảnh chụp Edge headless trên server thật.

@@ -18,7 +18,7 @@ Danh sách chỉ giữ việc chưa xong; mục nào xử lý xong thì xóa kh�
 - **Test:** Hai trận gửi đồng thời không chặn nhau; load test nhiều kết nối.
 - **File:** `game-server/.../GameWebSocketHandler.java`, `MatchCoordinator.java`.
 
-## A2. P2 — Đồ họa và trải nghiệm (B-06 đã chốt; đợt 1 xong ngày 2026-11-28, đợt 2 xong ngày 2026-11-30)
+## A2. P2 — Đồ họa và trải nghiệm (B-06 đã chốt; đợt 1 xong ngày 2026-11-28, đợt 2 xong ngày 2026-11-30, đợt 3 chờ xem tay)
 
 ### B-06. Kế hoạch đồ họa
 
@@ -28,30 +28,21 @@ Danh sách chỉ giữ việc chưa xong; mục nào xử lý xong thì xóa kh�
 
 #### Điểm dừng ngày 2026-11-30 (tối) — đọc trước khi làm tiếp
 
-- **Đã merge:** PR #4 `feat/graphics-wave1` vào `develop` gồm đợt 1, phóng to bản đồ và `maxHp` từ server (schema 9).
-- **Đã merge:** PR #5 `feat/graphics-wave2` vào `develop`, đợt 2 nhật ký lệnh có màu. Chi tiết trong `CHANGELOG.md` và `PROGRESS.md`.
-- **Đang làm dở:** đợt 3 trên nhánh `feat/graphics-wave3` (đã rebase lên `develop`, đã push, PR vào `develop` đang mở).
-  Code đã viết xong và đã commit, chưa kiểm tra bằng mắt:
-  - `game-web/src/boardDiff.ts` (mới): so sánh trạng thái theo id, ra danh sách tạo/cập nhật/xóa, kèm `moved`, `damaged`, `destroyed`; nơi đạn bắt đầu bay.
-  - `game-web/src/BattleScene.ts` (viết lại): giữ đối tượng theo id trong `views`, chỉ vẽ lại phần đổi (so `signature`);
-    quân và đạn trượt 250 ms, quân mới hiện dần, đạn bay ra từ quân bắn, trúng đòn nháy đỏ kèm số HP mất,
-    quân/công trình bị phá vỡ thành mảnh rồi xóa, HQ bị phá vỡ mảnh rồi để lại tàn tích mờ;
-    tab ẩn thì không chạy hiệu ứng, quay lại thì `skipToLatest()` bỏ hiệu ứng tồn đọng.
-    Phóng to không còn xóa và tạo lại đối tượng, chỉ chỉnh kích thước.
-  - `game-web/tests/board-diff.test.mjs` (mới) và `tests/battle-scene-labels.test.mjs` (sửa cho cách hover mới).
-  - `game/scripts/check-viewer-animation.mjs` (mới): script Edge headless, xem `match-default` trong lúc chạy `WinningScenario`,
-    chụp khung hình, đo khung hình/giây khi trận chạy và khi lăn chuột phóng to, gom lỗi console.
-    Chạy: bật `scripts/start-server.ps1 -Fresh` và `npm run dev -- --host 127.0.0.1 --port 5173`, rồi
-    `node scripts/check-viewer-animation.mjs <thư mục ảnh> <đường dẫn thư mục game>`.
-- **Đã kiểm chứng:** `npx tsc -b` sạch; `npm test` 35/35 pass.
-- **Chưa kiểm chứng — làm tiếp từ đây:**
-  1. Chạy lại script trên; lần chạy đầu bị dừng giữa chừng (quá 6 phút, chưa đọc được kết quả).
-     Nên rút ngắn: giảm số ảnh chụp, đặt giới hạn thời gian nhỏ hơn, hoặc build `game-demo-bots` trước để `run-demo.ps1` không phải biên dịch.
-  2. Xem ảnh: quân trượt giữa hai ô, đạn bay, nháy đỏ, mảnh vỡ, HQ tàn tích; không có lỗi console.
-  3. Ghi số khung hình/giây khi trận chạy và khi phóng to; thử thêm bản đồ 50×50 đông quân.
-  4. Thử ẩn tab rồi quay lại khi trận đang chạy: bản đồ phải nhảy thẳng tới trạng thái mới, không chạy bù hiệu ứng.
-  5. Chạy `mvnw test`, `npm run build`; cập nhật `CHANGELOG.md`, `PROGRESS.md`, `GUIDE.md`; commit thêm vào nhánh `feat/graphics-wave3` để PR đang mở cập nhật theo.
-     Chưa merge PR này trước khi xong các bước trên.
+- **Đã merge:** PR #4 `feat/graphics-wave1` (đợt 1, phóng to, `maxHp` từ server, schema 9) và PR #5 `feat/graphics-wave2` (đợt 2) vào `develop`.
+- **Đợt 3:** code và docs trên nhánh `feat/graphics-wave3`, PR vào `develop` đang mở.
+  Đã kiểm: `mvnw test`, 35 test web, `npm run build`, script Edge headless (xem mục Đợt 3).
+- **Chưa kiểm, chủ dự án tự xem tay trước khi merge:**
+  1. Đạn bay xa: `WinningScenario` chỉ đánh ô kề nên chưa thấy đạn bay; cần một trận có RANGED hoặc TOWER bắn từ xa.
+  2. Ẩn tab rồi quay lại khi trận đang chạy: bản đồ phải nhảy thẳng tới trạng thái mới, không chạy bù hiệu ứng.
+  3. Bản đồ 50×50 đông quân: tốc độ khung hình khi trận chạy và khi phóng to.
+- **Lỗi đã thấy, chưa sửa:**
+  - Tài khoản đăng nhập chưa vào đội nào mà bấm **Xem trận** thì server từ chối kết nối (`TokenHandshakeInterceptor`), viewer kẹt ở "Đang chờ dữ liệu trận…" và thử kết nối lại mãi.
+    Hướng đề xuất: nút Xem trận không gửi session token, chỉ xem như khán giả.
+  - `npm test` không chạy trên Node 20: test import thẳng tệp `.ts`, cần Node 22.6 trở lên, trong khi README ghi Node 20.
+- **Chạy script kiểm chuyển động:**
+  build `mvnw -pl game-server,game-demo-bots -am install -DskipTests`; bật server với `GAME_DB_URL=jdbc:h2:mem:ant-colony-wars` và `npm run dev -- --host 127.0.0.1 --port 5173`;
+  rồi `node --experimental-websocket scripts/check-viewer-animation.mjs <thư mục ảnh> <đường dẫn thư mục game>` (khoảng 50 giây).
+  Script cho tài khoản xem vào đội BLUE, phóng to góc phải bản đồ, chụp tối đa 60 ảnh từ revision 45, mỗi revision hai ảnh.
 - **Nơi sửa:**
   - Chuyển động và hiệu ứng: thời lượng ở `game-web/src/boardDiff.ts` (`MOVE_MS`, `HIT_FLASH_MS`, `BREAK_MS`), vẽ ở `src/BattleScene.ts`.
   - Nhật ký lệnh: nhãn, loại, lọc và biểu tượng ở `game-web/src/commandLog.ts`; vẽ dòng ở `src/main.ts`.
@@ -66,7 +57,6 @@ Danh sách chỉ giữ việc chưa xong; mục nào xử lý xong thì xóa kh�
 - **Còn mở từ đợt 1:**
   - Chưa thấy đèn xanh và cam trên ảnh chụp.
   - Chưa thử phóng hai ngón trên màn hình cảm ứng.
-  - Chưa đo tốc độ khung hình khi phóng to bản đồ 50×50 đông quân; mỗi lần lăn chuột viewer vẽ lại toàn bộ bản đồ, đợt 3 sẽ đổi sang giữ đối tượng theo id.
 
 #### Đợt 2. Nhật ký lệnh có màu — xong ngày 2026-11-30
 
@@ -84,7 +74,7 @@ Danh sách chỉ giữ việc chưa xong; mục nào xử lý xong thì xóa kh�
   - Web: test phân loại dòng nhật ký.
   - Desktop: test phân loại mức thông báo, không cần mở GUI.
 
-#### Đợt 3. Chuyển động trên bản đồ — code xong, chưa kiểm tra bằng mắt (xem điểm dừng ở trên)
+#### Đợt 3. Chuyển động trên bản đồ — code xong, còn ba mục xem tay (xem điểm dừng ở trên)
 
 - `BattleScene` giữ đối tượng theo id thay vì `children.removeAll()` mỗi trạng thái; chỉ tạo mới, cập nhật hoặc xóa phần thay đổi.
 - Quân trượt sang ô mới trong 250 ms, đúng nhịp mô phỏng.
