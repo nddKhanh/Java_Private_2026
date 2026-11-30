@@ -3,6 +3,18 @@
 Ghi các thay đổi đã hoàn thành theo kết quả cuối cùng.
 Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay đổi.
 
+## 2026-11-30 — Đồ họa đợt 4: hướng dẫn có hình
+
+### Added
+
+- `GUIDE.md` có bảng model kèm ảnh và số liệu đọc từ `game-rules.yml`, ảnh bản đồ 12×12 và 50×50 đánh số vùng, ảnh hệ tọa độ và đường đạn.
+- Ảnh sảnh, phòng chờ và màn trận có ô số đỏ, chú thích ngay dưới ảnh.
+- Script `scripts/capture-guide-images.mjs` chụp lại toàn bộ ảnh vào `docs/images/` và viết lại bảng model; trang `game-web/showcase.html` chỉ dùng khi phát triển.
+
+### Verified
+
+- `npm test`, `npm run build` pass; script chạy hết trên Edge headless, không lỗi console.
+
 ## 2026-11-30 — Phòng chờ: chọn chỗ bằng mã trận
 
 ### Added
