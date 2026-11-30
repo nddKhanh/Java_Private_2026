@@ -255,3 +255,4 @@ Không dùng các token này cho môi trường public hoặc production.
 - `roadmap.md`: phase và điều kiện nghiệm thu.
 - `CHANGELOG.md`: thay đổi đã hoàn thành.
 - `PROGRESS.md`: tiến độ và bằng chứng.
+- `BACKLOG.md`: việc còn mở và quyết định chờ chốt.
