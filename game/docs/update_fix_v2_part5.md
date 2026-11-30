@@ -18,7 +18,7 @@ Danh sách chỉ giữ việc chưa xong; mục nào xử lý xong thì xóa kh�
 - **Test:** Hai trận gửi đồng thời không chặn nhau; load test nhiều kết nối.
 - **File:** `game-server/.../GameWebSocketHandler.java`, `MatchCoordinator.java`.
 
-## A2. P2 — Đồ họa và trải nghiệm (B-06 đã chốt; đợt 1 xong ngày 2026-11-28, đợt 2 xong ngày 2026-11-30)
+## A2. P2 — Đồ họa và trải nghiệm (B-06 đã chốt; đợt 1 xong ngày 2026-11-28, đợt 2 xong ngày 2026-11-30, đợt 3 chờ xem tay)
 
 ### B-06. Kế hoạch đồ họa
 
@@ -26,13 +26,21 @@ Danh sách chỉ giữ việc chưa xong; mục nào xử lý xong thì xóa kh�
   Không sửa server; viewer chỉ dùng dữ liệu `STATE_UPDATED` hiện có (state, queues, events, rejections).
 - **Không làm:** tạm dừng, xem chậm/nhanh, phím tốc độ xem; trận đấu online nên viewer luôn hiện trạng thái trực tiếp.
 
-#### Điểm dừng ngày 2026-11-30 — đọc trước khi làm tiếp
+#### Điểm dừng ngày 2026-11-30 (tối) — đọc trước khi làm tiếp
 
-- **Đã merge:** PR #4 `feat/graphics-wave1` vào `develop` gồm đợt 1, phóng to bản đồ và `maxHp` từ server (schema 9).
-- **Đã xong trên nhánh `feat/graphics-wave2`:** đợt 2, nhật ký lệnh có màu trên web và console có màu trên Desktop.
-  Chi tiết trong `CHANGELOG.md` và `PROGRESS.md`.
-- **Việc tiếp theo:** đợt 3, tạo nhánh mới từ `develop` sau khi nhánh đợt 2 được merge.
+- **Đã merge:** PR #4 `feat/graphics-wave1` (đợt 1, phóng to, `maxHp` từ server, schema 9) và PR #5 `feat/graphics-wave2` (đợt 2) vào `develop`.
+- **Đợt 3:** code và docs trên nhánh `feat/graphics-wave3`, PR vào `develop` đang mở.
+  Đã kiểm: `mvnw test`, 35 test web, `npm run build`, script Edge headless (xem mục Đợt 3).
+- **Chưa kiểm, chủ dự án tự xem tay trước khi merge:**
+  1. Đạn bay xa: `WinningScenario` chỉ đánh ô kề nên chưa thấy đạn bay; cần một trận có RANGED hoặc TOWER bắn từ xa.
+  2. Ẩn tab rồi quay lại khi trận đang chạy: bản đồ phải nhảy thẳng tới trạng thái mới, không chạy bù hiệu ứng.
+  3. Bản đồ 50×50 đông quân: tốc độ khung hình khi trận chạy và khi phóng to.
+- **Chạy script kiểm chuyển động:**
+  build `mvnw -pl game-server,game-demo-bots -am install -DskipTests`; bật server với `GAME_DB_URL=jdbc:h2:mem:ant-colony-wars` và `npm run dev -- --host 127.0.0.1 --port 5173`;
+  rồi `node scripts/check-viewer-animation.mjs <thư mục ảnh> <đường dẫn thư mục game>` (khoảng 50 giây).
+  Script xem trận như khán giả, phóng to góc phải bản đồ, chụp tối đa 60 ảnh từ revision 45, mỗi revision hai ảnh.
 - **Nơi sửa:**
+  - Chuyển động và hiệu ứng: thời lượng ở `game-web/src/boardDiff.ts` (`MOVE_MS`, `HIT_FLASH_MS`, `BREAK_MS`), vẽ ở `src/BattleScene.ts`.
   - Nhật ký lệnh: nhãn, loại, lọc và biểu tượng ở `game-web/src/commandLog.ts`; vẽ dòng ở `src/main.ts`.
   - Console Desktop: màu và câu giải thích lỗi biên dịch ở `game-desktop/.../ConsoleClassifier.java`.
   - Model SVG: `game-web/src/models.ts`.
@@ -41,11 +49,10 @@ Danh sách chỉ giữ việc chưa xong; mục nào xử lý xong thì xóa kh�
   - Vẽ bản đồ: `src/BattleScene.ts`.
 - **Tài nguyên:** chỉ dùng tài nguyên lưu trong repo; test chặn đường dẫn `http(s)://` trong CSS, `index.html` và phần vẽ bản đồ.
 - **Kiểm tra trực quan:** máy phát triển không có Chrome, dùng Edge headless (`msedge.exe --headless=new --remote-debugging-port=...`) điều khiển qua DevTools Protocol để đăng nhập, vào trận, lăn chuột và chụp ảnh.
-  Script cũ nằm trong thư mục tạm nên đợt 4 cần viết lại thành script trong `game/scripts/`.
+  Script cho chuyển động đã lưu ở `game/scripts/check-viewer-animation.mjs`; đợt 4 có thể dựa vào đó để viết script chụp ảnh hướng dẫn.
 - **Còn mở từ đợt 1:**
   - Chưa thấy đèn xanh và cam trên ảnh chụp.
   - Chưa thử phóng hai ngón trên màn hình cảm ứng.
-  - Chưa đo tốc độ khung hình khi phóng to bản đồ 50×50 đông quân; mỗi lần lăn chuột viewer vẽ lại toàn bộ bản đồ, đợt 3 sẽ đổi sang giữ đối tượng theo id.
 
 #### Đợt 2. Nhật ký lệnh có màu — xong ngày 2026-11-30
 
@@ -63,7 +70,7 @@ Danh sách chỉ giữ việc chưa xong; mục nào xử lý xong thì xóa kh�
   - Web: test phân loại dòng nhật ký.
   - Desktop: test phân loại mức thông báo, không cần mở GUI.
 
-#### Đợt 3. Chuyển động trên bản đồ
+#### Đợt 3. Chuyển động trên bản đồ — code xong, còn ba mục xem tay (xem điểm dừng ở trên)
 
 - `BattleScene` giữ đối tượng theo id thay vì `children.removeAll()` mỗi trạng thái; chỉ tạo mới, cập nhật hoặc xóa phần thay đổi.
 - Quân trượt sang ô mới trong 250 ms, đúng nhịp mô phỏng.

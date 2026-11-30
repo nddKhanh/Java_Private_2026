@@ -3,6 +3,44 @@
 Ghi các thay đổi đã hoàn thành theo kết quả cuối cùng.
 Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay đổi.
 
+## 2026-11-30 — Phòng chờ: chọn chỗ bằng mã trận
+
+### Added
+
+- Phòng chờ có ghế khán giả không giới hạn; người vào bằng mã trận ngồi ghế khán giả rồi bấm vào ô trống để vào đội.
+
+### Changed
+
+- Bỏ token đội; mã trận là lời mời, ai có mã cũng chọn được ô trống của đội bất kỳ.
+- Trước khi bắt đầu có thể đổi đội hoặc ra ghế khán giả, mỗi lần đổi chỗ thì Desktop phải Pair lại; khi trận đã chạy, vị trí được giữ cố định.
+- Desktop báo rõ khi tài khoản đang ở ghế khán giả mà bấm Pair.
+
+### Verified
+
+- `mvnw test`, 35 test web và `npm run build` pass.
+
+## 2026-11-30 — Đồ họa đợt 3: chuyển động trên bản đồ
+
+### Added
+
+- Quân và đạn trượt sang ô mới trong 250 ms, quân mới hiện dần, đạn bay ra từ quân bắn.
+- Trúng đòn thì nháy đỏ kèm số HP mất; quân và công trình bị phá vỡ thành mảnh rồi mới biến mất, HQ để lại tàn tích mờ.
+- Script `scripts/check-viewer-animation.mjs` mở Edge headless xem `WinningScenario`, chụp khung hình, đo khung hình/giây và gom lỗi console.
+
+### Changed
+
+- Bản đồ giữ từng đối tượng theo id và chỉ vẽ lại phần thay đổi; phóng to chỉ đổi kích thước, không vẽ lại cả bản đồ.
+- Ẩn tab thì không chạy hiệu ứng; quay lại thì nhảy thẳng tới trạng thái mới nhất.
+- Yêu cầu Node.js 22.18 trở lên vì test web chạy thẳng tệp TypeScript.
+
+### Fixed
+
+- Nút **Xem trận** mở trận ở chế độ khán giả, không còn kẹt chờ dữ liệu khi tài khoản chưa thuộc đội nào của trận đó.
+
+### Verified
+
+- `mvnw test`, 35 test web và `npm run build` pass; `WinningScenario` khoảng 60 khung hình/giây khi chạy và khi phóng to, không lỗi console; ảnh chụp có quân trượt, nháy đỏ, số HP mất, HQ vỡ và tàn tích.
+
 ## 2026-11-30 — Đồ họa đợt 2: nhật ký lệnh có màu
 
 ### Added

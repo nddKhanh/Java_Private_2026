@@ -22,7 +22,7 @@ Khi README cấp gốc thay đổi về cách dùng, chức năng, trạng thái
 ## 2. Chuẩn bị
 
 - [ ] Cài JDK 21.
-- [ ] Cài Node.js 20 trở lên.
+- [ ] Cài Node.js 22.18 trở lên.
 - [ ] Mở PowerShell tại thư mục gốc của dự án.
 - [ ] Đã tải xong các thư viện Maven và npm.
 
@@ -51,7 +51,7 @@ Lệnh này dùng database H2 dạng file và tiếp tục account, lobby cùng 
 
 Mở `http://127.0.0.1:5173/` và chờ dòng trạng thái trực tuyến.
 
-Đăng ký hoặc đăng nhập ngay trên web. Sau đó có thể tạo trận mới, tìm trận bằng mã + token đội, hoặc mở một trận đang chạy để quan sát.
+Đăng ký hoặc đăng nhập ngay trên web. Sau đó có thể tạo trận mới, tìm trận bằng mã, hoặc mở một trận đang chạy để quan sát.
 
 ### Tạo và tìm trận trên web
 
@@ -61,8 +61,9 @@ Mở `http://127.0.0.1:5173/` và chờ dòng trạng thái trực tuyến.
    `resources` thêm mỏ chung với `type` là `WOOD` hoặc `MEAT`.
    Mảng `factions` tùy chọn ghi phe cho từng đội theo thứ tự, ví dụ `["FACTION_1", "FACTION_2"]`, và phải có đúng hai phe.
    Bỏ trống `factions` thì nửa đầu số đội thuộc `FACTION_1`, phần còn lại thuộc `FACTION_2`.
-3. Gửi mã trận và token màu cho người cần vào đội; token màu chỉ dùng để vào đội, không dùng để điều khiển quân.
-4. Người chơi khác chọn **Tìm trận**, nhập đúng hai mã; nếu đội đầy, giao diện báo lỗi.
+3. Gửi mã trận cho người cần vào trận.
+4. Người chơi khác chọn **Tìm trận** và nhập mã trận; họ vào ghế khán giả rồi bấm **Ngồi vào đây** ở một ô trống của đội muốn chơi.
+   Trước khi bắt đầu có thể đổi sang ô trống của đội khác hoặc bấm **Ra ghế khán giả**; khi trận đã chạy thì không đổi được nữa.
 5. Chủ phòng bấm **Bắt đầu trận đấu**. Mỗi người chơi nhập pairing key cùng tài khoản đã vào đội trong Desktop Code Studio để điều khiển quân.
 
 ### Chơi cùng Wi-Fi trong mạng LAN
@@ -298,6 +299,9 @@ Khởi động lại máy chủ trước mỗi kịch bản độc lập.
 - [x] Xem đèn ở góc trên bên phải bot của đội mình: xám là rảnh, xanh là còn lệnh chờ, cam là vừa bị từ chối lệnh.
 - [x] Đọc số cột phía trên và số hàng bên trái bản đồ để đếm ô khi viết lệnh MOVE.
 - [x] Phóng to bằng lăn chuột, nút −/+ ở góc dưới bên phải hoặc phím `+`, `-`; bấm **Vừa khung** hoặc phím `0` để xem cả bản đồ; kéo chuột để di chuyển.
+- [x] Xem quân trượt sang ô mới, nháy đỏ kèm số HP mất khi trúng đòn, vỡ thành mảnh khi bị phá; HQ bị phá để lại tàn tích mờ.
+- [ ] Xem đạn bay từ quân bắn tới mục tiêu.
+- [ ] Ẩn tab rồi quay lại khi trận đang chạy: bản đồ nhảy thẳng tới trạng thái mới, không chạy bù hiệu ứng.
 - [x] Theo dõi số lần thay đổi trạng thái của trận đấu.
 - [x] Theo dõi đội thắng khi toàn bộ HQ của phe đối phương bị phá hủy.
 
@@ -371,7 +375,7 @@ Khởi động lại máy chủ trước mỗi kịch bản độc lập.
 - [x] Snapshot cùng event history được ghi vào H2 qua Flyway migration.
 - [x] State đã lưu được nạp lại và tiếp tục revision, processed command cùng simulation state.
 - [x] Desktop đăng nhập khi Pair và nhận token điều khiển riêng cho tài khoản trong trận.
-- [x] Token màu của đội chỉ dùng để vào đội; lobby chỉ hiển thị token của đội mình.
+- [x] Vào phòng chờ chỉ cần mã trận; người mới ngồi ghế khán giả rồi chọn ô trống, khi trận đã chạy thì không đổi vị trí được.
 - [~] Demo token `blue-token`/`red-token` vẫn dùng được cho `match-default`.
 
 ## 6. Những khả năng chưa có

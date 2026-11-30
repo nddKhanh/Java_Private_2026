@@ -15,16 +15,13 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
 
 @Service
 public class LobbyService {
     private static final char[] CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".toCharArray();
     private static final char[] PAIRING_KEY_ALPHABET = "23456789".toCharArray();
-    private static final List<String> TEAM_TOKENS = List.of(
-            "BLUE", "RED", "GREEN", "YELLOW", "MAGENTA",
-            "CYAN", "ORANGE", "TEAL", "MAROON", "NAVY"
-    );
 
     private final JdbcTemplate jdbcTemplate;
     private final AccountService accountService;
@@ -77,11 +74,10 @@ public class LobbyService {
                 matchCode, pairingKey, account.id(), writeSetup(setup), mapScript,
                 parsed.accountsPerTeam(), clock.millis()
         );
-        for (int index = 0; index < setup.teams().size(); index++) {
-            Team team = setup.teams().get(index);
+        for (Team team : setup.teams()) {
             jdbcTemplate.update(
-                    "INSERT INTO game_lobby_team(match_code, team_id, display_name, color, team_token) VALUES (?, ?, ?, ?, ?)",
-                    matchCode, team.id(), team.displayName(), team.color(), TEAM_TOKENS.get(index)
+                    "INSERT INTO game_lobby_team(match_code, team_id, display_name, color) VALUES (?, ?, ?, ?)",
+                    matchCode, team.id(), team.displayName(), team.color()
             );
         }
         jdbcTemplate.update(
@@ -95,51 +91,63 @@ public class LobbyService {
         return viewFor(accountService.requireAccount(sessionToken), normalizeCode(matchCode));
     }
 
+    /** The match code is the invitation: a new member enters as a spectator and then picks a free slot. */
     @Transactional
-    public LobbyView join(String sessionToken, String matchCode, String teamToken) {
+    public LobbyView join(String sessionToken, String matchCode) {
+        AccountService.Account account = accountService.requireAccount(sessionToken);
+        String code = normalizeCode(matchCode);
+        lockLobby(code);
+        if (currentTeam(code, account.id()).isEmpty()) {
+            jdbcTemplate.update(
+                    "INSERT INTO game_lobby_member(match_code, team_id, account_id, joined_at_ms) VALUES (?, NULL, ?, ?)",
+                    code, account.id(), clock.millis()
+            );
+        }
+        return viewFor(account, code);
+    }
+
+    /**
+     * Moves the caller to a team slot, or to the spectator seats when teamId is null.
+     * Seats are fixed once the match runs, so nobody can see the other side's queues by switching.
+     */
+    @Transactional
+    public LobbyView seat(String sessionToken, String matchCode, String teamId) {
         AccountService.Account account = accountService.requireAccount(sessionToken);
         String code = normalizeCode(matchCode);
         LobbyRow lobby = lockLobby(code);
-        String normalizedTeamToken = teamToken == null ? "" : teamToken.trim().toUpperCase(Locale.ROOT);
-        TeamRow team = jdbcTemplate.query(
-                "SELECT team_id, display_name, color, team_token FROM game_lobby_team WHERE match_code = ? AND team_token = ?",
-                (resultSet, rowNumber) -> new TeamRow(
-                        resultSet.getString("team_id"), resultSet.getString("display_name"),
-                        resultSet.getString("color"), resultSet.getString("team_token")
-                ),
-                code, normalizedTeamToken
-        ).stream().findFirst().orElseThrow(() -> new ApiException(
-                HttpStatus.NOT_FOUND, "TEAM_TOKEN_NOT_FOUND", "Match code or team token is incorrect"
-        ));
-
-        Optional<String> currentTeam = jdbcTemplate.query(
-                "SELECT team_id FROM game_lobby_member WHERE match_code = ? AND account_id = ?",
-                (resultSet, rowNumber) -> resultSet.getString("team_id"), code, account.id()
-        ).stream().findFirst();
-        if (currentTeam.filter(team.teamId()::equals).isPresent()) {
+        Optional<Optional<String>> current = currentTeam(code, account.id());
+        if (current.isEmpty()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "NOT_IN_MATCH", "Join the match before choosing a seat");
+        }
+        String target = teamId == null || teamId.isBlank() ? null : teamId.trim();
+        if (Objects.equals(current.get().orElse(null), target)) {
             return viewFor(account, code);
         }
         if (!"WAITING".equals(lobby.status())) {
-            throw new ApiException(HttpStatus.CONFLICT, "MATCH_ALREADY_STARTED", "The match has already started");
+            throw new ApiException(HttpStatus.CONFLICT, "MATCH_ALREADY_STARTED", "Seats are fixed once the match starts");
         }
-        Integer memberCount = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM game_lobby_member WHERE match_code = ? AND team_id = ?",
-                Integer.class, code, team.teamId()
+        if (target != null) {
+            Integer teamCount = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM game_lobby_team WHERE match_code = ? AND team_id = ?",
+                    Integer.class, code, target
+            );
+            if (teamCount == null || teamCount == 0) {
+                throw new ApiException(HttpStatus.NOT_FOUND, "TEAM_NOT_FOUND", "This team is not in the match");
+            }
+            Integer memberCount = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM game_lobby_member WHERE match_code = ? AND team_id = ?",
+                    Integer.class, code, target
+            );
+            if (memberCount != null && memberCount >= lobby.accountsPerTeam()) {
+                throw new ApiException(HttpStatus.CONFLICT, "TEAM_FULL", "This team is already full");
+            }
+        }
+        // A Desktop paired for the old seat must pair again.
+        jdbcTemplate.update(
+                "UPDATE game_lobby_member SET team_id = ?, joined_at_ms = ?, control_token_hash = NULL "
+                        + "WHERE match_code = ? AND account_id = ?",
+                target, clock.millis(), code, account.id()
         );
-        if (memberCount != null && memberCount >= lobby.accountsPerTeam()) {
-            throw new ApiException(HttpStatus.CONFLICT, "TEAM_FULL", "This team is already full");
-        }
-        if (currentTeam.isPresent()) {
-            jdbcTemplate.update(
-                    "UPDATE game_lobby_member SET team_id = ?, joined_at_ms = ? WHERE match_code = ? AND account_id = ?",
-                    team.teamId(), clock.millis(), code, account.id()
-            );
-        } else {
-            jdbcTemplate.update(
-                    "INSERT INTO game_lobby_member(match_code, team_id, account_id, joined_at_ms) VALUES (?, ?, ?, ?)",
-                    code, team.teamId(), account.id(), clock.millis()
-            );
-        }
         return viewFor(account, code);
     }
 
@@ -169,18 +177,38 @@ public class LobbyService {
         if (!code.matches("[A-Z2-9]{6}")) {
             return null;
         }
-        // Team tokens only join a lobby; control needs a Desktop control token or a member session.
+        // Control needs a Desktop control token or the session of a seated member.
         Optional<String> controlledTeam = jdbcTemplate.query(
-                "SELECT team_id FROM game_lobby_member WHERE match_code = ? AND control_token_hash = ?",
+                "SELECT team_id FROM game_lobby_member WHERE match_code = ? AND control_token_hash = ? AND team_id IS NOT NULL",
                 (resultSet, rowNumber) -> resultSet.getString("team_id"), code, accountService.tokenHash(token.trim())
         ).stream().findFirst();
         if (controlledTeam.isPresent()) {
             return controlledTeam.get();
         }
-        return accountService.findAccount(token).flatMap(account -> jdbcTemplate.query(
-                "SELECT team_id FROM game_lobby_member WHERE match_code = ? AND account_id = ?",
-                (resultSet, rowNumber) -> resultSet.getString("team_id"), code, account.id()
-        ).stream().findFirst()).orElse(null);
+        return accountService.findAccount(token)
+                .flatMap(account -> currentTeam(code, account.id()))
+                .flatMap(team -> team)
+                .orElse(null);
+    }
+
+    /** True when the session belongs to a member of this lobby match, seated or not. */
+    public boolean isMember(String matchId, String token) {
+        String code = matchId == null ? "" : matchId.trim().toUpperCase(Locale.ROOT);
+        return code.matches("[A-Z2-9]{6}") && accountService.findAccount(token)
+                .flatMap(account -> currentTeam(code, account.id()))
+                .isPresent();
+    }
+
+    /** True when the match was created from a lobby rather than the server profile. */
+    public boolean isLobbyMatch(String matchId) {
+        String code = matchId == null ? "" : matchId.trim().toUpperCase(Locale.ROOT);
+        if (!code.matches("[A-Z2-9]{6}")) {
+            return false;
+        }
+        Integer count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM game_lobby WHERE match_code = ?", Integer.class, code
+        );
+        return count != null && count > 0;
     }
 
     public PairingView pair(String pairingKey, String serverHost, int serverPort) {
@@ -197,12 +225,13 @@ public class LobbyService {
     public DesktopControl desktopControl(String sessionToken, String pairingKey) {
         AccountService.Account account = accountService.requireAccount(sessionToken);
         LobbyRow lobby = lobbyByPairingKey(pairingKey);
-        String teamId = jdbcTemplate.query(
-                "SELECT team_id FROM game_lobby_member WHERE match_code = ? AND account_id = ?",
-                (resultSet, rowNumber) -> resultSet.getString("team_id"), lobby.matchCode(), account.id()
-        ).stream().findFirst().orElseThrow(() -> new ApiException(
-                HttpStatus.FORBIDDEN, "NOT_IN_MATCH", "Join the match before pairing Desktop"
-        ));
+        String teamId = currentTeam(lobby.matchCode(), account.id())
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.FORBIDDEN, "NOT_IN_MATCH", "Join the match before pairing Desktop"
+                ))
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.FORBIDDEN, "NO_TEAM_SEAT", "Pick a team slot before pairing Desktop"
+                ));
         String controlToken = accountService.createToken();
         jdbcTemplate.update(
                 "UPDATE game_lobby_member SET control_token_hash = ? WHERE match_code = ? AND account_id = ?",
@@ -225,41 +254,44 @@ public class LobbyService {
 
     private LobbyView viewFor(AccountService.Account account, String matchCode) {
         LobbyRow lobby = requireLobby(matchCode);
-        boolean member = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM game_lobby_member WHERE match_code = ? AND account_id = ?",
-                Integer.class, matchCode, account.id()
-        ) > 0;
-        if (!member) {
+        if (currentTeam(matchCode, account.id()).isEmpty()) {
             throw new ApiException(HttpStatus.FORBIDDEN, "NOT_IN_MATCH", "Join the match before opening its lobby");
         }
-        String memberTeamId = jdbcTemplate.query(
-                "SELECT team_id FROM game_lobby_member WHERE match_code = ? AND account_id = ?",
-                (resultSet, rowNumber) -> resultSet.getString("team_id"), matchCode, account.id()
-        ).getFirst();
         List<TeamView> teams = jdbcTemplate.query(
-                "SELECT team_id, display_name, color, team_token FROM game_lobby_team WHERE match_code = ? ORDER BY team_id",
+                "SELECT team_id, display_name, color FROM game_lobby_team WHERE match_code = ? ORDER BY team_id",
                 (resultSet, rowNumber) -> {
                     String teamId = resultSet.getString("team_id");
-                    List<MemberView> members = jdbcTemplate.query(
-                            "SELECT a.id, a.username FROM game_lobby_member lm JOIN player_account a ON a.id = lm.account_id "
-                                    + "WHERE lm.match_code = ? AND lm.team_id = ? ORDER BY lm.joined_at_ms",
-                            (memberSet, memberRow) -> new MemberView(
-                                    memberSet.getString("id"), memberSet.getString("username")
-                            ),
-                            matchCode, teamId
-                    );
                     return new TeamView(
                             teamId, resultSet.getString("display_name"), resultSet.getString("color"),
-                            teamId.equals(memberTeamId) ? resultSet.getString("team_token") : "",
-                            lobby.accountsPerTeam(), members
+                            lobby.accountsPerTeam(), members(matchCode, teamId)
                     );
                 },
                 matchCode
         );
         return new LobbyView(
                 lobby.matchCode(), lobby.pairingKey(), lobby.status(), account.id(),
-                lobby.ownerAccountId().equals(account.id()), teams
+                lobby.ownerAccountId().equals(account.id()), teams, members(matchCode, null)
         );
+    }
+
+    /** Members of one team, or the spectators when teamId is null, in joining order. */
+    private List<MemberView> members(String matchCode, String teamId) {
+        String filter = teamId == null ? "lm.team_id IS NULL" : "lm.team_id = ?";
+        Object[] arguments = teamId == null ? new Object[]{matchCode} : new Object[]{matchCode, teamId};
+        return jdbcTemplate.query(
+                "SELECT a.id, a.username FROM game_lobby_member lm JOIN player_account a ON a.id = lm.account_id "
+                        + "WHERE lm.match_code = ? AND " + filter + " ORDER BY lm.joined_at_ms",
+                (resultSet, rowNumber) -> new MemberView(resultSet.getString("id"), resultSet.getString("username")),
+                arguments
+        );
+    }
+
+    /** Empty when the account is not in the lobby; an empty inner value means a spectator seat. */
+    private Optional<Optional<String>> currentTeam(String matchCode, String accountId) {
+        return jdbcTemplate.query(
+                "SELECT team_id FROM game_lobby_member WHERE match_code = ? AND account_id = ?",
+                (resultSet, rowNumber) -> Optional.ofNullable(resultSet.getString("team_id")), matchCode, accountId
+        ).stream().findFirst();
     }
 
     private LobbyRow lockLobby(String matchCode) {
@@ -385,20 +417,17 @@ public class LobbyService {
     ) {
     }
 
-    private record TeamRow(String teamId, String displayName, String color, String teamToken) {
-    }
-
     public record MemberView(String accountId, String username) {
     }
 
     public record TeamView(
-            String teamId, String displayName, String color, String token, int capacity, List<MemberView> members
+            String teamId, String displayName, String color, int capacity, List<MemberView> members
     ) {
     }
 
     public record LobbyView(
             String matchCode, String pairingKey, String status, String currentAccountId,
-            boolean owner, List<TeamView> teams
+            boolean owner, List<TeamView> teams, List<MemberView> spectators
     ) {
     }
 

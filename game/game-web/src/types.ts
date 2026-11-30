@@ -157,7 +157,6 @@ export interface LobbyTeam {
   teamId: string;
   displayName: string;
   color: string;
-  token: string;
   capacity: number;
   members: LobbyMember[];
 }
@@ -169,4 +168,5 @@ export interface LobbyView {
   currentAccountId: string;
   owner: boolean;
   teams: LobbyTeam[];
+  spectators: LobbyMember[];
 }

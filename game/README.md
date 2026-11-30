@@ -15,7 +15,7 @@ Ant Colony Wars là game chiến thuật 2D trong đó chương trình Java gử
 - R5 thêm account, đăng nhập, lobby team, session token và H2/Flyway để phục hồi state cùng lịch sử trận sau khi khởi động lại.
 - R6 hoàn thiện 10 đội/2 phe, hai match độc lập, tối đa 5 account cùng đội và reconnect theo snapshot mới nhất.
 - R8.1–R8.3 thêm màn hình chọn trận, mã truy cập, bảng trạng thái trận và phản hồi thắng/thua cho Phaser viewer.
-- R8.4 thêm đăng ký/đăng nhập trên web, tạo trận từ JSON map script, tìm trận bằng mã + token đội và phòng chờ theo slot.
+- R8.4 thêm đăng ký/đăng nhập trên web, tạo trận từ JSON map script, tìm trận bằng mã và phòng chờ theo slot.
 - R8 LAN cho phép một máy phát server/viewer để nhiều máy cùng Wi-Fi truy cập trực tiếp, không qua dịch vụ trung gian.
 - Desktop pairing nhận một key sáu ký tự cùng tài khoản để tự tìm server trong LAN, điền match code và nhận token điều khiển riêng của tài khoản.
 - P1 cho phép viết `Main.main(Bot)` trong project IntelliJ mẫu rồi chạy `Submit` để Desktop tự pair, compile, chạy source local và trả kết quả về console IntelliJ.
@@ -43,7 +43,7 @@ IntelliJ template → HTTP loopback → Desktop compiler → child JVM → GameC
 ## Yêu cầu
 
 - JDK 21.
-- Node.js 20 trở lên.
+- Node.js 22.18 trở lên.
 - PowerShell 5.1 hoặc PowerShell 7.
 
 ## Chạy nhanh
@@ -63,8 +63,10 @@ Profile mặc định có bản đồ 50×50, 10 đội thuộc 2 phe, mỗi đ�
 Hai match `match-default` và `match-training` được tạo từ cùng profile; Java client chọn match bằng overload `GameClient.connect(url, token, matchId)`.
 
 Trên web, đăng ký bằng username/password hoặc đăng nhập tài khoản đã có.
-Sau đó chọn **Tạo trận** để dùng map script JSON, hoặc **Tìm trận** để nhập mã trận và token đội.
-Phòng chờ hiển thị pairing key riêng của trận cùng token màu của đội mình; token màu chỉ dùng để mời người vào đội.
+Sau đó chọn **Tạo trận** để dùng map script JSON, hoặc **Tìm trận** để nhập mã trận.
+Mã trận là lời mời: người vào phòng chờ ngồi ở ghế khán giả rồi bấm vào một ô trống để vào đội.
+Trước khi bắt đầu có thể đổi đội hoặc ra ghế khán giả; khi trận đã chạy, mọi vị trí được giữ cố định đến hết trận.
+Phòng chờ cũng hiển thị pairing key riêng của trận.
 
 Trong Desktop Code Studio, nhập pairing key từ phòng chờ cùng username và mật khẩu của tài khoản đã vào đội, rồi nhấn **Pair**.
 Ứng dụng tự tìm server cổng `8080` trong LAN, điền Server, Match code và Token điều khiển của tài khoản.
@@ -115,6 +117,6 @@ Sau khi cập nhật, chạy `git diff --check` và ghi commit bằng tiếng An
 - Chưa có xác minh email, quên mật khẩu, thu hồi mọi session hoặc giới hạn số account mỗi team.
 - Chưa có load test quy mô lớn hoặc kiểm thử trực quan projectile trên nhiều trình duyệt.
 - HQ chỉ sản xuất WORKER; BARRACKS sản xuất MELEE/RANGED/SIEGE; đạn xuyên đồng minh nhưng va chạm đối tượng địch, còn mỗi TOWER tự bắn tối đa một phát mỗi giây trong tầm 5.
-- Viewer vẽ từng loại unit và công trình bằng model SVG tự vẽ theo màu đội, có thanh máu `HP/maxHp`, đèn trạng thái bot, số tọa độ, phóng to bằng lăn chuột và kéo để di chuyển; font và model nằm trong repo, không tải tài nguyên từ Internet.
+- Viewer vẽ từng loại unit và công trình bằng model SVG tự vẽ theo màu đội, có thanh máu `HP/maxHp`, đèn trạng thái bot, số tọa độ, phóng to bằng lăn chuột và kéo để di chuyển, quân và đạn trượt giữa các ô, hiệu ứng trúng đòn và bị phá; font và model nằm trong repo, không tải tài nguyên từ Internet.
 - Desktop Code Studio chỉ nên chạy source do người dùng tin cậy.
 - Hàng chờ lệnh chỉ nằm trong bộ nhớ server; khởi động lại server thì các lệnh đang chờ mất, state trận vẫn được phục hồi.

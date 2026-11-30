@@ -6,7 +6,8 @@ const source = await readFile(new URL('../src/BattleScene.ts', import.meta.url),
 
 test('small cells reveal ID and HP labels on hover instead of covering neighbours', () => {
   assert.match(source, /const compact = cellOnScreen < 28;/);
-  assert.match(source, /target\.on\('pointerover', \(\) => label\.setVisible\(true\)\)/);
+  assert.match(source, /label\.setVisible\(!view\.compact \|\| view\.hovered\)/);
+  assert.match(source, /target\.on\('pointerover', \(\) => \{\s+view\.hovered = true;/);
   assert.match(source, /`\$\{item\.id\} · \$\{Math\.max\(0, item\.hp\)\}\/\$\{item\.maxHp\} HP`/);
 });
 

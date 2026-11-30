@@ -1,5 +1,9 @@
 import Phaser from 'phaser';
 import {
+  BREAK_MS, diffEntities, headquartersFell, HIT_FLASH_MS, MOVE_MS, projectileOrigin, snapshotEntities,
+  type EntityGroup, type EntitySnapshot,
+} from './boardDiff';
+import {
   BASE_CANVAS, botLight, clampScroll, clampZoom, coordinateStep, hpColor, hpRatio, maxZoom, REJECT_FLASH_MS,
   screenAt, scrollToKeep, worldAt, type BotLight,
 } from './boardStatus';
@@ -7,7 +11,7 @@ import { modelDataUrl, modelKey, type ModelKind } from './models';
 import { BOARD, FONT_FAMILY, FONT_WEIGHTS, hexNumber, PALETTE } from './theme';
 import type { MatchState, QueuedCommand, Team } from './types';
 
-/** Board geometry of the last render in world coordinates. */
+/** Board geometry in world coordinates; it only changes with the map size or the canvas size. */
 interface BoardLayout {
   originX: number;
   originY: number;
@@ -25,10 +29,11 @@ export interface ViewerOverlay {
 /** One entity as the board draws it: model, footprint in cells, health and owner. */
 interface Drawable {
   id: string;
+  group: EntityGroup;
   teamId: string | null;
   kind: ModelKind;
   hp: number;
-  /** Null for resources, which have no health. */
+  /** Null for resources and projectiles, which have no health. */
   maxHp: number | null;
   x: number;
   y: number;
@@ -40,6 +45,32 @@ interface Drawable {
   commandable: boolean;
   /** Resource amount shown next to a resource node. */
   amount?: number;
+}
+
+/**
+ * The game objects of one entity, kept across states so only what changed is redrawn.
+ * `cx`/`cy` is the center on screen, which trails the state while a move animates.
+ */
+interface EntityView {
+  item: Drawable;
+  cx: number;
+  cy: number;
+  image: Phaser.GameObjects.Image | null;
+  textureKey: string;
+  label: Phaser.GameObjects.Text | null;
+  labelDy: number;
+  compactId: string;
+  detail: string;
+  compact: boolean;
+  hovered: boolean;
+  amount: Phaser.GameObjects.Text | null;
+  amountDx: number;
+  amountDy: number;
+  bar: Phaser.GameObjects.Graphics | null;
+  light: Phaser.GameObjects.Graphics | null;
+  /** Inputs of the last bar, light and label drawing; nothing is redrawn while it stays the same. */
+  signature: string;
+  tween: Phaser.Tweens.Tween | null;
 }
 
 interface CoordinateLabel {
@@ -59,6 +90,8 @@ const MAX_CELL_PIXELS = 220;
 /** Mouse movement, in base-canvas pixels, before a press turns into dragging instead of a click. */
 const DRAG_THRESHOLD = 6;
 const WHEEL_STEP = 1.2;
+const HIT_COLOR = 0xf87171;
+const BREAK_PIECES = 8;
 
 export class BattleScene extends Phaser.Scene {
   private latestState: MatchState | null = null;
@@ -77,6 +110,18 @@ export class BattleScene extends Phaser.Scene {
   private coordinateLabels: CoordinateLabel[] = [];
   private coordinateBands: Phaser.GameObjects.Graphics | null = null;
   private drag: { x: number; y: number; scrollX: number; scrollY: number; moved: boolean } | null = null;
+
+  /** Entities on the board by id, and the state they were last synced to. */
+  private readonly views = new Map<string, EntityView>();
+  private shown = new Map<string, EntitySnapshot>();
+  /** Pieces of break effects and entities fading out; dropped at once when the tab comes back. */
+  private readonly effects = new Set<Phaser.GameObjects.GameObject>();
+  private ground: Phaser.GameObjects.Graphics | null = null;
+  private zones: Phaser.GameObjects.Graphics | null = null;
+  private selection: Phaser.GameObjects.Graphics | null = null;
+  private waitingText: Phaser.GameObjects.Text | null = null;
+  /** Layout and zoom the ground, coordinates and sizes were last drawn for. */
+  private styleKey = '';
 
   constructor() {
     super('battle');
@@ -102,7 +147,19 @@ export class BattleScene extends Phaser.Scene {
     // Phaser draws text on a canvas, which only uses the bundled font once the browser has loaded it.
     void Promise.all(FONT_WEIGHTS.map((weight) => document.fonts.load(`${weight} 16px "Be Vietnam Pro"`, 'Đội Gỗ')))
       .catch(() => undefined)
-      .then(() => (this.latestState ? this.rerender() : this.renderWaitingState()));
+      .then(() => {
+        if (!this.latestState) return this.renderWaitingState();
+        // Text drawn before the font arrived keeps the fallback font until its style is set again.
+        this.styleKey = '';
+        this.views.forEach((view) => { view.signature = ''; });
+        this.rerender();
+      });
+    // A hidden tab gets no animation frames; when it comes back, skip what piled up and show the latest state.
+    const onVisibility = () => {
+      if (!document.hidden) this.skipToLatest();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    this.events.once(Phaser.Scenes.Events.DESTROY, () => document.removeEventListener('visibilitychange', onVisibility));
     if (this.latestState) this.rerender();
     this.bindPointer();
   }
@@ -119,7 +176,7 @@ export class BattleScene extends Phaser.Scene {
 
   setSelected(id: string | null): void {
     this.selectedId = id;
-    this.rerender();
+    this.drawSelection();
   }
 
   updateSnapshot(state: MatchState, overlay: ViewerOverlay): void {
@@ -127,7 +184,7 @@ export class BattleScene extends Phaser.Scene {
       || this.latestState.mapHeight !== state.mapHeight;
     this.latestState = state;
     this.overlay = overlay;
-    this.rerender();
+    if (this.isActive()) this.sync(state, !document.hidden);
     if (resized) this.zoomListener(this.zoom, this.zoomLimit());
   }
 
@@ -136,7 +193,10 @@ export class BattleScene extends Phaser.Scene {
     if (subjectIds.length === 0) return;
     const now = Date.now();
     subjectIds.forEach((id) => this.rejectedAt.set(id, now));
-    if (this.scene.isActive()) this.time.delayedCall(REJECT_FLASH_MS + 50, () => this.rerender());
+    if (this.isActive()) {
+      this.rerender();
+      this.time.delayedCall(REJECT_FLASH_MS + 50, () => this.rerender());
+    }
   }
 
   /** Zooms around the middle of the view; used by the zoom buttons. */
@@ -147,6 +207,10 @@ export class BattleScene extends Phaser.Scene {
   /** Back to the whole board. */
   resetZoom(): void {
     this.applyZoom(1, 0, 0);
+  }
+
+  private isActive(): boolean {
+    return Boolean(this.sys?.isActive());
   }
 
   private bindPointer(): void {
@@ -206,8 +270,9 @@ export class BattleScene extends Phaser.Scene {
     this.zoomListener(zoom, this.zoomLimit());
   }
 
+  /** Redraws sizes and decorations for the current state without animating anything. */
   private rerender(): void {
-    if (this.latestState && this.scene.isActive()) this.renderSnapshot(this.latestState);
+    if (this.latestState && this.isActive()) this.sync(this.latestState, false);
   }
 
   private selectAt(worldX: number, worldY: number): void {
@@ -238,9 +303,21 @@ export class BattleScene extends Phaser.Scene {
     return Math.min(4, Math.max(1, this.zoom));
   }
 
+  /** Cells that look this small on screen hide ID labels until the entity is hovered. */
+  private get cellOnScreen(): number {
+    return this.layout ? (this.layout.cellSize * this.zoom) / this.ui : 0;
+  }
+
+  /** Objects drawn by the zoomable main camera only. */
+  private world<T extends Phaser.GameObjects.GameObject>(object: T): T {
+    this.uiCamera?.ignore(object);
+    return object;
+  }
+
   private renderWaitingState(): void {
-    this.children.removeAll(true);
-    this.add.text(this.scale.width / 2, this.scale.height / 2, 'Đang chờ dữ liệu trận từ server…', {
+    if (this.latestState) return;
+    this.waitingText?.destroy();
+    this.waitingText = this.add.text(this.scale.width / 2, this.scale.height / 2, 'Đang chờ dữ liệu trận từ server…', {
       color: PALETTE.muted,
       fontFamily: FONT_FAMILY,
       fontSize: `${22 * this.ui}px`,
@@ -248,11 +325,76 @@ export class BattleScene extends Phaser.Scene {
     }).setOrigin(0.5);
   }
 
-  private renderSnapshot(state: MatchState): void {
-    this.children.removeAll(true);
-    this.uiObjects = [];
-    this.coordinateLabels = [];
-    this.coordinateBands = null;
+  /**
+   * Brings the board to `state`: entities that appeared are created, changed ones updated and gone ones removed,
+   * by id. With `animate`, moves slide, hits flash and destroyed entities break apart; otherwise everything jumps.
+   */
+  private sync(state: MatchState, animate: boolean): void {
+    this.waitingText?.destroy();
+    this.waitingText = null;
+    // The first state of a match shows the board as it is; only later changes animate.
+    animate = animate && this.shown.size > 0;
+    this.updateLayout(state);
+    const cellOnScreen = this.cellOnScreen;
+    const compact = cellOnScreen < 28;
+    const teams = new Map(state.teams.map((team) => [team.id, team]));
+    const key = `${state.mapWidth}x${state.mapHeight}|${this.scale.width}|${this.zoom}`;
+    if (key !== this.styleKey) {
+      this.styleKey = key;
+      this.drawGround(state, cellOnScreen);
+      this.drawCoordinates(state, cellOnScreen);
+      this.views.forEach((view) => { view.signature = ''; });
+    }
+    this.drawHeadquartersZones(state, teams);
+
+    const drawables = new Map(this.collectDrawables(state).map((item) => [item.id, item]));
+    this.ensureTextures([...drawables.values()], teams);
+    const next = snapshotEntities(state);
+    const now = Date.now();
+    for (const change of diffEntities(this.shown, next)) {
+      if (change.type === 'remove') {
+        const view = this.views.get(change.id);
+        this.views.delete(change.id);
+        if (!view) continue;
+        if (animate && change.destroyed) this.breakApart(view, teams, true);
+        else if (animate && change.group === 'projectile') this.fadeOut(view, 1.7, 160);
+        else if (animate) this.fadeOut(view, 1, 300);
+        else this.destroyView(view);
+        continue;
+      }
+      const item = drawables.get(change.id);
+      if (!item) continue;
+      const target = this.centerOf(item);
+      if (change.type === 'create') {
+        const view = this.createView(item, target);
+        this.views.set(item.id, view);
+        this.refreshView(view, teams, compact, now);
+        if (animate) this.animateArrival(view, state, target);
+        continue;
+      }
+      const view = this.views.get(change.id);
+      if (!view) continue;
+      const lostHp = view.item.maxHp !== null && item.maxHp !== null ? view.item.hp - item.hp : 0;
+      view.item = item;
+      this.refreshView(view, teams, compact, now);
+      if (change.moved) {
+        if (animate) this.slide(view, target, item.group === 'projectile' ? 'Linear' : 'Sine.easeInOut');
+        else this.snap(view, target);
+      } else if (!view.tween && (view.cx !== target.x || view.cy !== target.y)) {
+        this.snap(view, target);
+      }
+      if (animate && change.damaged) this.flashHit(view, lostHp);
+      if (animate && headquartersFell(this.shown.get(change.id), next.get(change.id)!)) this.breakApart(view, teams, false);
+    }
+    // Entities that did not change still need new sizes after a zoom and new lights after a queue update.
+    for (const view of this.views.values()) this.refreshView(view, teams, compact, now);
+    this.shown = next;
+    this.drawSelection();
+    this.cameras.main.ignore(this.uiObjects);
+  }
+
+  /** Cell size and board origin that fit the whole map into the canvas. */
+  private updateLayout(state: MatchState): void {
     const boardPadding = 42 * this.ui;
     const cellSize = Math.min(
       (this.scale.width - boardPadding * 2) / state.mapWidth,
@@ -261,79 +403,42 @@ export class BattleScene extends Phaser.Scene {
     const originX = (this.scale.width - cellSize * state.mapWidth) / 2;
     const originY = (this.scale.height - cellSize * state.mapHeight) / 2;
     this.layout = { originX, originY, cellSize, columns: state.mapWidth, rows: state.mapHeight };
-    // Cells that look small on screen hide ID labels until the entity is hovered.
-    const cellOnScreen = (cellSize * this.zoom) / this.ui;
-    const compact = cellOnScreen < 28;
-    const teams = new Map(state.teams.map((team) => [team.id, team]));
-
-    this.drawGround(state, originX, originY, cellSize, cellOnScreen);
-    this.drawHeadquartersZones(state, teams, originX, originY, cellSize);
-
-    const drawables = this.collectDrawables(state);
-    this.ensureTextures(drawables, teams);
-    const now = Date.now();
-    for (const item of drawables) {
-      this.drawEntity(item, teams, originX, originY, cellSize, compact, now);
-    }
-
-    // Small cells keep the amount in the hover label so the number does not cover the resource.
-    for (const resource of compact ? [] : state.resourceNodes) {
-      const right = originX + (resource.position.x + 1) * cellSize - this.screenLength(2);
-      const bottom = originY + (resource.position.y + 1) * cellSize - this.screenLength(1);
-      this.add.text(right, bottom, `${resource.amount}`, {
-        color: resource.type === 'MEAT' ? '#fecaca' : '#d9f99d',
-        fontFamily: FONT_FAMILY,
-        fontSize: this.fontPx(Math.max(9, Math.min(14, cellOnScreen * 0.3))),
-        fontStyle: '800',
-        stroke: PALETTE.outline,
-        strokeThickness: this.screenLength(3),
-        resolution: this.textResolution,
-      }).setOrigin(1, 1).setDepth(12);
-    }
-
-    for (const projectile of state.projectiles) {
-      const color = this.teamColor(teams.get(projectile.teamId));
-      const key = modelKey('PROJECTILE', color);
-      if (!this.textures.exists(key)) continue;
-      this.add.image(
-        originX + (projectile.position.x + 0.5) * cellSize,
-        originY + (projectile.position.y + 0.5) * cellSize,
-        key,
-      ).setDisplaySize(cellSize * 0.55, cellSize * 0.55).setDepth(15);
-    }
-    this.drawSelection(drawables, originX, originY, cellSize);
-    this.drawCoordinates(state, cellOnScreen);
-    this.splitCameras();
   }
 
-  /** The main camera zooms the board; the UI camera draws the coordinate labels at a fixed size on top. */
-  private splitCameras(): void {
-    const ui = new Set(this.uiObjects);
-    this.cameras.main.ignore(this.uiObjects);
-    this.uiCamera?.ignore(this.children.list.filter((child) => !ui.has(child)));
+  /** World position of an entity's center at its state cell. */
+  private centerOf(item: Pick<Drawable, 'x' | 'y' | 'width' | 'height'>): { x: number; y: number } {
+    const layout = this.layout!;
+    return {
+      x: layout.originX + (item.x + item.width / 2) * layout.cellSize,
+      y: layout.originY + (item.y + item.height / 2) * layout.cellSize,
+    };
   }
 
-  /** Units, headquarters, buildings and resources in drawing order, back to front. */
+  /** Units, headquarters, buildings, resources and projectiles in drawing order, back to front. */
   private collectDrawables(state: MatchState): Drawable[] {
     const resources: Drawable[] = state.resourceNodes.map((item) => ({
-      id: item.id, teamId: null, kind: item.type, hp: 1, maxHp: null, amount: item.amount,
+      id: item.id, group: 'resource', teamId: null, kind: item.type, hp: 1, maxHp: null, amount: item.amount,
       x: item.position.x, y: item.position.y, width: 1, height: 1, scale: 0.92, flip: false, commandable: false,
     }));
     const buildings: Drawable[] = state.buildings.map((item) => ({
-      id: item.id, teamId: item.teamId, kind: item.type, hp: item.hp, maxHp: item.maxHp,
+      id: item.id, group: 'building', teamId: item.teamId, kind: item.type, hp: item.hp, maxHp: item.maxHp,
       x: item.position.x, y: item.position.y, width: 1, height: 1, scale: 1.02, flip: false,
       commandable: item.type === 'BARRACKS',
     }));
     const headquarters: Drawable[] = state.headquarters.map((item) => ({
-      id: item.id, teamId: item.teamId, kind: 'HQ', hp: item.hp, maxHp: item.maxHp,
+      id: item.id, group: 'headquarters', teamId: item.teamId, kind: 'HQ', hp: item.hp, maxHp: item.maxHp,
       x: item.position.x, y: item.position.y, width: 1, height: 1, scale: 1.18, flip: false, commandable: true,
     }));
     const units: Drawable[] = state.units.map((item) => ({
-      id: item.id, teamId: item.teamId, kind: this.unitKind(item.type), hp: item.hp, maxHp: item.maxHp,
+      id: item.id, group: 'unit', teamId: item.teamId, kind: this.unitKind(item.type), hp: item.hp, maxHp: item.maxHp,
       x: item.position.x, y: item.position.y, width: item.width, height: item.height, scale: 1.04,
       flip: item.facing === 'LEFT', commandable: true,
     }));
-    return [...resources, ...buildings, ...headquarters, ...units];
+    const projectiles: Drawable[] = state.projectiles.map((item) => ({
+      id: item.id, group: 'projectile', teamId: item.teamId, kind: 'PROJECTILE', hp: 1, maxHp: null,
+      x: item.position.x, y: item.position.y, width: 1, height: 1, scale: 0.55, flip: false, commandable: false,
+    }));
+    return [...resources, ...buildings, ...headquarters, ...units, ...projectiles];
   }
 
   private unitKind(type: string): ModelKind {
@@ -347,10 +452,6 @@ export class BattleScene extends Phaser.Scene {
       const color = item.teamId ? this.teamColor(teams.get(item.teamId)) : PALETTE.subtle;
       needed.set(modelKey(item.kind, color), modelDataUrl(item.kind, color));
     }
-    for (const team of teams.values()) {
-      const color = this.teamColor(team);
-      needed.set(modelKey('PROJECTILE', color), modelDataUrl('PROJECTILE', color));
-    }
     for (const [key, url] of needed) {
       if (this.textures.exists(key) || this.pendingTextures.has(key)) continue;
       this.pendingTextures.add(key);
@@ -358,44 +459,276 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
-  private drawEntity(
-    item: Drawable,
-    teams: Map<string, Team>,
-    originX: number,
-    originY: number,
-    cellSize: number,
-    compact: boolean,
-    now: number,
-  ): void {
-    const left = originX + item.x * cellSize;
-    const top = originY + item.y * cellSize;
+  private createView(item: Drawable, at: { x: number; y: number }): EntityView {
+    return {
+      item, cx: at.x, cy: at.y, image: null, textureKey: '', label: null, labelDy: 0, compactId: '', detail: '',
+      compact: false, hovered: false, amount: null, amountDx: 0, amountDy: 0, bar: null, light: null,
+      signature: '', tween: null,
+    };
+  }
+
+  /**
+   * Brings one entity's model, health bar, status light and labels up to date. Each part is redrawn only when
+   * something it depends on changed: HP, queue light, zoom or the label text.
+   */
+  private refreshView(view: EntityView, teams: Map<string, Team>, compact: boolean, now: number): void {
+    const item = view.item;
+    const cellSize = this.layout!.cellSize;
     const width = item.width * cellSize;
     const height = item.height * cellSize;
-    const centerX = left + width / 2;
     const alive = item.hp > 0;
     const color = item.teamId ? this.teamColor(teams.get(item.teamId)) : PALETTE.subtle;
     const key = modelKey(item.kind, color);
-    if (!this.textures.exists(key)) return;
+    const ownBot = alive && item.commandable && item.teamId !== null && item.teamId === this.overlay.viewerTeamId;
+    const light = ownBot ? botLight(this.overlay.queues[item.id]?.length ?? 0, this.rejectedAt.get(item.id), now) : null;
+    const signature = [key, item.hp, item.maxHp, item.amount, item.flip, item.width, item.height, light, compact,
+      this.zoom, cellSize].join('|');
+    if (signature === view.signature && view.image) return;
+    view.signature = signature;
 
-    const image = this.add.image(centerX, top + height / 2, key)
+    if (!this.textures.exists(key)) return;
+    if (!view.image || view.textureKey !== key) {
+      view.image?.destroy();
+      view.image = this.world(this.add.image(view.cx, view.cy, key));
+      view.textureKey = key;
+      this.bindHover(view, view.image);
+    }
+    view.image
       .setDisplaySize(width * item.scale, height * item.scale)
       .setFlipX(item.flip)
       .setAlpha(alive ? 1 : 0.28)
-      .setDepth(item.teamId ? 5 : 2);
-    const labelY = top + Math.min(height * 0.2, cellSize * 0.2);
+      .setDepth(item.group === 'projectile' ? 15 : item.teamId ? 5 : 2);
+    if (item.group === 'projectile') return;
+
+    view.labelDy = -height / 2 + Math.min(height * 0.2, cellSize * 0.2);
     if (item.maxHp === null) {
       const resource = item.kind === 'MEAT' ? 'Thịt' : 'Gỗ';
-      if (compact) this.addIdLabel(image, centerX, labelY, item.id, `${item.id} · ${resource} ${item.amount ?? 0}`, width, true);
+      this.drawResourceAmount(view, compact);
+      if (compact) this.setLabel(view, item.id, `${item.id} · ${resource} ${item.amount ?? 0}`, width, true);
+      else this.removeLabel(view);
+      this.place(view);
       return;
     }
 
-    if (alive) this.drawHealthBar(left, top + height, width, cellSize, hpRatio(item.hp, item.maxHp));
-    if (alive && item.commandable && item.teamId !== null && item.teamId === this.overlay.viewerTeamId) {
-      const light = botLight(this.overlay.queues[item.id]?.length ?? 0, this.rejectedAt.get(item.id), now);
-      this.drawStatusLight(left + width, top, cellSize, light);
+    const ratio = hpRatio(item.hp, item.maxHp);
+    view.bar = this.redraw(view.bar, alive, (bar) => this.drawHealthBar(bar, width, height, cellSize, ratio));
+    view.light = this.redraw(view.light, light !== null, (graphics) => this.drawStatusLight(graphics, width, height, cellSize, light!));
+    this.setLabel(view, item.id, `${item.id} · ${Math.max(0, item.hp)}/${item.maxHp} HP`, width, compact);
+    this.place(view);
+  }
+
+  /** Clears and redraws a decoration, creating it on first use and removing it when it should not show. */
+  private redraw(
+    graphics: Phaser.GameObjects.Graphics | null,
+    show: boolean,
+    draw: (graphics: Phaser.GameObjects.Graphics) => void,
+  ): Phaser.GameObjects.Graphics | null {
+    if (!show) {
+      graphics?.destroy();
+      return null;
     }
-    this.addIdLabel(image, centerX, labelY, item.id, `${item.id} · ${Math.max(0, item.hp)}/${item.maxHp} HP`,
-      width, compact);
+    const target = graphics ?? this.world(this.add.graphics());
+    target.clear();
+    draw(target);
+    return target;
+  }
+
+  /** Moves every part of an entity to its current on-screen center. */
+  private place(view: EntityView): void {
+    const { cx, cy } = view;
+    view.image?.setPosition(cx, cy);
+    view.bar?.setPosition(cx, cy);
+    view.light?.setPosition(cx, cy);
+    view.label?.setPosition(cx, cy + view.labelDy);
+    view.amount?.setPosition(cx + view.amountDx, cy + view.amountDy);
+    if (this.selection && view.item.id === this.selectedId) this.selection.setPosition(cx, cy);
+  }
+
+  private snap(view: EntityView, target: { x: number; y: number }): void {
+    view.tween?.stop();
+    view.tween = null;
+    view.cx = target.x;
+    view.cy = target.y;
+    this.place(view);
+  }
+
+  /** Slides from where the entity is drawn now to its new cell in one simulation tick. */
+  private slide(view: EntityView, target: { x: number; y: number }, ease: string): void {
+    view.tween?.stop();
+    view.tween = this.tweens.add({
+      targets: view,
+      cx: target.x,
+      cy: target.y,
+      duration: MOVE_MS,
+      ease,
+      onUpdate: () => this.place(view),
+      onComplete: () => {
+        view.tween = null;
+        this.place(view);
+      },
+    });
+  }
+
+  /** New shots fly out of their shooter; new units and buildings pop in. Resources simply appear. */
+  private animateArrival(view: EntityView, state: MatchState, target: { x: number; y: number }): void {
+    if (view.item.group === 'projectile') {
+      const origin = projectileOrigin(state, view.item.id);
+      if (!origin) return;
+      this.snap(view, this.centerOf({ x: origin.x, y: origin.y, width: 1, height: 1 }));
+      this.slide(view, target, 'Linear');
+      return;
+    }
+    const image = view.image;
+    if (!image || view.item.group === 'resource') return;
+    const scaleX = image.scaleX;
+    const scaleY = image.scaleY;
+    image.setScale(scaleX * 0.55, scaleY * 0.55).setAlpha(0);
+    this.tweens.add({
+      targets: image, scaleX, scaleY, alpha: view.item.hp > 0 ? 1 : 0.28, duration: 220, ease: 'Back.easeOut',
+    });
+  }
+
+  /** Red flash on the model and the HP lost floating up from it. */
+  private flashHit(view: EntityView, lostHp: number): void {
+    const image = view.image;
+    if (!image) return;
+    this.tweens.addCounter({
+      from: 0,
+      to: 4,
+      duration: HIT_FLASH_MS,
+      onUpdate: (tween) => {
+        if (!image.active) return;
+        if (Math.floor(tween.getValue() ?? 0) % 2 === 0) image.setTintFill(HIT_COLOR);
+        else image.clearTint();
+      },
+      onComplete: () => {
+        if (image.active) image.clearTint();
+      },
+    });
+    if (lostHp <= 0) return;
+    const cellSize = this.layout!.cellSize;
+    const text = this.world(this.add.text(view.cx, view.cy - cellSize * 0.25, `-${lostHp}`, {
+      color: '#fecaca',
+      fontFamily: FONT_FAMILY,
+      fontSize: this.fontPx(Math.max(11, Math.min(18, this.cellOnScreen * 0.4))),
+      fontStyle: '800',
+      stroke: PALETTE.outline,
+      strokeThickness: this.screenLength(3),
+      resolution: this.textResolution,
+    }).setOrigin(0.5).setDepth(45));
+    this.effects.add(text);
+    this.tweens.add({
+      targets: text,
+      y: text.y - cellSize * 0.6,
+      alpha: 0,
+      duration: 650,
+      ease: 'Cubic.easeOut',
+      onComplete: () => this.dropEffect(text),
+    });
+  }
+
+  /**
+   * Pieces in the team color burst out of a destroyed entity. A unit or building then leaves the board;
+   * a fallen headquarters stays behind as a faded ruin.
+   */
+  private breakApart(view: EntityView, teams: Map<string, Team>, remove: boolean): void {
+    const cellSize = this.layout!.cellSize;
+    const color = hexNumber(view.item.teamId ? this.teamColor(teams.get(view.item.teamId)) : PALETTE.subtle);
+    const size = cellSize * view.item.width * 0.16;
+    for (let index = 0; index < BREAK_PIECES; index += 1) {
+      const angle = (index / BREAK_PIECES) * Math.PI * 2 + 0.4;
+      const distance = cellSize * view.item.width * (0.45 + (index % 3) * 0.12);
+      const piece = this.world(this.add.rectangle(view.cx, view.cy, size, size * 0.7, index % 2 ? color : 0x1f2937)
+        .setStrokeStyle(this.screenLength(1), hexNumber(PALETTE.outline)).setDepth(25).setAngle(index * 37));
+      this.effects.add(piece);
+      this.tweens.add({
+        targets: piece,
+        x: view.cx + Math.cos(angle) * distance,
+        y: view.cy + Math.sin(angle) * distance,
+        angle: piece.angle + 160,
+        alpha: 0,
+        scale: 0.4,
+        duration: BREAK_MS,
+        ease: 'Cubic.easeOut',
+        onComplete: () => this.dropEffect(piece),
+      });
+    }
+    if (remove) this.fadeOut(view, 0.5, BREAK_MS * 0.7);
+  }
+
+  /** Takes an entity off the board with a short fade; its labels and bars go at once. */
+  private fadeOut(view: EntityView, scaleBy: number, duration: number): void {
+    view.tween?.stop();
+    const image = view.image;
+    view.image = null;
+    this.destroyView(view);
+    if (!image) return;
+    image.disableInteractive();
+    this.effects.add(image);
+    this.tweens.add({
+      targets: image,
+      alpha: 0,
+      scaleX: image.scaleX * scaleBy,
+      scaleY: image.scaleY * scaleBy,
+      duration,
+      ease: 'Quad.easeIn',
+      onComplete: () => this.dropEffect(image),
+    });
+  }
+
+  private dropEffect(object: Phaser.GameObjects.GameObject): void {
+    this.effects.delete(object);
+    object.destroy();
+  }
+
+  private destroyView(view: EntityView): void {
+    view.tween?.stop();
+    view.tween = null;
+    for (const part of [view.image, view.label, view.amount, view.bar, view.light]) part?.destroy();
+    view.image = null;
+    view.label = null;
+    view.amount = null;
+    view.bar = null;
+    view.light = null;
+  }
+
+  /** Drops every running animation and effect and shows the latest state as it is. */
+  private skipToLatest(): void {
+    if (!this.isActive()) return;
+    this.tweens.killAll();
+    for (const object of this.effects) object.destroy();
+    this.effects.clear();
+    for (const view of this.views.values()) {
+      view.tween = null;
+      view.image?.clearTint();
+      view.signature = '';
+      this.snap(view, this.centerOf(view.item));
+    }
+    this.rerender();
+  }
+
+  private drawResourceAmount(view: EntityView, compact: boolean): void {
+    // Small cells keep the amount in the hover label so the number does not cover the resource.
+    if (compact) {
+      view.amount?.destroy();
+      view.amount = null;
+      return;
+    }
+    const cellSize = this.layout!.cellSize;
+    view.amountDx = cellSize / 2 - this.screenLength(2);
+    view.amountDy = cellSize / 2 - this.screenLength(1);
+    const style = {
+      color: view.item.kind === 'MEAT' ? '#fecaca' : '#d9f99d',
+      fontFamily: FONT_FAMILY,
+      fontSize: this.fontPx(Math.max(9, Math.min(14, this.cellOnScreen * 0.3))),
+      fontStyle: '800',
+      stroke: PALETTE.outline,
+      strokeThickness: this.screenLength(3),
+      resolution: this.textResolution,
+    };
+    if (!view.amount) view.amount = this.world(this.add.text(0, 0, '', style).setOrigin(1, 1).setDepth(12));
+    else view.amount.setStyle(style).setResolution(this.textResolution);
+    view.amount.setText(`${view.item.amount ?? 0}`);
   }
 
   /** Size proportional to the cell, kept between two on-screen sizes so it stays readable at every zoom. */
@@ -403,13 +736,14 @@ export class BattleScene extends Phaser.Scene {
     return Math.max(this.screenLength(minScreen), Math.min(cellSize * share, this.screenLength(maxScreen)));
   }
 
-  private drawHealthBar(left: number, bottom: number, width: number, cellSize: number, ratio: number): void {
+  /** Drawn around the entity's center, so moving the graphics moves the bar. */
+  private drawHealthBar(bar: Phaser.GameObjects.Graphics, width: number, height: number, cellSize: number, ratio: number): void {
     const barWidth = width * 0.78;
     const barHeight = this.cellPart(cellSize, 0.1, 3, 7);
     const border = this.screenLength(1);
-    const x = left + (width - barWidth) / 2;
-    const y = bottom - barHeight - Math.max(border, cellSize * 0.04);
-    const bar = this.add.graphics().setDepth(18);
+    const x = -barWidth / 2;
+    const y = height / 2 - barHeight - Math.max(border, cellSize * 0.04);
+    bar.setDepth(18);
     bar.fillStyle(hexNumber(PALETTE.outline), 0.9);
     bar.fillRoundedRect(x - border, y - border, barWidth + border * 2, barHeight + border * 2, barHeight / 2 + border);
     bar.fillStyle(hexNumber(hpColor(ratio)), 1);
@@ -417,13 +751,13 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /** The bot's "eye": dark when idle, green while commands are queued, orange right after a rejection. */
-  private drawStatusLight(right: number, top: number, cellSize: number, light: BotLight): void {
+  private drawStatusLight(graphics: Phaser.GameObjects.Graphics, width: number, height: number, cellSize: number, light: BotLight): void {
     const radius = this.cellPart(cellSize, 0.1, 2.5, 6);
     const inset = Math.max(this.screenLength(1), cellSize * 0.04);
-    const x = right - radius - inset;
-    const y = top + radius + inset;
+    const x = width / 2 - radius - inset;
+    const y = -height / 2 + radius + inset;
     const { fill, glow } = LIGHT_COLORS[light];
-    const graphics = this.add.graphics().setDepth(19);
+    graphics.setDepth(19);
     if (glow) {
       graphics.fillStyle(hexNumber(fill), 0.35);
       graphics.fillCircle(x, y, radius * 1.9);
@@ -435,11 +769,14 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /** Checkered ground with faint cell lines and a stronger line every five cells; lines keep their screen width. */
-  private drawGround(state: MatchState, originX: number, originY: number, cellSize: number, cellOnScreen: number): void {
+  private drawGround(state: MatchState, cellOnScreen: number): void {
+    const { originX, originY, cellSize } = this.layout!;
     const boardWidth = cellSize * state.mapWidth;
     const boardHeight = cellSize * state.mapHeight;
     const frame = 12 * this.ui;
-    const ground = this.add.graphics();
+    this.ground?.destroy();
+    const ground = this.world(this.add.graphics().setDepth(0));
+    this.ground = ground;
     ground.fillStyle(hexNumber(BOARD.frame), 1);
     ground.fillRoundedRect(originX - frame, originY - frame, boardWidth + frame * 2, boardHeight + frame * 2, 14 * this.ui);
     ground.fillStyle(hexNumber(BOARD.groundLight), 1);
@@ -475,6 +812,9 @@ export class BattleScene extends Phaser.Scene {
    * They live on the UI camera and follow the visible cells, staying on screen while the board is zoomed.
    */
   private drawCoordinates(state: MatchState, cellOnScreen: number): void {
+    this.uiObjects.forEach((object) => object.destroy());
+    this.uiObjects = [];
+    this.coordinateLabels = [];
     const step = coordinateStep(cellOnScreen);
     const style = {
       color: BOARD.coordinate,
@@ -494,6 +834,7 @@ export class BattleScene extends Phaser.Scene {
       this.coordinateLabels.push({ axis: 'row', index: y, text });
       this.uiObjects.push(text);
     }
+    this.cameras.main.ignore(this.uiObjects);
     this.positionCoordinates();
   }
 
@@ -534,14 +875,11 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /** Tints the 3×3 area around each living headquarters in its team color. */
-  private drawHeadquartersZones(
-    state: MatchState,
-    teams: Map<string, Team>,
-    originX: number,
-    originY: number,
-    cellSize: number,
-  ): void {
-    const zones = this.add.graphics().setDepth(1);
+  private drawHeadquartersZones(state: MatchState, teams: Map<string, Team>): void {
+    const { originX, originY, cellSize } = this.layout!;
+    const zones = this.zones ?? this.world(this.add.graphics().setDepth(1));
+    this.zones = zones;
+    zones.clear();
     for (const headquarters of state.headquarters) {
       if (headquarters.hp <= 0) continue;
       const color = hexNumber(this.teamColor(teams.get(headquarters.teamId)));
@@ -561,29 +899,31 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
-  private drawSelection(drawables: Drawable[], originX: number, originY: number, cellSize: number): void {
-    const selected = this.selectedId ? drawables.find((item) => item.id === this.selectedId) : undefined;
-    if (!selected) return;
-    const outline = this.add.graphics().setDepth(30);
-    outline.lineStyle(this.cellPart(cellSize, 0.08, 2, 4), hexNumber(PALETTE.accent), 1);
-    outline.strokeRoundedRect(originX + selected.x * cellSize, originY + selected.y * cellSize,
-      selected.width * cellSize, selected.height * cellSize, Math.min(8 * this.ui, cellSize * 0.2));
+  /** Yellow outline that follows the selected entity, also while it slides. */
+  private drawSelection(): void {
+    const view = this.selectedId ? this.views.get(this.selectedId) : undefined;
+    const layout = this.layout;
+    if (!view || !layout || view.item.hp <= 0) {
+      this.selection?.setVisible(false);
+      return;
+    }
+    const selection = this.selection ?? this.world(this.add.graphics().setDepth(30));
+    this.selection = selection;
+    const width = view.item.width * layout.cellSize;
+    const height = view.item.height * layout.cellSize;
+    selection.clear().setVisible(true).setPosition(view.cx, view.cy);
+    selection.lineStyle(this.cellPart(layout.cellSize, 0.08, 2, 4), hexNumber(PALETTE.accent), 1);
+    selection.strokeRoundedRect(-width / 2, -height / 2, width, height, Math.min(8 * this.ui, layout.cellSize * 0.2));
   }
 
   /** ID label over the entity; hovering shows the full ID with its HP. Small cells show it only on hover. */
-  private addIdLabel(
-    target: Phaser.GameObjects.Image,
-    x: number,
-    y: number,
-    id: string,
-    detail: string,
-    availableWidth: number,
-    compact: boolean,
-  ): void {
+  private setLabel(view: EntityView, id: string, detail: string, availableWidth: number, compact: boolean): void {
     const widthOnScreen = (availableWidth * this.zoom) / this.ui;
     const maxCharacters = Math.max(7, Math.floor(widthOnScreen / 6));
-    const compactId = id.length > maxCharacters ? `${id.slice(0, maxCharacters - 1)}…` : id;
-    const label = this.add.text(x, y, compact ? detail : compactId, {
+    view.compactId = id.length > maxCharacters ? `${id.slice(0, maxCharacters - 1)}…` : id;
+    view.detail = detail;
+    view.compact = compact;
+    const style = {
       align: 'center',
       backgroundColor: '#020617cc',
       color: PALETTE.textStrong,
@@ -592,20 +932,39 @@ export class BattleScene extends Phaser.Scene {
       fontStyle: '700',
       padding: { x: this.screenLength(4), y: this.screenLength(1) },
       resolution: this.textResolution,
-    }).setOrigin(0.5).setDepth(20).setInteractive();
-    target.setInteractive();
-    if (compact) {
-      label.setVisible(false).setDepth(40);
-      target.on('pointerover', () => label.setVisible(true));
-      target.on('pointerout', () => label.setVisible(false));
+    };
+    if (!view.label) {
+      view.label = this.world(this.add.text(0, 0, '', style).setOrigin(0.5).setInteractive());
+      this.bindHover(view, view.label);
     } else {
-      const show = () => label.setText(detail).setDepth(40);
-      const hide = () => label.setText(compactId).setDepth(20);
-      for (const source of [label, target]) {
-        source.on('pointerover', show);
-        source.on('pointerout', hide);
-      }
+      view.label.setStyle(style).setResolution(this.textResolution);
     }
+    this.showLabel(view);
+  }
+
+  private removeLabel(view: EntityView): void {
+    view.label?.destroy();
+    view.label = null;
+  }
+
+  private showLabel(view: EntityView): void {
+    const label = view.label;
+    if (!label) return;
+    label.setText(view.compact || view.hovered ? view.detail : view.compactId);
+    label.setVisible(!view.compact || view.hovered).setDepth(view.hovered ? 40 : 20);
+  }
+
+  /** Hovering the model or its label shows the full ID and HP; the handlers read the view, so they stay valid. */
+  private bindHover(view: EntityView, target: Phaser.GameObjects.Image | Phaser.GameObjects.Text): void {
+    target.setInteractive();
+    target.on('pointerover', () => {
+      view.hovered = true;
+      this.showLabel(view);
+    });
+    target.on('pointerout', () => {
+      view.hovered = false;
+      this.showLabel(view);
+    });
   }
 
   private teamColor(team: Team | undefined): string {

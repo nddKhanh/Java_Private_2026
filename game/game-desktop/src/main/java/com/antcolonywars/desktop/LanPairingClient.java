@@ -124,7 +124,8 @@ public final class LanPairingClient {
     static String errorMessage(String code) {
         return switch (code) {
             case "INVALID_CREDENTIALS" -> "Sai tài khoản hoặc mật khẩu.";
-            case "NOT_IN_MATCH" -> "Tài khoản chưa tham gia đội nào trong trận này.";
+            case "NOT_IN_MATCH" -> "Tài khoản chưa vào phòng chờ của trận này.";
+            case "NO_TEAM_SEAT" -> "Tài khoản đang ở ghế khán giả; chọn một ô trong đội trên web trước khi pair.";
             case "PAIRING_KEY_NOT_FOUND" -> "Không tìm thấy pairing key.";
             default -> "Server từ chối pairing" + (code.isBlank() ? "." : ": " + code + ".");
         };
