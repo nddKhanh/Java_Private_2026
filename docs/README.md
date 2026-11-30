@@ -45,7 +45,7 @@ Khi trận kết thúc, mọi hàng chờ được xóa.
 ## Yêu cầu
 
 - JDK 21.
-- Node.js 20 hoặc mới hơn.
+- Node.js 22.18 hoặc mới hơn.
 - PowerShell 5.1 hoặc PowerShell 7.
 - Internet ở lần tải Maven và npm dependency đầu tiên.
 

@@ -15,6 +15,11 @@ Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay 
 
 - Bản đồ giữ từng đối tượng theo id và chỉ vẽ lại phần thay đổi; phóng to chỉ đổi kích thước, không vẽ lại cả bản đồ.
 - Ẩn tab thì không chạy hiệu ứng; quay lại thì nhảy thẳng tới trạng thái mới nhất.
+- Yêu cầu Node.js 22.18 trở lên vì test web chạy thẳng tệp TypeScript.
+
+### Fixed
+
+- Nút **Xem trận** mở trận ở chế độ khán giả, không còn kẹt chờ dữ liệu khi tài khoản chưa thuộc đội nào của trận đó.
 
 ### Verified
 

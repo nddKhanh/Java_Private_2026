@@ -23,10 +23,6 @@ async function api(path, body) {
 }
 await api('/api/accounts', { username: 'wave3viewer', password: 'secret123' });
 const token = (await api('/api/sessions', { username: 'wave3viewer', password: 'secret123' })).token;
-// A signed-in viewer must belong to a team of the match, or the socket handshake is refused.
-await fetch(API + '/api/lobby/membership', {
-  method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ teamId: 'BLUE' }),
-});
 
 const edge = spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', [
   '--headless=new', '--remote-debugging-port=9223', `--user-data-dir=${join(OUT, 'profile')}`,
@@ -89,7 +85,7 @@ for (let i = 0; i < FOCUS.wheelSteps; i++) {
 await shot('zoomed.png');
 
 // Start the demo bot; it walks, shoots units in its way and destroys the SWARM headquarters.
-const demo = spawn(join(GAME, 'mvnw.cmd'), ['-q', '-f', join(GAME, 'game-demo-bots', 'pom.xml'), 'exec:java', '-Dexec.mainClass=com.antcolonywars.demo.WinningScenario'], { stdio: ['ignore', 'pipe', 'pipe'], shell: true });
+const demo = spawn('cmd.exe', ['/c', join(GAME, 'mvnw.cmd'), '-q', '-f', join(GAME, 'game-demo-bots', 'pom.xml'), 'exec:java', '-Dexec.mainClass=com.antcolonywars.demo.WinningScenario'], { stdio: ['ignore', 'pipe', 'pipe'] });
 let demoOut = '';
 demo.stdout.on('data', (d) => { demoOut += d; });
 demo.stderr.on('data', (d) => { demoOut += d; });

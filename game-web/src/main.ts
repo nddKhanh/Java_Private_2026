@@ -318,8 +318,8 @@ function startMatch(matchId: string, token: string): void {
   battleScene.onSelect(selectSubject);
   viewerTeamId = null;
   const query = new URLSearchParams({ matchId });
-  const credential = sessionToken || token;
-  if (credential) query.set('token', credential);
+  // An empty token watches as a spectator; the server refuses a session whose account has no team in this match.
+  if (token) query.set('token', token);
   const url = `${socketBase}${socketBase.includes('?') ? '&' : '?'}${query.toString()}`;
   gameSocket = new GameSocket(url, setConnection, receiveState);
   gameSocket.connect();
