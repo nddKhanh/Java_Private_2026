@@ -18,7 +18,7 @@ Danh sách chỉ giữ việc chưa xong; mục nào xử lý xong thì xóa kh�
 - **Test:** Hai trận gửi đồng thời không chặn nhau; load test nhiều kết nối.
 - **File:** `game-server/.../GameWebSocketHandler.java`, `MatchCoordinator.java`.
 
-## A2. P2 — Đồ họa và trải nghiệm (B-06 đã chốt; đợt 1 xong ngày 2026-11-28)
+## A2. P2 — Đồ họa và trải nghiệm (B-06 đã chốt; đợt 1 xong ngày 2026-11-28, đợt 2 xong ngày 2026-11-30)
 
 ### B-06. Kế hoạch đồ họa
 
@@ -26,12 +26,15 @@ Danh sách chỉ giữ việc chưa xong; mục nào xử lý xong thì xóa kh�
   Không sửa server; viewer chỉ dùng dữ liệu `STATE_UPDATED` hiện có (state, queues, events, rejections).
 - **Không làm:** tạm dừng, xem chậm/nhanh, phím tốc độ xem; trận đấu online nên viewer luôn hiện trạng thái trực tiếp.
 
-#### Điểm dừng ngày 2026-11-28 — đọc trước khi làm tiếp
+#### Điểm dừng ngày 2026-11-30 — đọc trước khi làm tiếp
 
-- **Đã xong, chờ merge:** PR #4 `feat/graphics-wave1` → `develop` gồm đợt 1, phóng to bản đồ và `maxHp` từ server (schema 9).
+- **Đã merge:** PR #4 `feat/graphics-wave1` vào `develop` gồm đợt 1, phóng to bản đồ và `maxHp` từ server (schema 9).
+- **Đã xong trên nhánh `feat/graphics-wave2`:** đợt 2, nhật ký lệnh có màu trên web và console có màu trên Desktop.
   Chi tiết trong `CHANGELOG.md` và `PROGRESS.md`.
-- **Việc tiếp theo:** đợt 2, tạo nhánh mới từ `develop` sau khi PR #4 được merge.
+- **Việc tiếp theo:** đợt 3, tạo nhánh mới từ `develop` sau khi nhánh đợt 2 được merge.
 - **Nơi sửa:**
+  - Nhật ký lệnh: nhãn, loại, lọc và biểu tượng ở `game-web/src/commandLog.ts`; vẽ dòng ở `src/main.ts`.
+  - Console Desktop: màu và câu giải thích lỗi biên dịch ở `game-desktop/.../ConsoleClassifier.java`.
   - Model SVG: `game-web/src/models.ts`.
   - Màu: `src/theme.ts` khớp biến CSS trong `src/style.css`; `tests/theme.test.mjs` báo lỗi khi lệch.
   - Quy tắc thanh máu, đèn và phóng to: `src/boardStatus.ts`.
@@ -44,7 +47,9 @@ Danh sách chỉ giữ việc chưa xong; mục nào xử lý xong thì xóa kh�
   - Chưa thử phóng hai ngón trên màn hình cảm ứng.
   - Chưa đo tốc độ khung hình khi phóng to bản đồ 50×50 đông quân; mỗi lần lăn chuột viewer vẽ lại toàn bộ bản đồ, đợt 3 sẽ đổi sang giữ đối tượng theo id.
 
-#### Đợt 2. Nhật ký lệnh có màu
+#### Đợt 2. Nhật ký lệnh có màu — xong ngày 2026-11-30
+
+- **Còn mở:** nhật ký chỉ có các dòng từ lúc mở viewer, vì server chỉ gửi sự kiện mới; chưa chụp ảnh console Desktop có màu, mới có unit test cho quy tắc màu.
 
 - **Web:**
   - Dòng nhật ký hiện tiếng Việt, dùng chung `ACTION_LABELS` với hàng chờ, kèm biểu tượng và màu theo loại lệnh; cam là bị từ chối.

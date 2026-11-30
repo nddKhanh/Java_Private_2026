@@ -1,5 +1,13 @@
 # Tiến độ dự án
 
+## 2026-11-30 — Đồ họa đợt 2: nhật ký lệnh có màu (B-06)
+
+- **Trạng thái:** `VERIFIED` bằng `mvnw test`, `npm test`, production build và ảnh chụp Edge headless trên server thật.
+- **Đã đạt:** Nhật ký web hiện tiếng Việt với biểu tượng và màu theo loại lệnh, giữ 50 dòng có cuộn, lọc "Chỉ đội tôi" và "Chỉ lỗi", bấm dòng đội mình để chọn bot.
+- **Đã đạt:** Console Desktop là danh sách dòng có màu, sao chép được; lỗi biên dịch thường gặp có câu giải thích tiếng Việt.
+- **Bằng chứng:** Trận 12×12 hai tài khoản: đủ dòng Đi, Đứng yên, Xây, Tạo quân và lệnh bị từ chối màu cam; "Chỉ đội tôi" còn 6/8 dòng, "Chỉ lỗi" còn 3/9; bấm dòng `blue-scout` mở hàng chờ của nó, dòng đội đối thủ không bấm được.
+- **Chưa kiểm chứng:** Chưa chụp ảnh console Desktop có màu, mới có unit test cho quy tắc phân loại.
+
 ## 2026-11-28 — Phóng to bản đồ và HP tối đa từ server
 
 - **Trạng thái:** `VERIFIED` bằng `mvnw test`, `npm test`, production build và ảnh chụp Edge headless trên server thật.

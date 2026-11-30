@@ -3,10 +3,11 @@ import './fonts.css';
 import './style.css';
 import { BattleScene } from './BattleScene';
 import { canvasSize } from './boardStatus';
+import { addEntries, commandLabel, eventEntry, filterEntries, iconSvg, rejectionEntry, selectableSubject, type LogEntry, type LogFilter } from './commandLog';
 import { GameSocket, type ConnectionStatus } from './GameSocket';
 import { modelDataUrl } from './models';
 import { PALETTE } from './theme';
-import type { Account, CommandRejection, GameEvent, LobbyView, MatchRuntime, MatchState, QueuedCommand, Session, StateUpdatedMessage } from './types';
+import type { Account, LobbyView, MatchRuntime, MatchState, QueuedCommand, Session, StateUpdatedMessage } from './types';
 
 const SAMPLE_MAP = `{
   "map": "12x12",
@@ -48,7 +49,7 @@ app.innerHTML = `
 
       <section id="waiting-room" class="hidden"><div class="section-heading"><div><p class="eyebrow">PHÒNG CHỜ</p><h2>Phòng <span id="waiting-code">—</span></h2><p id="waiting-status" class="muted-copy">Đang chờ chủ phòng bắt đầu.</p><div class="pairing-key"><span>MÃ GHÉP DESKTOP</span><strong id="pairing-key">—</strong><small>Nhập mã này cùng tài khoản của bạn trong Desktop Code Studio.</small></div></div><button id="leave-waiting" class="quiet-button" type="button">Về sảnh</button></div><div id="team-grid" class="team-grid"></div><div class="waiting-actions"><button id="start-game" class="hidden" type="button">Bắt đầu trận đấu</button><button id="open-game" class="hidden" type="button">Mở bản đồ trận đấu</button><p class="form-message" data-message="waiting"></p></div></section>
 
-      <section id="arena" class="arena hidden"><div class="arena-heading"><div><p class="eyebrow">TRẬN TRỰC TIẾP</p><h2 id="arena-title">match-default</h2></div><button id="change-match" class="quiet-button" type="button">Về sảnh</button></div><div class="workspace"><section class="board-card" aria-label="Bản đồ trận đấu"><div id="game"></div><div class="zoom-controls" role="group" aria-label="Phóng to bản đồ"><button id="zoom-out" class="zoom-button" type="button" title="Thu nhỏ (-)" aria-label="Thu nhỏ">−</button><span id="zoom-level" class="zoom-level">100%</span><button id="zoom-in" class="zoom-button" type="button" title="Phóng to (+)" aria-label="Phóng to">+</button><button id="zoom-reset" class="zoom-button zoom-fit" type="button" title="Xem toàn bản đồ (0)">Vừa khung</button></div><p class="zoom-hint">Lăn chuột để phóng to · kéo để di chuyển bản đồ</p><div id="result-banner" class="result-banner hidden"></div></section><aside class="sidebar"><section class="panel match-panel"><p class="panel-label">TRẬN ĐẤU</p><div class="status-row"><span>Trạng thái</span><strong id="match-status">Đang chờ</strong></div><div class="status-row"><span>Lượt cập nhật</span><strong id="revision">—</strong></div><div class="status-row"><span>Đội thắng</span><strong id="winner">—</strong></div><div class="status-row"><span>Nhịp mô phỏng</span><strong id="tick">—</strong></div></section><section class="panel"><p id="side-label" class="panel-label">LỰC LƯỢNG</p><div id="forces" class="forces empty">Chưa có dữ liệu trận.</div><div id="queue-panel" class="queue-panel hidden"></div></section><section class="panel log-panel"><p class="panel-label">NHẬT KÝ LỆNH</p><ol id="command-log" class="command-log"><li class="empty">Chưa có lệnh nào chạy.</li></ol></section></aside></div></section>
+      <section id="arena" class="arena hidden"><div class="arena-heading"><div><p class="eyebrow">TRẬN TRỰC TIẾP</p><h2 id="arena-title">match-default</h2></div><button id="change-match" class="quiet-button" type="button">Về sảnh</button></div><div class="workspace"><section class="board-card" aria-label="Bản đồ trận đấu"><div id="game"></div><div class="zoom-controls" role="group" aria-label="Phóng to bản đồ"><button id="zoom-out" class="zoom-button" type="button" title="Thu nhỏ (-)" aria-label="Thu nhỏ">−</button><span id="zoom-level" class="zoom-level">100%</span><button id="zoom-in" class="zoom-button" type="button" title="Phóng to (+)" aria-label="Phóng to">+</button><button id="zoom-reset" class="zoom-button zoom-fit" type="button" title="Xem toàn bản đồ (0)">Vừa khung</button></div><p class="zoom-hint">Lăn chuột để phóng to · kéo để di chuyển bản đồ</p><div id="result-banner" class="result-banner hidden"></div></section><aside class="sidebar"><section class="panel match-panel"><p class="panel-label">TRẬN ĐẤU</p><div class="status-row"><span>Trạng thái</span><strong id="match-status">Đang chờ</strong></div><div class="status-row"><span>Lượt cập nhật</span><strong id="revision">—</strong></div><div class="status-row"><span>Đội thắng</span><strong id="winner">—</strong></div><div class="status-row"><span>Nhịp mô phỏng</span><strong id="tick">—</strong></div></section><section class="panel"><p id="side-label" class="panel-label">LỰC LƯỢNG</p><div id="forces" class="forces empty">Chưa có dữ liệu trận.</div><div id="queue-panel" class="queue-panel hidden"></div></section><section class="panel log-panel"><div class="log-head"><p class="panel-label">NHẬT KÝ LỆNH</p><span id="log-count" class="log-count"></span></div><div class="log-filters" role="group" aria-label="Lọc nhật ký"><label class="filter-chip"><input id="log-own" type="checkbox">Chỉ đội tôi</label><label class="filter-chip"><input id="log-errors" type="checkbox">Chỉ lỗi</label></div><ol id="command-log" class="command-log"><li class="empty">Chưa có lệnh nào chạy.</li></ol></section></aside></div></section>
     </main>
     <footer>Trạng thái trận đấu được xác nhận bởi Java server.</footer>
   </div>`;
@@ -60,7 +61,10 @@ const socketBase = import.meta.env.VITE_GAME_WS_URL ?? `${socketProtocol}://${la
 const httpBase = import.meta.env.VITE_GAME_HTTP_URL ?? `${httpProtocol}://${lanHost}:8080`;
 let battleScene = new BattleScene();
 /** Latest log lines, newest first: confirmed events and the viewer team's failed commands. */
-const logEntries: { key: string; html: string }[] = [];
+let logEntries: LogEntry[] = [];
+const logFilter: LogFilter = { ownOnly: false, errorsOnly: false };
+/** What the log list shows now; the list is redrawn only when this changes, so hovering and scrolling stay smooth. */
+let renderedLog = '';
 let latestState: MatchState | null = null;
 let latestQueues: Record<string, QueuedCommand[]> = {};
 let selectedSubjectId: string | null = null;
@@ -101,6 +105,21 @@ function bindForms(): void {
   document.querySelector('#zoom-in')?.addEventListener('click', () => battleScene.zoomBy(1.25));
   document.querySelector('#zoom-out')?.addEventListener('click', () => battleScene.zoomBy(1 / 1.25));
   document.querySelector('#zoom-reset')?.addEventListener('click', () => battleScene.resetZoom());
+  document.querySelector<HTMLInputElement>('#log-own')?.addEventListener('change', (event) => {
+    logFilter.ownOnly = (event.currentTarget as HTMLInputElement).checked;
+    updateLog();
+  });
+  document.querySelector<HTMLInputElement>('#log-errors')?.addEventListener('change', (event) => {
+    logFilter.errorsOnly = (event.currentTarget as HTMLInputElement).checked;
+    updateLog();
+  });
+  const log = document.querySelector<HTMLElement>('#command-log');
+  log?.addEventListener('click', (event) => selectFromLog(event.target));
+  log?.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    selectFromLog(event.target);
+  });
   document.addEventListener('keydown', (event) => {
     const typing = event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement
       || event.target instanceof HTMLSelectElement;
@@ -290,7 +309,8 @@ function startMatch(matchId: string, token: string): void {
   });
   battleScene.onZoom(showZoom);
   showZoom(1, 1);
-  logEntries.length = 0;
+  logEntries = [];
+  renderedLog = '';
   latestState = null;
   latestQueues = {};
   seenRejections.clear();
@@ -318,6 +338,7 @@ function resetArena(): void {
   setText('#side-label', 'LỰC LƯỢNG');
   const log = document.querySelector<HTMLOListElement>('#command-log');
   if (log) log.innerHTML = '<li class="empty">Chưa có lệnh nào chạy.</li>';
+  setText('#log-count', '');
 }
 
 async function api<T>(path: string, init: RequestInit = {}, authenticated = true): Promise<T> {
@@ -341,12 +362,10 @@ function receiveState(message: StateUpdatedMessage): void {
   const newRejections = (message.rejections ?? []).filter((rejection) => !seenRejections.has(rejection.commandId));
   newRejections.forEach((rejection) => seenRejections.add(rejection.commandId));
   battleScene.markRejected(newRejections.map((rejection) => rejection.subjectId));
-  for (const event of message.events ?? []) {
-    if (event.action !== 'TICK') addLog(`e${event.sequence}`, eventLine(event));
-  }
-  for (const rejection of message.rejections ?? []) {
-    addLog(`r${rejection.commandId}`, rejectionLine(rejection));
-  }
+  logEntries = addEntries(logEntries, [
+    ...(message.events ?? []).filter((event) => event.action !== 'TICK').map(eventEntry),
+    ...(message.rejections ?? []).map((rejection) => rejectionEntry(rejection, viewerTeamId)),
+  ]);
   if (selectedSubjectId && !subjectExists(message.state, selectedSubjectId)) selectedSubjectId = null;
   updatePanel(message.state);
   updateLog();
@@ -358,6 +377,7 @@ function selectSubject(id: string | null): void {
   selectedSubjectId = id && state && ownerOf(state, id) === viewerTeamId ? id : null;
   battleScene.setSelected(selectedSubjectId);
   if (state) updatePanel(state);
+  updateLog();
 }
 
 function ownerOf(state: MatchState, id: string): string | null {
@@ -371,17 +391,6 @@ function subjectExists(state: MatchState, id: string): boolean {
   return state.units.some((item) => item.id === id && item.hp > 0)
     || state.headquarters.some((item) => item.id === id && item.hp > 0)
     || state.buildings.some((item) => item.id === id && item.hp > 0);
-}
-
-const ACTION_LABELS: Record<string, string> = { MOVE: 'Đi', ATTACK: 'Tấn công', WAIT: 'Đứng yên', HARVEST: 'Khai thác', BUILD: 'Xây', SPAWN: 'Tạo quân' };
-const DIRECTION_LABELS: Record<string, string> = { UP: 'lên', RIGHT: 'phải', DOWN: 'xuống', LEFT: 'trái' };
-
-function commandLabel(command: QueuedCommand): string {
-  const parts = [ACTION_LABELS[command.action] ?? command.action];
-  if (command.type) parts.push(command.type);
-  if (command.direction) parts.push(DIRECTION_LABELS[command.direction] ?? command.direction);
-  if (command.target) parts.push(`→ ${command.target}`);
-  return parts.join(' ');
 }
 
 function renderQueuePanel(): void {
@@ -408,19 +417,26 @@ document.querySelector('#queue-panel')?.addEventListener('click', (event) => {
   }
 });
 
-function addLog(key: string, html: string): void {
-  if (logEntries.some((entry) => entry.key === key)) return;
-  logEntries.unshift({ key, html });
-  logEntries.splice(8);
+/** Selects the bot of a clicked log line; lines of other teams and bots that are gone do nothing. */
+function selectFromLog(target: EventTarget | null): void {
+  const line = target instanceof Element ? target.closest<HTMLElement>('li[data-subject]') : null;
+  const id = line?.dataset.subject;
+  if (!id || !latestState || !subjectExists(latestState, id)) return;
+  selectSubject(id);
 }
 
-function eventLine(event: GameEvent): string {
-  return `<li><span class="log-sequence">#${event.sequence}</span><div><strong>${escapeHtml(event.actorTeamId)} · ${escapeHtml(event.action)}</strong><small>${escapeHtml(event.unitId)}${event.targetId ? ` → ${escapeHtml(event.targetId)}` : ''}</small></div></li>`;
-}
-
-function rejectionLine(rejection: CommandRejection): string {
-  const dropped = rejection.droppedCount > 0 ? ` Đã bỏ ${rejection.droppedCount} lệnh sau của bot này.` : '';
-  return `<li class="rejected"><span class="log-sequence">!</span><div><strong>${escapeHtml(rejection.subjectId)} · ${escapeHtml(rejection.action ?? 'lệnh')} bị từ chối</strong><small>${escapeHtml(rejection.errorMessage ?? rejection.error)}${dropped}</small></div></li>`;
+function logLine(entry: LogEntry, state: MatchState | null): string {
+  const team = state?.teams.find((item) => item.id === entry.teamId);
+  const subject = selectableSubject(entry, viewerTeamId);
+  const alive = subject !== null && state !== null && subjectExists(state, subject);
+  const selected = subject !== null && subject === selectedSubjectId ? ' selected' : '';
+  const attributes = alive
+    ? ` data-subject="${escapeHtml(subject)}" tabindex="0" role="button" title="Chọn ${escapeHtml(subject)} trên bản đồ"`
+    : '';
+  const teamTag = team
+    ? `<span class="log-team" style="--team-color:${safeColor(team.color)}">${escapeHtml(team.displayName)}</span>`
+    : '';
+  return `<li class="log-line kind-${entry.kind}${alive ? ' selectable' : ''}${selected}"${attributes}><span class="log-sequence">${escapeHtml(entry.tag)}</span>${iconSvg(entry.kind)}<div><strong>${teamTag}${escapeHtml(entry.title)}</strong><small>${escapeHtml(entry.detail)}</small></div></li>`;
 }
 
 function updatePanel(state: MatchState): void {
@@ -450,7 +466,21 @@ function updatePanel(state: MatchState): void {
 function updateLog(): void {
   const log = document.querySelector<HTMLOListElement>('#command-log');
   if (!log) return;
-  log.innerHTML = logEntries.length ? logEntries.map((entry) => entry.html).join('') : '<li class="empty">Chưa có lệnh nào chạy.</li>';
+  const own = document.querySelector<HTMLInputElement>('#log-own');
+  if (own) {
+    own.disabled = viewerTeamId === null;
+    own.closest('label')?.setAttribute('title', viewerTeamId === null ? 'Bạn đang xem trận, không thuộc đội nào.' : '');
+  }
+  const visible = filterEntries(logEntries, logFilter, viewerTeamId);
+  const filtered = logFilter.errorsOnly || (logFilter.ownOnly && viewerTeamId !== null);
+  setText('#log-count', logEntries.length ? (filtered ? `${visible.length}/${logEntries.length} dòng` : `${logEntries.length} dòng`) : '');
+  let html: string;
+  if (visible.length) html = visible.map((entry) => logLine(entry, latestState)).join('');
+  else if (logEntries.length) html = `<li class="empty">${logFilter.errorsOnly ? 'Không có lệnh nào bị từ chối.' : 'Không có dòng nào khớp bộ lọc.'}</li>`;
+  else html = '<li class="empty">Chưa có lệnh nào chạy.</li>';
+  if (html === renderedLog) return;
+  renderedLog = html;
+  log.innerHTML = html;
 }
 
 function setConnection(status: ConnectionStatus | 'idle'): void {

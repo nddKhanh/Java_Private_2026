@@ -100,7 +100,7 @@ footer { padding-top: 18px; color: #475569; font-size: 12px; text-align: center;
 .queue-index { min-width: 22px; color: var(--info); font-family: var(--font-mono); font-weight: 700; }
 .queue-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .danger-button { color: #fff; background: #dc2626; font-size: 13px; } .danger-button:disabled { cursor: not-allowed; opacity: .45; }
-.command-log li.rejected { background: rgba(234,88,12,.16); border: 1px solid rgba(234,88,12,.45); } .command-log li.rejected strong { color: #fdba74; } .command-log li.rejected .log-sequence { color: var(--warning); }
+.command-log li.kind-rejected { background: rgba(234,88,12,.16); } .command-log li.kind-rejected strong { color: #fdba74; }
 
 .zoom-controls { position: absolute; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 4px; border: 1px solid var(--border); border-radius: 12px; padding: 4px; background: rgba(11,18,33,.88); box-shadow: 0 8px 24px rgba(0,0,0,.35); }
 .zoom-button { min-width: 32px; height: 32px; padding: 0 9px; border: 0; border-radius: 8px; color: var(--text-strong); background: rgba(51,65,85,.6); font-size: 17px; font-weight: 800; line-height: 1; }
@@ -111,3 +111,27 @@ footer { padding-top: 18px; color: #475569; font-size: 12px; text-align: center;
 .zoom-hint { position: absolute; left: 14px; bottom: 20px; margin: 0; color: var(--subtle); font-size: 11px; pointer-events: none; }
 #game canvas { cursor: grab; } #game canvas:active { cursor: grabbing; }
 @media (max-width: 560px) { .zoom-hint { display: none; } .zoom-fit { display: none; } }
+
+/* Command log: icon and color per command kind, orange for refused commands. */
+.log-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.log-count { color: var(--subtle); font-size: 11px; font-variant-numeric: tabular-nums; }
+.log-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.filter-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 999px; padding: 5px 10px; color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer; user-select: none; }
+.filter-chip input { width: 13px; height: 13px; margin: 0; padding: 0; accent-color: var(--accent); cursor: pointer; }
+.filter-chip:has(input:checked) { border-color: var(--accent); color: var(--text-strong); background: rgba(251,191,36,.1); }
+.filter-chip:has(input:disabled) { cursor: not-allowed; opacity: .45; }
+.filter-chip:has(input:focus-visible) { box-shadow: 0 0 0 3px rgba(96,165,250,.3); }
+.command-log { max-height: 420px; overflow-y: auto; gap: 6px; padding-right: 4px; overscroll-behavior: contain; }
+.log-line { --kind: var(--muted); }
+.command-log li.log-line { border-left: 3px solid var(--kind); padding: 7px 9px; }
+.command-log .log-line strong { display: flex; align-items: center; gap: 6px; color: var(--text-strong); }
+.command-log .log-line small { overflow-wrap: anywhere; }
+.log-icon { flex: none; margin-top: 1px; fill: none; stroke: var(--kind); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.log-line .log-sequence { min-width: 34px; color: var(--kind); font-size: 11px; }
+.log-team { border-radius: 4px; padding: 1px 5px; color: var(--text-strong); background: color-mix(in srgb, var(--team-color) 35%, transparent); font-size: 10px; font-weight: 800; letter-spacing: .04em; }
+.kind-move { --kind: var(--info); } .kind-attack { --kind: var(--danger); } .kind-harvest { --kind: var(--success); }
+.kind-build { --kind: var(--accent); } .kind-spawn { --kind: #c084fc; } .kind-wait { --kind: var(--subtle); } .kind-other { --kind: var(--muted); }
+.command-log li.kind-rejected { --kind: var(--warning); border-top: 1px solid rgba(234,88,12,.45); border-right: 1px solid rgba(234,88,12,.45); border-bottom: 1px solid rgba(234,88,12,.45); }
+.command-log li.selectable { cursor: pointer; } .command-log li.selectable:hover { background: rgba(51,65,85,.7); }
+.command-log li.selectable:focus-visible { outline: 2px solid var(--info); outline-offset: 1px; }
+.command-log li.selected { background: rgba(250,204,21,.12); box-shadow: inset 0 0 0 1px rgba(250,204,21,.45); }
