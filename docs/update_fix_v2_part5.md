@@ -29,9 +29,9 @@ Danh sách chỉ giữ việc chưa xong; mục nào xử lý xong thì xóa kh�
 #### Điểm dừng ngày 2026-11-30 (tối) — đọc trước khi làm tiếp
 
 - **Đã merge:** PR #4 `feat/graphics-wave1` vào `develop` gồm đợt 1, phóng to bản đồ và `maxHp` từ server (schema 9).
-- **Chờ merge:** PR #5 `feat/graphics-wave2` → `develop`, đợt 2 nhật ký lệnh có màu. Chi tiết trong `CHANGELOG.md` và `PROGRESS.md`.
-- **Đang làm dở:** đợt 3 trên nhánh `feat/graphics-wave3`, tách từ `feat/graphics-wave2` vì PR #5 chưa merge.
-  Code đã viết xong nhưng **chưa commit**, nằm trong working tree:
+- **Đã merge:** PR #5 `feat/graphics-wave2` vào `develop`, đợt 2 nhật ký lệnh có màu. Chi tiết trong `CHANGELOG.md` và `PROGRESS.md`.
+- **Đang làm dở:** đợt 3 trên nhánh `feat/graphics-wave3` (đã rebase lên `develop`, đã push, PR vào `develop` đang mở).
+  Code đã viết xong và đã commit, chưa kiểm tra bằng mắt:
   - `game-web/src/boardDiff.ts` (mới): so sánh trạng thái theo id, ra danh sách tạo/cập nhật/xóa, kèm `moved`, `damaged`, `destroyed`; nơi đạn bắt đầu bay.
   - `game-web/src/BattleScene.ts` (viết lại): giữ đối tượng theo id trong `views`, chỉ vẽ lại phần đổi (so `signature`);
     quân và đạn trượt 250 ms, quân mới hiện dần, đạn bay ra từ quân bắn, trúng đòn nháy đỏ kèm số HP mất,
@@ -50,8 +50,8 @@ Danh sách chỉ giữ việc chưa xong; mục nào xử lý xong thì xóa kh�
   2. Xem ảnh: quân trượt giữa hai ô, đạn bay, nháy đỏ, mảnh vỡ, HQ tàn tích; không có lỗi console.
   3. Ghi số khung hình/giây khi trận chạy và khi phóng to; thử thêm bản đồ 50×50 đông quân.
   4. Thử ẩn tab rồi quay lại khi trận đang chạy: bản đồ phải nhảy thẳng tới trạng thái mới, không chạy bù hiệu ứng.
-  5. Chạy `mvnw test`, `npm run build`; cập nhật `CHANGELOG.md`, `PROGRESS.md`, `GUIDE.md`; commit và mở PR
-     (base `feat/graphics-wave2`, hoặc `develop` nếu PR #5 đã merge thì rebase lên `develop` trước).
+  5. Chạy `mvnw test`, `npm run build`; cập nhật `CHANGELOG.md`, `PROGRESS.md`, `GUIDE.md`; commit thêm vào nhánh `feat/graphics-wave3` để PR đang mở cập nhật theo.
+     Chưa merge PR này trước khi xong các bước trên.
 - **Nơi sửa:**
   - Chuyển động và hiệu ứng: thời lượng ở `game-web/src/boardDiff.ts` (`MOVE_MS`, `HIT_FLASH_MS`, `BREAK_MS`), vẽ ở `src/BattleScene.ts`.
   - Nhật ký lệnh: nhãn, loại, lọc và biểu tượng ở `game-web/src/commandLog.ts`; vẽ dòng ở `src/main.ts`.
