@@ -353,8 +353,9 @@ Một người vừa học vừa làm 15–20 giờ mỗi tuần nên dự kiế
 
 - Người chơi đăng ký/đăng nhập bằng username/password trước khi tạo hoặc tìm trận.
 - Trận tùy chỉnh được mô tả bằng JSON map script với kích thước vuông, HQ, số đội, capacity tài khoản/đội, mỏ gỗ/thịt và lính bổ sung; gói khởi tạo đội đặt sẵn quanh mỗi HQ.
-- Server sinh mã trận, pairing key và token màu cho từng đội, giữ phòng chờ trong H2 và chỉ đăng ký match vào simulation khi chủ phòng bắt đầu.
-- Tham gia trận dùng mã trận + token đội; kiểm tra capacity được thực hiện transactionally trên server.
+- Server sinh mã trận và pairing key, giữ phòng chờ trong H2 và chỉ đăng ký match vào simulation khi chủ phòng bắt đầu.
+- Tham gia trận chỉ cần mã trận; người vào ngồi ghế khán giả rồi chọn ô trống, kiểm tra capacity được thực hiện transactionally trên server.
+- Vị trí đổi tự do trước khi bắt đầu và được giữ cố định khi trận đã chạy, để không ai đổi đội mà xem được hàng chờ lệnh của đội khác.
 
 1. R1 đã bổ sung spawn WORKER cạnh HQ, ID toàn trận, tên hiển thị, chọn đơn vị và giới hạn theo đội.
 2. Đơn vị bị hạ được xóa khỏi snapshot để giải phóng ô và quota.

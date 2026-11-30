@@ -35,7 +35,7 @@ public final class LobbyController {
             @RequestBody JoinLobbyRequest request
     ) {
         requireRequest(request);
-        return lobbyService.join(bearerToken(authorization), request.matchCode(), request.teamToken());
+        return lobbyService.join(bearerToken(authorization), request.matchCode());
     }
 
     @GetMapping("/{matchCode}")
@@ -44,6 +44,17 @@ public final class LobbyController {
             @PathVariable("matchCode") String matchCode
     ) {
         return lobbyService.view(bearerToken(authorization), matchCode);
+    }
+
+    /** A null teamId moves the caller to the spectator seats. */
+    @PostMapping("/{matchCode}/seat")
+    public LobbyService.LobbyView seat(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable("matchCode") String matchCode,
+            @RequestBody SeatRequest request
+    ) {
+        requireRequest(request);
+        return lobbyService.seat(bearerToken(authorization), matchCode, request.teamId());
     }
 
     @PostMapping("/{matchCode}/start")
@@ -70,6 +81,9 @@ public final class LobbyController {
     public record CreateLobbyRequest(String mapScript) {
     }
 
-    public record JoinLobbyRequest(String matchCode, String teamToken) {
+    public record JoinLobbyRequest(String matchCode) {
+    }
+
+    public record SeatRequest(String teamId) {
     }
 }

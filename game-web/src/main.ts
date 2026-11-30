@@ -39,15 +39,15 @@ app.innerHTML = `
 
       <section id="dashboard" class="hidden">
         <div class="section-heading"><div><p class="eyebrow">TRUNG TÂM TRẬN ĐẤU</p><h2 id="welcome">Chọn cách vào trận</h2></div></div>
-        <div class="action-grid"><button id="show-create" class="action-card" type="button"><span class="action-icon">＋</span><strong>Tạo trận</strong><small>Nhập script bản đồ và mở phòng chờ mới.</small></button><button id="show-find" class="action-card" type="button"><span class="action-icon">⌕</span><strong>Tìm trận</strong><small>Tham gia bằng mã trận và token đội.</small></button></div>
+        <div class="action-grid"><button id="show-create" class="action-card" type="button"><span class="action-icon">＋</span><strong>Tạo trận</strong><small>Nhập script bản đồ và mở phòng chờ mới.</small></button><button id="show-find" class="action-card" type="button"><span class="action-icon">⌕</span><strong>Tìm trận</strong><small>Nhập mã trận rồi chọn ô trống trong đội.</small></button></div>
         <section class="card demo-strip"><div><p class="panel-label">TRẬN ĐANG CHẠY</p><p class="muted-copy">Có thể mở nhanh một trận để quan sát.</p></div><select id="match-select"><option value="match-default">Đang tải…</option></select><button id="watch-match" class="quiet-button" type="button">Xem trận</button></section>
       </section>
 
       <section id="create-panel" class="card editor-panel hidden"><div class="section-heading"><div><p class="eyebrow">TẠO TRẬN</p><h2>Tạo bản đồ</h2><p class="muted-copy">JSON mô tả bản đồ vuông nxn, tài nguyên, nhà chính, lính, số đội và số tài khoản mỗi đội.</p></div><button class="quiet-button back-dashboard" type="button">Quay lại</button></div><form id="create-form" class="form-stack"><label>Script bản đồ<textarea id="map-script" spellcheck="false"></textarea></label><button type="submit">Tạo phòng chờ</button><p class="form-message" data-message="create"></p></form></section>
 
-      <section id="find-panel" class="card find-panel hidden"><div class="section-heading"><div><p class="eyebrow">TÌM TRẬN</p><h2>Nhập mã để tham gia</h2></div><button class="quiet-button back-dashboard" type="button">Quay lại</button></div><form id="find-form" class="form-stack narrow-form"><label>Mã trận<input name="matchCode" autocomplete="off" maxlength="6" placeholder="ABC234" required></label><label>Token đội<input name="teamToken" autocomplete="off" maxlength="8" placeholder="TOKEN ĐỘI" required></label><button type="submit">Tìm và vào trận</button><p class="form-message" data-message="find"></p></form></section>
+      <section id="find-panel" class="card find-panel hidden"><div class="section-heading"><div><p class="eyebrow">TÌM TRẬN</p><h2>Nhập mã để tham gia</h2></div><button class="quiet-button back-dashboard" type="button">Quay lại</button></div><form id="find-form" class="form-stack narrow-form"><label>Mã trận<input name="matchCode" autocomplete="off" maxlength="6" placeholder="ABC234" required></label><button type="submit">Vào phòng chờ</button><p class="form-message" data-message="find"></p></form></section>
 
-      <section id="waiting-room" class="hidden"><div class="section-heading"><div><p class="eyebrow">PHÒNG CHỜ</p><h2>Phòng <span id="waiting-code">—</span></h2><p id="waiting-status" class="muted-copy">Đang chờ chủ phòng bắt đầu.</p><div class="pairing-key"><span>MÃ GHÉP DESKTOP</span><strong id="pairing-key">—</strong><small>Nhập mã này cùng tài khoản của bạn trong Desktop Code Studio.</small></div></div><button id="leave-waiting" class="quiet-button" type="button">Về sảnh</button></div><div id="team-grid" class="team-grid"></div><div class="waiting-actions"><button id="start-game" class="hidden" type="button">Bắt đầu trận đấu</button><button id="open-game" class="hidden" type="button">Mở bản đồ trận đấu</button><p class="form-message" data-message="waiting"></p></div></section>
+      <section id="waiting-room" class="hidden"><div class="section-heading"><div><p class="eyebrow">PHÒNG CHỜ</p><h2>Phòng <span id="waiting-code">—</span></h2><p id="waiting-status" class="muted-copy">Đang chờ chủ phòng bắt đầu.</p><div class="pairing-key"><span>MÃ GHÉP DESKTOP</span><strong id="pairing-key">—</strong><small>Nhập mã này cùng tài khoản của bạn trong Desktop Code Studio.</small></div></div><button id="leave-waiting" class="quiet-button" type="button">Về sảnh</button></div><div id="team-grid" class="team-grid"></div><section class="card spectator-box"><div class="spectator-head"><p class="panel-label">GHẾ KHÁN GIẢ <span id="spectator-count"></span></p><button id="to-spectator" class="quiet-button hidden" type="button">Ra ghế khán giả</button></div><p id="spectator-list" class="muted-copy">Chưa có ai.</p></section><div class="waiting-actions"><button id="start-game" class="hidden" type="button">Bắt đầu trận đấu</button><button id="open-game" class="hidden" type="button">Mở bản đồ trận đấu</button><p class="form-message" data-message="waiting"></p></div></section>
 
       <section id="arena" class="arena hidden"><div class="arena-heading"><div><p class="eyebrow">TRẬN TRỰC TIẾP</p><h2 id="arena-title">match-default</h2></div><button id="change-match" class="quiet-button" type="button">Về sảnh</button></div><div class="workspace"><section class="board-card" aria-label="Bản đồ trận đấu"><div id="game"></div><div class="zoom-controls" role="group" aria-label="Phóng to bản đồ"><button id="zoom-out" class="zoom-button" type="button" title="Thu nhỏ (-)" aria-label="Thu nhỏ">−</button><span id="zoom-level" class="zoom-level">100%</span><button id="zoom-in" class="zoom-button" type="button" title="Phóng to (+)" aria-label="Phóng to">+</button><button id="zoom-reset" class="zoom-button zoom-fit" type="button" title="Xem toàn bản đồ (0)">Vừa khung</button></div><p class="zoom-hint">Lăn chuột để phóng to · kéo để di chuyển bản đồ</p><div id="result-banner" class="result-banner hidden"></div></section><aside class="sidebar"><section class="panel match-panel"><p class="panel-label">TRẬN ĐẤU</p><div class="status-row"><span>Trạng thái</span><strong id="match-status">Đang chờ</strong></div><div class="status-row"><span>Lượt cập nhật</span><strong id="revision">—</strong></div><div class="status-row"><span>Đội thắng</span><strong id="winner">—</strong></div><div class="status-row"><span>Nhịp mô phỏng</span><strong id="tick">—</strong></div></section><section class="panel"><p id="side-label" class="panel-label">LỰC LƯỢNG</p><div id="forces" class="forces empty">Chưa có dữ liệu trận.</div><div id="queue-panel" class="queue-panel hidden"></div></section><section class="panel log-panel"><div class="log-head"><p class="panel-label">NHẬT KÝ LỆNH</p><span id="log-count" class="log-count"></span></div><div class="log-filters" role="group" aria-label="Lọc nhật ký"><label class="filter-chip"><input id="log-own" type="checkbox">Chỉ đội tôi</label><label class="filter-chip"><input id="log-errors" type="checkbox">Chỉ lỗi</label></div><ol id="command-log" class="command-log"><li class="empty">Chưa có lệnh nào chạy.</li></ol></section></aside></div></section>
     </main>
@@ -98,6 +98,11 @@ function bindForms(): void {
   document.querySelector<HTMLFormElement>('#create-form')?.addEventListener('submit', (event) => void createLobby(event));
   document.querySelector<HTMLFormElement>('#find-form')?.addEventListener('submit', (event) => void findLobby(event));
   document.querySelector('#start-game')?.addEventListener('click', () => void startLobby());
+  document.querySelector('#team-grid')?.addEventListener('click', (event) => {
+    const slot = (event.target as HTMLElement).closest<HTMLElement>('[data-seat-team]');
+    if (slot) void takeSeat(slot.dataset.seatTeam ?? null);
+  });
+  document.querySelector('#to-spectator')?.addEventListener('click', () => void takeSeat(null));
   document.querySelector('#open-game')?.addEventListener('click', () => {
     if (currentLobby) startMatch(currentLobby.matchCode, sessionToken);
   });
@@ -199,13 +204,27 @@ async function findLobby(event: SubmitEvent): Promise<void> {
       method: 'POST',
       body: JSON.stringify({
         matchCode: String(data.get('matchCode') ?? '').trim().toUpperCase(),
-        teamToken: String(data.get('teamToken') ?? '').trim().toUpperCase(),
       }),
     });
     form.reset();
     showWaitingRoom();
   } catch (error) {
     setMessage('find', errorMessage(error), true);
+  }
+}
+
+/** teamId null moves to the spectator seats; seats are fixed once the match runs. */
+async function takeSeat(teamId: string | null): Promise<void> {
+  if (!currentLobby) return;
+  setMessage('waiting', 'Đang đổi chỗ…');
+  try {
+    currentLobby = await api<LobbyView>(`/api/lobbies/${encodeURIComponent(currentLobby.matchCode)}/seat`, {
+      method: 'POST',
+      body: JSON.stringify({ teamId }),
+    });
+    renderLobby(currentLobby);
+  } catch (error) {
+    setMessage('waiting', errorMessage(error), true);
   }
 }
 
@@ -256,18 +275,34 @@ async function refreshLobby(): Promise<void> {
 function renderLobby(lobby: LobbyView): void {
   setText('#waiting-code', lobby.matchCode);
   setText('#pairing-key', lobby.pairingKey);
-  setText('#waiting-status', lobby.status === 'WAITING' ? 'Đang chờ chủ phòng bắt đầu.' : 'Trận đã bắt đầu.');
+  const waiting = lobby.status === 'WAITING';
+  const ownTeam = lobby.teams.find((team) => team.members.some((member) => member.accountId === lobby.currentAccountId));
+  const status = !waiting ? 'Trận đã bắt đầu, các vị trí đã được giữ cố định.'
+    : ownTeam ? 'Đang chờ chủ phòng bắt đầu. Có thể đổi sang ô trống của đội khác.'
+      : 'Bạn đang ở ghế khán giả. Bấm vào một ô trống để vào đội.';
+  setText('#waiting-status', status);
   const grid = document.querySelector<HTMLElement>('#team-grid');
   if (grid) {
     grid.innerHTML = lobby.teams.map((team) => {
+      const canSit = waiting && team !== ownTeam;
       const slots = Array.from({ length: team.capacity }, (_, index) => {
         const member = team.members[index];
-        const own = member?.accountId === lobby.currentAccountId ? ' own' : '';
-        return `<div class="player-slot${own}">${member ? escapeHtml(member.username) : '<span>Trống</span>'}</div>`;
+        if (member) {
+          const own = member.accountId === lobby.currentAccountId ? ' own' : '';
+          return `<div class="player-slot${own}">${escapeHtml(member.username)}</div>`;
+        }
+        return canSit
+          ? `<button class="player-slot open" type="button" data-seat-team="${escapeHtml(team.teamId)}">Ngồi vào đây</button>`
+          : '<div class="player-slot"><span>Trống</span></div>';
       }).join('');
-      return `<article class="lobby-team" style="--team-color:${safeColor(team.color)}"><div class="lobby-team-head"><div><span class="team-swatch"></span><strong>${escapeHtml(team.displayName)}</strong></div><span>${team.members.length}/${team.capacity}</span></div><div class="team-token"><small>TOKEN ĐỘI</small><code>${escapeHtml(team.token)}</code></div><div class="slot-grid">${slots}</div></article>`;
+      return `<article class="lobby-team" style="--team-color:${safeColor(team.color)}"><div class="lobby-team-head"><div><span class="team-swatch"></span><strong>${escapeHtml(team.displayName)}</strong></div><span>${team.members.length}/${team.capacity}</span></div><div class="slot-grid">${slots}</div></article>`;
     }).join('');
   }
+  setText('#spectator-count', lobby.spectators.length ? `· ${lobby.spectators.length}` : '');
+  setText('#spectator-list', lobby.spectators.length
+    ? lobby.spectators.map((member) => member.accountId === lobby.currentAccountId ? `${member.username} (bạn)` : member.username).join(', ')
+    : 'Chưa có ai.');
+  document.querySelector('#to-spectator')?.classList.toggle('hidden', !waiting || !ownTeam);
   document.querySelector('#start-game')?.classList.toggle('hidden', !lobby.owner || lobby.status !== 'WAITING');
   document.querySelector('#open-game')?.classList.toggle('hidden', lobby.status !== 'RUNNING');
   setMessage('waiting', '');
@@ -318,7 +353,7 @@ function startMatch(matchId: string, token: string): void {
   battleScene.onSelect(selectSubject);
   viewerTeamId = null;
   const query = new URLSearchParams({ matchId });
-  // An empty token watches as a spectator; the server refuses a session whose account has no team in this match.
+  // No token, or the session of a lobby member without a team, watches as a spectator.
   if (token) query.set('token', token);
   const url = `${socketBase}${socketBase.includes('?') ? '&' : '?'}${query.toString()}`;
   gameSocket = new GameSocket(url, setConnection, receiveState);
@@ -533,8 +568,8 @@ function errorMessage(error: unknown): string {
     INVALID_SESSION: 'Phiên đăng nhập đã hết hạn.',
     TEAM_FULL: 'Đội này đã đủ người.',
     MATCH_NOT_FOUND: 'Không tìm thấy mã trận.',
-    TEAM_TOKEN_NOT_FOUND: 'Mã trận hoặc token đội không đúng.',
-    MATCH_ALREADY_STARTED: 'Trận này đã bắt đầu.',
+    TEAM_NOT_FOUND: 'Không tìm thấy đội này trong trận.',
+    MATCH_ALREADY_STARTED: 'Trận đã bắt đầu, không thể đổi vị trí.',
   };
   return messages[error.code] ?? error.message;
 }
