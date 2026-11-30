@@ -199,6 +199,9 @@ Mỗi unit, HQ và công trình có hàng chờ riêng; mỗi nhịp 250 ms mỗ
 Run chỉ nối lệnh vào cuối hàng chờ, không thay lệnh đang chờ.
 Mỗi bot giữ tối đa 40 lệnh chờ và mỗi lần Run gửi tối đa 256 lệnh.
 Lệnh lỗi khi tới lượt bỏ các lệnh còn lại của bot đó trong lần Run đó và hiện màu cam trong nhật ký lệnh.
+Nhật ký lệnh giữ 50 dòng mới nhất, mỗi loại lệnh có biểu tượng và màu riêng; bật **Chỉ đội tôi** hoặc **Chỉ lỗi** để lọc, bấm vào dòng của đội mình để chọn bot đó trên bản đồ.
+Console Desktop tô màu từng dòng: đỏ là lỗi biên dịch hoặc exception, cam là lệnh bị từ chối, xanh là bước thành công, xám là thông tin.
+Lỗi biên dịch thường gặp có thêm một câu giải thích ngay dưới số dòng; chuột phải vào console để sao chép.
 Lệnh tạo quân từ nhà lính vừa xây, hoặc lệnh của quân vừa tạo, tự chờ tới khi lệnh xây hay lệnh tạo quân trước nó chạy xong.
 Các lời gọi đọc state trong lúc tạo batch dùng snapshot nhận tại đầu lần Run, chưa tính lệnh còn trong hàng chờ.
 Batch chỉ được gửi sau khi `main` hoặc `run` kết thúc bình thường.

@@ -6,12 +6,19 @@ import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.SelectionMode;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.Separator;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
@@ -23,12 +30,15 @@ import javafx.stage.Stage;
 
 import java.io.IOException;
 import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class CodeStudioApplication extends Application {
     private static final int MAX_OUTPUT_BYTES = 64 * 1024;
+    /** Oldest console lines are dropped past this many, so a chatty bot cannot slow the window down. */
+    private static final int MAX_CONSOLE_LINES = 2000;
 
     private final BotCompiler compiler = new BotCompiler();
     private final BotProcessRunner processRunner = new BotProcessRunner();
@@ -45,7 +55,7 @@ public final class CodeStudioApplication extends Application {
     private final TextField className = new TextField(DefaultBotSource.CLASS_NAME);
     private final Spinner<Integer> timeoutSeconds = new Spinner<>(1, 300, 15);
     private final TextArea editor = new TextArea(DefaultBotSource.SOURCE);
-    private final TextArea console = new TextArea();
+    private final ListView<ConsoleLine> console = new ListView<>();
     private final Label status = new Label("Ready");
     private final Button compileButton = new Button("Compile");
     private final Button pairButton = new Button("Pair");
@@ -64,10 +74,7 @@ public final class CodeStudioApplication extends Application {
         teamToken.setPromptText("Filled by Pair; demo: blue-token");
         matchId.setPromptText("Match code (blank = match-default)");
         editor.setStyle("-fx-font-family: 'Consolas'; -fx-font-size: 14px;");
-        console.setStyle("-fx-font-family: 'Consolas'; -fx-font-size: 12px;");
-        console.setEditable(false);
-        console.setWrapText(true);
-        console.setPrefRowCount(8);
+        setUpConsole();
         runButton.setDisable(true);
         stopButton.setDisable(true);
 
@@ -106,10 +113,10 @@ public final class CodeStudioApplication extends Application {
         stage.show();
         try {
             submissionServer.start();
-            appendConsole("Sẵn sàng nhận source từ IntelliJ tại 127.0.0.1:" + StudentSubmissionServer.PORT + ".");
+            appendConsole(ConsoleLine.Level.INFO, "Sẵn sàng nhận source từ IntelliJ tại 127.0.0.1:" + StudentSubmissionServer.PORT + ".");
         } catch (IOException exception) {
             status.setText("Không mở được cổng IntelliJ");
-            appendConsole("Lỗi cổng IntelliJ: " + messageOf(exception));
+            appendConsole(ConsoleLine.Level.ERROR, "Lỗi cổng IntelliJ: " + messageOf(exception));
         }
     }
 
@@ -168,7 +175,7 @@ public final class CodeStudioApplication extends Application {
             compileAfterPairing = false;
             runAfterCompilation = false;
             status.setText("Pairing failed");
-            appendConsole("Pairing error: " + messageOf(error));
+            appendConsole(ConsoleLine.Level.ERROR, "Pairing error: " + messageOf(error));
             completeSubmission(generation, false, "Lỗi kết nối trận: " + messageOf(error));
             return;
         }
@@ -176,7 +183,7 @@ public final class CodeStudioApplication extends Application {
         matchId.setText(result.matchCode());
         teamToken.setText(result.controlToken());
         status.setText("Paired");
-        appendConsole("Đã pair trận " + result.matchCode() + " với đội " + result.teamId() + ".");
+        appendConsole(ConsoleLine.Level.SUCCESS, "Đã pair trận " + result.matchCode() + " với đội " + result.teamId() + ".");
         if (compileAfterPairing) {
             compileAfterPairing = false;
             runAfterCompilation = true;
@@ -199,7 +206,7 @@ public final class CodeStudioApplication extends Application {
             password.setText(submission.password());
             compileAfterPairing = true;
             runAfterCompilation = false;
-            appendConsole("Đã nhận " + submission.className() + " từ IntelliJ. Đang pair trận đấu...");
+            appendConsole(ConsoleLine.Level.INFO, "Đã nhận " + submission.className() + " từ IntelliJ. Đang pair trận đấu...");
             pairWithServer(generation);
         });
         return result;
@@ -212,7 +219,7 @@ public final class CodeStudioApplication extends Application {
 
     private void compileSource(long generation) {
         setBusy("Compiling...");
-        console.clear();
+        console.getItems().clear();
         String requestedClass = className.getText().trim();
         String requestedSource = editor.getText();
         CompletableFuture.supplyAsync(() -> compiler.compile(requestedClass, requestedSource), background)
@@ -232,20 +239,20 @@ public final class CodeStudioApplication extends Application {
         if (error != null) {
             runAfterCompilation = false;
             status.setText("Compile failed");
-            appendConsole("Compiler error: " + messageOf(error));
+            appendConsole(ConsoleLine.Level.ERROR, "Compiler error: " + messageOf(error));
             completeSubmission(generation, false, "Lỗi biên dịch: " + messageOf(error));
             return;
         }
         closeCompilation();
         activeCompilation = result;
         for (CompilationMessage message : result.messages()) {
-            appendConsole(format(message));
+            appendConsole(ConsoleClassifier.compilation(message));
         }
         if (result.successful()) {
             status.setText("Compiled");
             runButton.setDisable(false);
             if (result.messages().isEmpty()) {
-                appendConsole("Compilation successful.");
+                appendConsole(ConsoleLine.Level.SUCCESS, "Compilation successful.");
             }
         } else {
             runAfterCompilation = false;
@@ -264,13 +271,13 @@ public final class CodeStudioApplication extends Application {
             return;
         }
         if (activeCompilation == null || !activeCompilation.successful()) {
-            appendConsole("Compile the source before running it.");
+            appendConsole(ConsoleLine.Level.ERROR, "Compile the source before running it.");
             completeSubmission(generation, false, "Chưa biên dịch được source.");
             return;
         }
         String selectedTeamToken = teamToken.getText().trim();
         if (serverUrl.getText().isBlank() || selectedTeamToken.isBlank()) {
-            appendConsole("Server URL and token are required.");
+            appendConsole(ConsoleLine.Level.ERROR, "Server URL and token are required.");
             completeSubmission(generation, false, "Thiếu địa chỉ server hoặc token điều khiển.");
             return;
         }
@@ -313,7 +320,7 @@ public final class CodeStudioApplication extends Application {
             status.setText("Start failed");
             compileButton.setDisable(false);
             runButton.setDisable(false);
-            appendConsole("Start error: " + messageOf(error));
+            appendConsole(ConsoleLine.Level.ERROR, "Start error: " + messageOf(error));
             completeSubmission(generation, false, "Không thể chạy bot: " + messageOf(error));
             return;
         }
@@ -337,20 +344,24 @@ public final class CodeStudioApplication extends Application {
         stopButton.setDisable(true);
         if (error != null) {
             status.setText("Runner failed");
-            appendConsole("Runner error: " + messageOf(error));
+            appendConsole(ConsoleLine.Level.ERROR, "Runner error: " + messageOf(error));
             completeSubmission(generation, false, "Lỗi chạy bot: " + messageOf(error));
             return;
         }
-        appendOutput("stdout", result.standardOutput());
-        appendOutput("stderr", result.standardError());
+        appendOutput("stdout", ConsoleClassifier.standardOutput(result.standardOutput()));
+        appendOutput("stderr", ConsoleClassifier.standardError(result.standardError()));
         if (result.timedOut()) {
             status.setText("Timed out");
+            appendConsole(ConsoleLine.Level.ERROR, "Bot chạy quá thời gian cho phép và đã bị dừng.");
         } else if (result.stopped()) {
             status.setText("Stopped");
+            appendConsole(ConsoleLine.Level.INFO, "Bot đã được dừng.");
         } else if (result.successful()) {
             status.setText("Completed");
+            appendConsole(ConsoleLine.Level.SUCCESS, "Bot chạy xong.");
         } else {
             status.setText("Failed (exit " + result.exitCode() + ")");
+            appendConsole(ConsoleLine.Level.ERROR, "Bot dừng với mã lỗi " + result.exitCode() + ".");
         }
         completeSubmission(generation, result.successful(), runOutput(result));
     }
@@ -385,25 +396,79 @@ public final class CodeStudioApplication extends Application {
         runButton.setDisable(true);
     }
 
-    private void appendOutput(String stream, String text) {
-        if (text != null && !text.isBlank()) {
-            appendConsole("[" + stream + "]" + System.lineSeparator() + text.stripTrailing());
+    /** Console as a list of colored lines; lines can be selected and copied with Ctrl+C or the context menu. */
+    private void setUpConsole() {
+        console.setPrefHeight(190);
+        console.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+        console.setStyle("-fx-font-family: 'Consolas'; -fx-font-size: 12px;");
+        console.setPlaceholder(new Label("Chưa có thông báo."));
+        console.setCellFactory(list -> new ListCell<>() {
+            {
+                setWrapText(true);
+                // A wrapping cell must not ask for more width than the list, or long lines never wrap.
+                setPrefWidth(0);
+            }
+
+            @Override
+            protected void updateItem(ConsoleLine line, boolean empty) {
+                super.updateItem(line, empty);
+                if (empty || line == null) {
+                    setText(null);
+                    setStyle("");
+                    return;
+                }
+                setText(line.text());
+                String weight = line.level() == ConsoleLine.Level.INFO ? "normal" : "bold";
+                setStyle("-fx-text-fill: " + line.level().color() + "; -fx-font-weight: " + weight + ";");
+            }
+        });
+        MenuItem copySelected = new MenuItem("Sao chép dòng đã chọn");
+        copySelected.setOnAction(event -> copyConsole(console.getSelectionModel().getSelectedItems()));
+        MenuItem copyAll = new MenuItem("Sao chép tất cả");
+        copyAll.setOnAction(event -> copyConsole(console.getItems()));
+        MenuItem clear = new MenuItem("Xóa console");
+        clear.setOnAction(event -> console.getItems().clear());
+        console.setContextMenu(new ContextMenu(copySelected, copyAll, clear));
+        console.setOnKeyPressed(event -> {
+            if (event.isShortcutDown() && event.getCode() == KeyCode.C) {
+                copyConsole(console.getSelectionModel().getSelectedItems());
+                event.consume();
+            }
+        });
+    }
+
+    private static void copyConsole(List<ConsoleLine> lines) {
+        if (lines.isEmpty()) {
+            return;
+        }
+        ClipboardContent content = new ClipboardContent();
+        content.putString(String.join(System.lineSeparator(), lines.stream().map(ConsoleLine::text).toList()));
+        Clipboard.getSystemClipboard().setContent(content);
+    }
+
+    private void appendOutput(String stream, List<ConsoleLine> lines) {
+        if (!lines.isEmpty()) {
+            appendConsole(ConsoleLine.Level.INFO, "[" + stream + "]");
+            appendConsole(lines);
         }
     }
 
-    private void appendConsole(String text) {
-        if (!console.getText().isEmpty()) {
-            console.appendText(System.lineSeparator());
-        }
-        console.appendText(text);
+    /** Messages written by Code Studio itself keep the level they are given on every line. */
+    private void appendConsole(ConsoleLine.Level level, String text) {
+        appendConsole(ConsoleClassifier.lines(text, level).stream()
+                .map(line -> new ConsoleLine(level, line.text()))
+                .toList());
     }
 
-    private static String format(CompilationMessage message) {
-        String position = message.line() > 0
-                ? " dòng " + message.line() + ", cột " + message.column()
-                : "";
-        String label = message.kind() == CompilationMessage.Kind.ERROR ? "Lỗi biên dịch" : "Thông báo biên dịch";
-        return label + position + ": " + message.message();
+    private void appendConsole(List<ConsoleLine> lines) {
+        console.getItems().addAll(lines);
+        int overflow = console.getItems().size() - MAX_CONSOLE_LINES;
+        if (overflow > 0) {
+            console.getItems().remove(0, overflow);
+        }
+        if (!console.getItems().isEmpty()) {
+            console.scrollTo(console.getItems().size() - 1);
+        }
     }
 
     private static String compilationOutput(BotCompilation compilation) {
@@ -412,7 +477,7 @@ public final class CodeStudioApplication extends Application {
                 : compilation.className();
         String fileName = className.substring(className.lastIndexOf('.') + 1) + ".java";
         String output = compilation.messages().stream()
-                .map(message -> fileName + " — " + format(message))
+                .map(message -> fileName + " — " + ConsoleClassifier.describe(message))
                 .collect(java.util.stream.Collectors.joining(System.lineSeparator()));
         return output.isBlank() ? "Biên dịch thất bại." : output;
     }

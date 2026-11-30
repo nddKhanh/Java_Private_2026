@@ -3,6 +3,22 @@
 Ghi các thay đổi đã hoàn thành theo kết quả cuối cùng.
 Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay đổi.
 
+## 2026-11-30 — Đồ họa đợt 2: nhật ký lệnh có màu
+
+### Added
+
+- Nhật ký lệnh web có biểu tượng và màu theo loại lệnh, nhãn đội, bộ lọc "Chỉ đội tôi" và "Chỉ lỗi"; bấm dòng của đội mình để chọn bot trên bản đồ.
+- Console Desktop giải thích bằng tiếng Việt các lỗi biên dịch thường gặp ngay dưới số dòng, kể cả trong kết quả trả về IntelliJ.
+
+### Changed
+
+- Nhật ký web giữ 50 dòng có cuộn thay vì 8, dùng chung nhãn tiếng Việt với hàng chờ.
+- Console Desktop đổi từ ô chữ sang danh sách dòng có màu: đỏ lỗi, cam bị từ chối, xanh thành công, xám thông tin; chuột phải hoặc `Ctrl+C` để sao chép.
+
+### Verified
+
+- `mvnw test`, `npm test` và `npm run build` pass; chụp Edge headless trận 12×12 hai đội với bộ lọc và chọn bot từ nhật ký.
+
 ## 2026-11-28 — Phóng to bản đồ và HP tối đa từ server
 
 ### Added
