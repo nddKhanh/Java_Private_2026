@@ -53,6 +53,12 @@ Mở `http://127.0.0.1:5173/` và chờ dòng trạng thái trực tuyến.
 
 Đăng ký hoặc đăng nhập ngay trên web. Sau đó có thể tạo trận mới, tìm trận bằng mã, hoặc mở một trận đang chạy để quan sát.
 
+![Sảnh sau khi đăng nhập](images/ui-dashboard.png)
+
+1. **Tạo trận:** nhập script bản đồ và mở phòng chờ mới.
+2. **Tìm trận:** nhập mã trận để vào phòng chờ.
+3. **Trận đang chạy:** chọn một trận rồi bấm **Xem trận** để xem như khán giả.
+
 ### Tạo và tìm trận trên web
 
 1. Chọn **Tạo trận**, giữ hoặc sửa JSON mẫu rồi bấm **Tạo phòng chờ**.
@@ -65,6 +71,15 @@ Mở `http://127.0.0.1:5173/` và chờ dòng trạng thái trực tuyến.
 4. Người chơi khác chọn **Tìm trận** và nhập mã trận; họ vào ghế khán giả rồi bấm **Ngồi vào đây** ở một ô trống của đội muốn chơi.
    Trước khi bắt đầu có thể đổi sang ô trống của đội khác hoặc bấm **Ra ghế khán giả**; khi trận đã chạy thì không đổi được nữa.
 5. Chủ phòng bấm **Bắt đầu trận đấu**. Mỗi người chơi nhập pairing key cùng tài khoản đã vào đội trong Desktop Code Studio để điều khiển quân.
+
+![Phòng chờ nhìn từ chủ phòng](images/ui-waiting-room.png)
+
+1. **Mã trận:** gửi cho người cần vào trận.
+2. **Mã ghép Desktop:** nhập cùng tài khoản của bạn trong Desktop Code Studio.
+3. **Đội:** tên, màu và các ô tài khoản; ô viền vàng là của bạn.
+4. **Ô trống:** bấm để ngồi vào đội đó, chỉ được khi trận chưa bắt đầu.
+5. **Ghế khán giả:** người vừa vào bằng mã trận và người chưa chọn đội.
+6. **Bắt đầu trận đấu:** chỉ chủ phòng thấy nút này.
 
 ### Chơi cùng Wi-Fi trong mạng LAN
 
@@ -284,7 +299,59 @@ Khởi động lại máy chủ trước mỗi kịch bản độc lập.
 
 ## 5. Các khả năng người chơi có thể sử dụng
 
+### Quân, công trình và tài nguyên
+
+Số liệu lấy từ `game-server/src/main/resources/game-rules.yml`; chạy `node scripts/capture-guide-images.mjs` để cập nhật bảng và ảnh khi luật hoặc hình vẽ đổi.
+
+<!-- model-table:start -->
+| Hình | Loại | Vai trò | HP | Sát thương | Tầm | Giá |
+|---|---|---|---|---|---|---|
+| <img src="images/models/worker.png" width="48" alt="WORKER"> | Thợ (`WORKER`) | Khai thác và xây công trình; HQ tạo ra. | 3 | 1 | 1 | 1 thịt |
+| <img src="images/models/melee.png" width="48" alt="MELEE"> | Cận chiến (`MELEE`) | Đánh ô kề bên; BARRACKS tạo ra. | 3 | 1 | 1 | 2 thịt |
+| <img src="images/models/ranged.png" width="48" alt="RANGED"> | Bắn xa (`RANGED`) | Bắn xa hơn quân cận chiến; BARRACKS tạo ra. | 3 | 1 | 2 | 3 thịt |
+| <img src="images/models/siege.png" width="48" alt="SIEGE"> | Công thành (`SIEGE`) | Sát thương cao, tốn cả thịt và gỗ; BARRACKS tạo ra. Chiếm 2×2 ô. | 3 | 2 | 1 | 3 thịt, 3 gỗ |
+| <img src="images/models/hq.png" width="48" alt="HQ"> | Nhà chính (`HQ`) | Tạo WORKER; mất HQ là đội thua. | 3 | — | — | — |
+| <img src="images/models/barracks.png" width="48" alt="BARRACKS"> | Trại lính (`BARRACKS`) | Tạo MELEE, RANGED và SIEGE. | 5 | — | — | 3 gỗ |
+| <img src="images/models/tower.png" width="48" alt="TOWER"> | Tháp (`TOWER`) | Tự bắn mục tiêu địch trong tầm, mỗi phát cách nhau 1 giây. | 5 | 1 | 5 | 2 gỗ |
+| <img src="images/models/wall.png" width="48" alt="WALL"> | Tường (`WALL`) | Chặn đường đi và đạn của địch. | 5 | — | — | 1 gỗ |
+| <img src="images/models/wood.png" width="48" alt="WOOD"> | Mỏ gỗ (`WOOD`) | Mỗi lệnh khai thác lấy 3 gỗ. | — | — | — | — |
+| <img src="images/models/meat.png" width="48" alt="MEAT"> | Mỏ thịt (`MEAT`) | Mỗi lệnh khai thác lấy 3 thịt. | — | — | — | — |
+| <img src="images/models/projectile.png" width="48" alt="PROJECTILE"> | Đạn (`PROJECTILE`) | Bay theo đường thẳng tới ô đích; sát thương theo quân bắn. | — | — | — | — |
+<!-- model-table:end -->
+
+### Bản đồ và hệ tọa độ
+
+![Các vùng trên bản đồ 12×12](images/board-12-zones.png)
+
+1. **HQ** của đội 1, đặt ở góc bản đồ.
+2. **Mỏ gỗ** gần HQ nhất.
+3. **Mỏ thịt** gần HQ nhất.
+4. **Bãi trống** giữa bản đồ, nơi hai bên dễ chạm trán.
+5. **Đường tiến quân** tới HQ địch xa nhất.
+
+![Các vùng trên bản đồ 50×50](images/board-50-zones.png)
+
+Bản đồ 50×50 có 10 đội, HQ đặt ở góc và dọc mép bản đồ.
+
+1. **Căn cứ** của đội 1: HQ, quân thợ và hai mỏ riêng của đội.
+2. **Vùng giữa** bản đồ.
+3. **Đường tiến quân** tới HQ địch xa nhất.
+
+![Hệ tọa độ, hướng đi và đường đạn](images/board-12-coords.png)
+
+- Gốc `(0,0)` là ô trên cùng bên trái; `x` tăng sang phải, `y` tăng xuống dưới.
+- `UP` giảm `y`, `DOWN` tăng `y`, `LEFT` giảm `x`, `RIGHT` tăng `x`.
+- Các ô đỏ là đường đạn từ ô viền trắng tới đích: mỗi bước đi một ô ngang hoặc dọc, bám sát đường thẳng.
+
 ### Quan sát trận đấu
+
+![Màn trận đấu](images/ui-arena.png)
+
+1. **Bản đồ:** lăn chuột để phóng to, kéo để di chuyển.
+2. **Phóng to:** nút −/+ và **Vừa khung**.
+3. **Trận đấu:** trạng thái, lượt cập nhật, đội thắng và nhịp mô phỏng.
+4. **Lực lượng:** quân và kho gỗ, thịt của đội mình; bấm bot trên bản đồ để xem hàng chờ lệnh.
+5. **Nhật ký lệnh:** lệnh vừa chạy, lọc theo đội mình hoặc chỉ lỗi.
 
 - [x] Mở bản đồ và xem trạng thái kết nối.
 - [x] Xem vị trí, tên, loại quân và HP của từng quân.

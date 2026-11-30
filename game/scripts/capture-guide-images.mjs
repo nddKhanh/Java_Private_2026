@@ -1,0 +1,226 @@
+// Captures the guide images into docs/images/ and rewrites the model table in docs/GUIDE.md from game-rules.yml.
+// Needs the server on :8080 (an in-memory database keeps test lobbies out of saved data) and `npm run dev` on :5173.
+// Usage: node scripts/capture-guide-images.mjs
+import { spawn } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const GAME = fileURLToPath(new URL('..', import.meta.url));
+const IMAGES = join(GAME, 'docs', 'images');
+const GUIDE = join(GAME, 'docs', 'GUIDE.md');
+const RULES = join(GAME, 'game-server', 'src', 'main', 'resources', 'game-rules.yml');
+const API = 'http://127.0.0.1:8080';
+const WEB = 'http://127.0.0.1:5173/';
+const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+const PORT = 9224;
+const PASSWORD = 'secret123';
+const SMALL_MAP = JSON.stringify({
+  map: '12x12', teams: 2, accountsPerTeam: 2,
+  resources: [{ x: 5, y: 5, amount: 20, type: 'WOOD' }, { x: 6, y: 6, amount: 20, type: 'MEAT' }],
+});
+const LARGE_MAP = JSON.stringify({ map: '50x50', teams: 10, accountsPerTeam: 1 });
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+setTimeout(() => { console.error('watchdog: gave up after 120 s'); process.exit(2); }, 120_000).unref();
+
+mkdirSync(join(IMAGES, 'models'), { recursive: true });
+
+async function api(path, body, token, method = 'POST') {
+  const headers = { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) };
+  const res = await fetch(API + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  const data = await res.json().catch(() => null);
+  return { ok: res.ok, data };
+}
+async function login(username) {
+  await api('/api/accounts', { username, password: PASSWORD });
+  const session = await api('/api/sessions', { username, password: PASSWORD });
+  if (!session.ok) throw new Error(`cannot log in ${username}; is the server running?`);
+  return session.data.token;
+}
+
+const owner = await login('guide_owner');
+const guest = await login('guide_guest');
+const watcher = await login('guide_watcher');
+const small = (await api('/api/lobbies', { mapScript: SMALL_MAP }, owner)).data.matchCode;
+await api('/api/lobbies/join', { matchCode: small }, guest);
+await api(`/api/lobbies/${small}/seat`, { teamId: 'TEAM_2' }, guest);
+await api('/api/lobbies/join', { matchCode: small }, watcher);
+
+const profile = mkdtempSync(join(tmpdir(), 'acw-guide-'));
+const edge = spawn(EDGE, ['--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' });
+for (let i = 0; i < 50; i++) {
+  try { await (await fetch(`http://127.0.0.1:${PORT}/json/version`)).json(); break; } catch { await sleep(200); }
+}
+const target = await (await fetch(`http://127.0.0.1:${PORT}/json/new?${encodeURIComponent(WEB)}`, { method: 'PUT' })).json();
+const cdp = new WebSocket(target.webSocketDebuggerUrl);
+await new Promise((resolve) => cdp.addEventListener('open', resolve));
+let nextId = 0;
+const pending = new Map();
+const errors = [];
+cdp.onmessage = (event) => {
+  const message = JSON.parse(event.data);
+  if (message.id && pending.has(message.id)) { pending.get(message.id)(message); pending.delete(message.id); }
+  if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.exception?.description ?? message.params.exceptionDetails.text);
+};
+const call = (method, params = {}) => new Promise((resolve) => {
+  const id = ++nextId;
+  pending.set(id, resolve);
+  cdp.send(JSON.stringify({ id, method, params }));
+});
+const evaluate = async (expression) => {
+  const res = await call('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+  if (res.result?.exceptionDetails) throw new Error(JSON.stringify(res.result.exceptionDetails));
+  return res.result?.result?.value;
+};
+const waitFor = async (expression, ms = 15_000) => {
+  for (const end = Date.now() + ms; Date.now() < end; await sleep(150)) if (await evaluate(expression)) return;
+  throw new Error(`timed out waiting for ${expression}`);
+};
+const open = async (url) => {
+  await call('Page.navigate', { url });
+  await waitFor('document.readyState === "complete"');
+};
+/** Saves the area of one element with a margin for the marks, or the whole viewport without a selector. */
+const shot = async (file, selector) => {
+  const clip = selector ? await evaluate(`(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
+    return { x: Math.max(0, r.x + scrollX - 20), y: Math.max(0, r.y + scrollY - 20), width: r.width + 40, height: r.height + 40, scale: 1 }; })()`) : undefined;
+  const res = await call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, ...(clip ? { clip } : {}) });
+  writeFileSync(join(IMAGES, file), Buffer.from(res.result.data, 'base64'));
+  console.log('saved', file);
+};
+/** Draws a red numbered box around each element, matching the numbered notes under the image in the guide. */
+const mark = (items) => evaluate(`(() => {
+  document.querySelectorAll('.guide-mark').forEach((node) => node.remove());
+  for (const [selector, number] of ${JSON.stringify(items)}) {
+    const element = document.querySelector(selector);
+    if (!element) throw new Error('missing ' + selector);
+    const r = element.getBoundingClientRect();
+    const box = document.createElement('div');
+    box.className = 'guide-mark';
+    box.style.cssText = 'position:absolute;z-index:9999;pointer-events:none;border:3px solid #ef4444;border-radius:12px;'
+      + 'left:' + (r.left + scrollX - 5) + 'px;top:' + (r.top + scrollY - 5) + 'px;width:' + (r.width + 4) + 'px;height:' + (r.height + 4) + 'px';
+    const badge = document.createElement('span');
+    badge.textContent = number;
+    badge.style.cssText = 'position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;background:#ef4444;'
+      + 'border:2px solid #fff;color:#fff;font:800 15px/24px sans-serif;text-align:center';
+    box.append(badge);
+    document.body.append(box);
+  }
+  return true;
+})()`);
+
+try {
+  await call('Runtime.enable');
+  await call('Page.enable');
+  await call('Emulation.setDeviceMetricsOverride', { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
+
+  // Lobby screens as the match owner.
+  await open(WEB);
+  await evaluate(`localStorage.setItem('acw-session', ${JSON.stringify(owner)}); true`);
+  await open(WEB);
+  await waitFor(`!document.querySelector('#dashboard').classList.contains('hidden')`);
+  await mark([['#show-create', 1], ['#show-find', 2], ['.demo-strip', 3]]);
+  await shot('ui-dashboard.png', '#dashboard');
+
+  await evaluate(`document.querySelector('#show-find').click(); true`);
+  await evaluate(`(() => { const form = document.querySelector('#find-form'); form.matchCode.value = ${JSON.stringify(small)}; form.requestSubmit(); return true; })()`);
+  await waitFor(`document.querySelector('.player-slot.open') !== null`);
+  await mark([['#waiting-code', 1], ['.pairing-key', 2], ['.lobby-team', 3], ['.player-slot.open', 4], ['.spectator-box', 5], ['#start-game', 6]]);
+  await shot('ui-waiting-room.png', '#waiting-room');
+
+  await evaluate(`document.querySelectorAll('.guide-mark').forEach((node) => node.remove()); document.querySelector('#start-game').click(); true`);
+  await waitFor(`document.querySelector('#revision').textContent !== '—'`);
+  await sleep(2000);
+  await mark([['.board-card', 1], ['.zoom-controls', 2], ['.match-panel', 3], ['#forces', 4], ['.log-panel', 5]]);
+  await shot('ui-arena.png', '#arena');
+
+  // Sample boards drawn by the showcase page.
+  await call('Emulation.setDeviceMetricsOverride', { width: 1000, height: 1000, deviceScaleFactor: 1, mobile: false });
+  const board = async (match, mode, file) => {
+    await open(`${WEB}showcase.html?view=board&match=${match}&mode=${mode}`);
+    await waitFor('window.showcaseReady === true');
+    await shot(file, '#board');
+  };
+  await board(small, 'zones', 'board-12-zones.png');
+  await board(small, 'coords', 'board-12-coords.png');
+  const large = (await api('/api/lobbies', { mapScript: LARGE_MAP }, owner)).data.matchCode;
+  await api(`/api/lobbies/${large}/start`, undefined, owner);
+  await board(large, 'zones', 'board-50-zones.png');
+
+  await open(`${WEB}showcase.html?view=models`);
+  await waitFor('window.showcaseReady === true');
+  const kinds = await evaluate(`[...document.querySelectorAll('figure')].map((figure) => figure.id.slice('model-'.length))`);
+  for (const kind of kinds) await shot(`models/${kind.toLowerCase()}.png`, `#model-${kind}`);
+
+  writeModelTable();
+  console.log('page errors', errors.length ? errors.join('\n') : 'none');
+} finally {
+  cdp.close();
+  edge.kill();
+  await sleep(500);
+  rmSync(profile, { recursive: true, force: true });
+}
+process.exit(errors.length ? 1 : 0);
+
+/** Reads the nested `key: value` maps of game-rules.yml; the file has no lists or multi-line values. */
+function readRules() {
+  const root = {};
+  const stack = [{ indent: -1, node: root }];
+  for (const raw of readFileSync(RULES, 'utf8').split(/\r?\n/)) {
+    const text = raw.replace(/\s+#.*$/, '').replace(/^\s*#.*$/, '');
+    if (!text.trim()) continue;
+    const indent = text.length - text.trimStart().length;
+    const [, key, value] = text.trim().match(/^([^:]+):\s*(.*)$/);
+    while (stack.at(-1).indent >= indent) stack.pop();
+    const parent = stack.at(-1).node;
+    if (value === '') {
+      parent[key] = {};
+      stack.push({ indent, node: parent[key] });
+    } else {
+      parent[key] = Number.isNaN(Number(value)) ? value : Number(value);
+    }
+  }
+  return root.game.profile.rules;
+}
+
+function writeModelTable() {
+  const rules = readRules();
+  const cost = (meat, wood) => [meat ? `${meat} thịt` : '', wood ? `${wood} gỗ` : ''].filter(Boolean).join(', ') || '—';
+  const unit = (kind, name, role) => {
+    const stats = rules.units[kind];
+    const size = stats.size > 1 ? ` Chiếm ${stats.size}×${stats.size} ô.` : '';
+    return [kind, name, role + size, stats.hp, stats.damage, stats.range, cost(stats['meat-cost'], stats['wood-cost'])];
+  };
+  const building = (kind, name, role, damage = '—', range = '—') =>
+    [kind, name, role, rules.buildings[kind].hp, damage, range, cost(0, rules.buildings[kind]['wood-cost'])];
+  const harvest = rules.economy['harvest-amount'];
+  const rows = [
+    unit('WORKER', 'Thợ', 'Khai thác và xây công trình; HQ tạo ra.'),
+    unit('MELEE', 'Cận chiến', 'Đánh ô kề bên; BARRACKS tạo ra.'),
+    unit('RANGED', 'Bắn xa', 'Bắn xa hơn quân cận chiến; BARRACKS tạo ra.'),
+    unit('SIEGE', 'Công thành', 'Sát thương cao, tốn cả thịt và gỗ; BARRACKS tạo ra.'),
+    ['HQ', 'Nhà chính', 'Tạo WORKER; mất HQ là đội thua.', rules.headquarters.hp, '—', '—', '—'],
+    building('BARRACKS', 'Trại lính', 'Tạo MELEE, RANGED và SIEGE.'),
+    building('TOWER', 'Tháp', `Tự bắn mục tiêu địch trong tầm, mỗi phát cách nhau ${rules.tower['cooldown-millis'] / 1000} giây.`, rules.tower.damage, rules.tower.range),
+    building('WALL', 'Tường', 'Chặn đường đi và đạn của địch.'),
+    ['WOOD', 'Mỏ gỗ', `Mỗi lệnh khai thác lấy ${harvest} gỗ.`, '—', '—', '—', '—'],
+    ['MEAT', 'Mỏ thịt', `Mỗi lệnh khai thác lấy ${harvest} thịt.`, '—', '—', '—', '—'],
+    ['PROJECTILE', 'Đạn', 'Bay theo đường thẳng tới ô đích; sát thương theo quân bắn.', '—', '—', '—', '—'],
+  ];
+  const table = [
+    '| Hình | Loại | Vai trò | HP | Sát thương | Tầm | Giá |',
+    '|---|---|---|---|---|---|---|',
+    ...rows.map(([kind, name, ...rest]) =>
+      `| <img src="images/models/${kind.toLowerCase()}.png" width="48" alt="${kind}"> | ${name} (\`${kind}\`) | ${rest.join(' | ')} |`),
+  ].join('\n');
+  const guide = readFileSync(GUIDE, 'utf8');
+  const start = '<!-- model-table:start -->';
+  const end = '<!-- model-table:end -->';
+  const from = guide.indexOf(start);
+  const to = guide.indexOf(end);
+  if (from < 0 || to < from) throw new Error('GUIDE.md has no model-table markers');
+  const eol = guide.includes('\r\n') ? '\r\n' : '\n';
+  writeFileSync(GUIDE, guide.slice(0, from + start.length) + eol + table.replaceAll('\n', eol) + eol + guide.slice(to));
+  console.log('model table written');
+}

@@ -188,6 +188,13 @@ export class BattleScene extends Phaser.Scene {
     if (resized) this.zoomListener(this.zoom, this.zoomLimit());
   }
 
+  /** Canvas pixel of a cell's top-left corner and the cell size at zoom 1; null before the first state. */
+  cellBox(x: number, y: number): { left: number; top: number; size: number } | null {
+    const layout = this.layout;
+    if (!layout) return null;
+    return { left: layout.originX + x * layout.cellSize, top: layout.originY + y * layout.cellSize, size: layout.cellSize };
+  }
+
   /** Turns the status light of these bots orange for a moment. */
   markRejected(subjectIds: string[]): void {
     if (subjectIds.length === 0) return;

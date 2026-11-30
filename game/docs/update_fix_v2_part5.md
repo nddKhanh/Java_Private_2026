@@ -18,7 +18,7 @@ Danh sách chỉ giữ việc chưa xong; mục nào xử lý xong thì xóa kh�
 - **Test:** Hai trận gửi đồng thời không chặn nhau; load test nhiều kết nối.
 - **File:** `game-server/.../GameWebSocketHandler.java`, `MatchCoordinator.java`.
 
-## A2. P2 — Đồ họa và trải nghiệm (B-06 đã chốt; đợt 1 xong ngày 2026-11-28, đợt 2 xong ngày 2026-11-30, đợt 3 chờ xem tay)
+## A2. P2 — Đồ họa và trải nghiệm (B-06 đã chốt; đợt 1–3 đã merge, đợt 3 còn ba mục xem tay, đợt 4 xong phần lõi)
 
 ### B-06. Kế hoạch đồ họa
 
@@ -82,22 +82,14 @@ Danh sách chỉ giữ việc chưa xong; mục nào xử lý xong thì xóa kh�
   - Test hàm so sánh trạng thái cũ và mới để biết đối tượng nào tạo, cập nhật hoặc xóa.
   - Soát bằng mắt trận 10 đội trên 50×50.
 
-#### Đợt 4. Hướng dẫn có hình, làm sau đợt 1–3
+#### Đợt 4. Hướng dẫn có hình — phần lõi xong, còn phần trang trí
 
-- **Ảnh model:** bảng model có ảnh từng loại quân, công trình, mỏ và đạn, kèm HP, sát thương, tầm và giá đọc từ `game-rules.yml` để không lệch số.
-- **Bản đồ mẫu:**
-  - Ảnh bản đồ 12×12 và 50×50, đánh số các vùng: HQ, mỏ, bãi trống, đường tiến quân.
-  - Ảnh minh họa hệ tọa độ: gốc (0,0), hướng UP/RIGHT/DOWN/LEFT, đường đạn.
-- **Ảnh giao diện:** sảnh, phòng chờ, màn trận và Desktop, có ô số đỏ đánh dấu từng khu vực, chú thích ngay dưới ảnh.
-- **Trang trí docs:**
-  - Banner đầu `GUIDE.md` vẽ từ bộ model.
-  - Biểu tượng nhỏ cho từng mục.
-  - Hộp "Mẹo" và "Lưu ý".
-  - Chú giải màu nhật ký.
-  - Mọi thứ hiển thị đúng trên GitHub.
-- **Cách tạo ảnh:**
-  - Script trong `game/scripts/` mở trang trưng bày model và bản đồ mẫu bằng Chrome headless rồi xuất PNG vào `game/docs/images/`, để chạy lại khi đồ họa đổi.
-  - Ảnh Desktop chụp tay.
+- **Đã có:** bảng model trong `GUIDE.md` đọc số từ `game-rules.yml`, ảnh bản đồ 12×12 và 50×50 đánh số vùng, ảnh hệ tọa độ, ảnh sảnh, phòng chờ và màn trận có ô số đỏ.
+- **Tạo lại ảnh:** bật server với `.\scripts\start-server.ps1 -Fresh` và `npm run dev -- --host 127.0.0.1 --port 5173`, rồi chạy `node scripts/capture-guide-images.mjs` (khoảng 30 giây).
+  Script dùng trang `game-web/showcase.html` để vẽ model và bản đồ, ghi ảnh vào `docs/images/` và viết lại bảng model giữa hai dấu `model-table` trong `GUIDE.md`.
+- **Còn lại:**
+  - Ảnh Desktop chụp tay, có ô số đỏ như ảnh web.
+  - Banner đầu `GUIDE.md` vẽ từ bộ model, biểu tượng nhỏ cho từng mục, hộp "Mẹo" và "Lưu ý", chú giải màu nhật ký; mọi thứ hiển thị đúng trên GitHub.
 
 ## B. Quyết định còn mở — cần chủ dự án chốt trước khi làm
 
