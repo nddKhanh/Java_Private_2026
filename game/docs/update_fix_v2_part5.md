@@ -26,13 +26,34 @@ Danh sách chỉ giữ việc chưa xong; mục nào xử lý xong thì xóa kh�
   Không sửa server; viewer chỉ dùng dữ liệu `STATE_UPDATED` hiện có (state, queues, events, rejections).
 - **Không làm:** tạm dừng, xem chậm/nhanh, phím tốc độ xem; trận đấu online nên viewer luôn hiện trạng thái trực tiếp.
 
-#### Điểm dừng ngày 2026-11-30 — đọc trước khi làm tiếp
+#### Điểm dừng ngày 2026-11-30 (tối) — đọc trước khi làm tiếp
 
 - **Đã merge:** PR #4 `feat/graphics-wave1` vào `develop` gồm đợt 1, phóng to bản đồ và `maxHp` từ server (schema 9).
-- **Đã xong trên nhánh `feat/graphics-wave2`:** đợt 2, nhật ký lệnh có màu trên web và console có màu trên Desktop.
-  Chi tiết trong `CHANGELOG.md` và `PROGRESS.md`.
-- **Việc tiếp theo:** đợt 3, tạo nhánh mới từ `develop` sau khi nhánh đợt 2 được merge.
+- **Chờ merge:** PR #5 `feat/graphics-wave2` → `develop`, đợt 2 nhật ký lệnh có màu. Chi tiết trong `CHANGELOG.md` và `PROGRESS.md`.
+- **Đang làm dở:** đợt 3 trên nhánh `feat/graphics-wave3`, tách từ `feat/graphics-wave2` vì PR #5 chưa merge.
+  Code đã viết xong nhưng **chưa commit**, nằm trong working tree:
+  - `game-web/src/boardDiff.ts` (mới): so sánh trạng thái theo id, ra danh sách tạo/cập nhật/xóa, kèm `moved`, `damaged`, `destroyed`; nơi đạn bắt đầu bay.
+  - `game-web/src/BattleScene.ts` (viết lại): giữ đối tượng theo id trong `views`, chỉ vẽ lại phần đổi (so `signature`);
+    quân và đạn trượt 250 ms, quân mới hiện dần, đạn bay ra từ quân bắn, trúng đòn nháy đỏ kèm số HP mất,
+    quân/công trình bị phá vỡ thành mảnh rồi xóa, HQ bị phá vỡ mảnh rồi để lại tàn tích mờ;
+    tab ẩn thì không chạy hiệu ứng, quay lại thì `skipToLatest()` bỏ hiệu ứng tồn đọng.
+    Phóng to không còn xóa và tạo lại đối tượng, chỉ chỉnh kích thước.
+  - `game-web/tests/board-diff.test.mjs` (mới) và `tests/battle-scene-labels.test.mjs` (sửa cho cách hover mới).
+  - `game/scripts/check-viewer-animation.mjs` (mới): script Edge headless, xem `match-default` trong lúc chạy `WinningScenario`,
+    chụp khung hình, đo khung hình/giây khi trận chạy và khi lăn chuột phóng to, gom lỗi console.
+    Chạy: bật `scripts/start-server.ps1 -Fresh` và `npm run dev -- --host 127.0.0.1 --port 5173`, rồi
+    `node scripts/check-viewer-animation.mjs <thư mục ảnh> <đường dẫn thư mục game>`.
+- **Đã kiểm chứng:** `npx tsc -b` sạch; `npm test` 35/35 pass.
+- **Chưa kiểm chứng — làm tiếp từ đây:**
+  1. Chạy lại script trên; lần chạy đầu bị dừng giữa chừng (quá 6 phút, chưa đọc được kết quả).
+     Nên rút ngắn: giảm số ảnh chụp, đặt giới hạn thời gian nhỏ hơn, hoặc build `game-demo-bots` trước để `run-demo.ps1` không phải biên dịch.
+  2. Xem ảnh: quân trượt giữa hai ô, đạn bay, nháy đỏ, mảnh vỡ, HQ tàn tích; không có lỗi console.
+  3. Ghi số khung hình/giây khi trận chạy và khi phóng to; thử thêm bản đồ 50×50 đông quân.
+  4. Thử ẩn tab rồi quay lại khi trận đang chạy: bản đồ phải nhảy thẳng tới trạng thái mới, không chạy bù hiệu ứng.
+  5. Chạy `mvnw test`, `npm run build`; cập nhật `CHANGELOG.md`, `PROGRESS.md`, `GUIDE.md`; commit và mở PR
+     (base `feat/graphics-wave2`, hoặc `develop` nếu PR #5 đã merge thì rebase lên `develop` trước).
 - **Nơi sửa:**
+  - Chuyển động và hiệu ứng: thời lượng ở `game-web/src/boardDiff.ts` (`MOVE_MS`, `HIT_FLASH_MS`, `BREAK_MS`), vẽ ở `src/BattleScene.ts`.
   - Nhật ký lệnh: nhãn, loại, lọc và biểu tượng ở `game-web/src/commandLog.ts`; vẽ dòng ở `src/main.ts`.
   - Console Desktop: màu và câu giải thích lỗi biên dịch ở `game-desktop/.../ConsoleClassifier.java`.
   - Model SVG: `game-web/src/models.ts`.
@@ -41,7 +62,7 @@ Danh sách chỉ giữ việc chưa xong; mục nào xử lý xong thì xóa kh�
   - Vẽ bản đồ: `src/BattleScene.ts`.
 - **Tài nguyên:** chỉ dùng tài nguyên lưu trong repo; test chặn đường dẫn `http(s)://` trong CSS, `index.html` và phần vẽ bản đồ.
 - **Kiểm tra trực quan:** máy phát triển không có Chrome, dùng Edge headless (`msedge.exe --headless=new --remote-debugging-port=...`) điều khiển qua DevTools Protocol để đăng nhập, vào trận, lăn chuột và chụp ảnh.
-  Script cũ nằm trong thư mục tạm nên đợt 4 cần viết lại thành script trong `game/scripts/`.
+  Script cho chuyển động đã lưu ở `game/scripts/check-viewer-animation.mjs`; đợt 4 có thể dựa vào đó để viết script chụp ảnh hướng dẫn.
 - **Còn mở từ đợt 1:**
   - Chưa thấy đèn xanh và cam trên ảnh chụp.
   - Chưa thử phóng hai ngón trên màn hình cảm ứng.
@@ -63,7 +84,7 @@ Danh sách chỉ giữ việc chưa xong; mục nào xử lý xong thì xóa kh�
   - Web: test phân loại dòng nhật ký.
   - Desktop: test phân loại mức thông báo, không cần mở GUI.
 
-#### Đợt 3. Chuyển động trên bản đồ
+#### Đợt 3. Chuyển động trên bản đồ — code xong, chưa kiểm tra bằng mắt (xem điểm dừng ở trên)
 
 - `BattleScene` giữ đối tượng theo id thay vì `children.removeAll()` mỗi trạng thái; chỉ tạo mới, cập nhật hoặc xóa phần thay đổi.
 - Quân trượt sang ô mới trong 250 ms, đúng nhịp mô phỏng.
