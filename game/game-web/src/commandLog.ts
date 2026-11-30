@@ -1,0 +1,125 @@
+/**
+ * Pure rules behind the command log: Vietnamese labels shared with the queue panel, the kind (icon and color)
+ * of each line, the 50-line window and the "my team" / "errors only" filters.
+ */
+import type { CommandRejection, GameEvent, QueuedCommand } from './types';
+
+/** Lines kept in the log; older ones scroll out. */
+export const MAX_LOG_ENTRIES = 50;
+
+export const ACTION_LABELS: Record<string, string> = {
+  MOVE: 'Đi', ATTACK: 'Tấn công', WAIT: 'Đứng yên', HARVEST: 'Khai thác', BUILD: 'Xây', SPAWN: 'Tạo quân',
+};
+export const DIRECTION_LABELS: Record<string, string> = { UP: 'lên', RIGHT: 'phải', DOWN: 'xuống', LEFT: 'trái' };
+
+export type LogKind = 'move' | 'attack' | 'harvest' | 'build' | 'spawn' | 'wait' | 'other' | 'rejected';
+
+export interface LogEntry {
+  /** Unique per line, so a state that repeats an event or rejection never adds it twice. */
+  key: string;
+  kind: LogKind;
+  /** Team that issued the command; null when the server did not say. */
+  teamId: string | null;
+  /** Bot, headquarters or building that ran the command. */
+  subjectId: string;
+  /** Short tag on the left: the event number, or "!" for a refused command. */
+  tag: string;
+  title: string;
+  detail: string;
+}
+
+export interface LogFilter {
+  ownOnly: boolean;
+  errorsOnly: boolean;
+}
+
+const KIND_BY_ACTION: Record<string, LogKind> = {
+  MOVE: 'move', ATTACK: 'attack', HARVEST: 'harvest', BUILD: 'build', SPAWN: 'spawn', WAIT: 'wait',
+};
+
+export function kindOf(action: string | null | undefined): LogKind {
+  return (action && KIND_BY_ACTION[action]) || 'other';
+}
+
+export function actionLabel(action: string | null | undefined): string {
+  if (!action) return 'Lệnh';
+  return ACTION_LABELS[action] ?? action;
+}
+
+/** "Đi phải", "Tạo quân WORKER lên → unit-7": the same wording in the queue panel and the log. */
+export function commandLabel(command: QueuedCommand): string {
+  const parts = [actionLabel(command.action)];
+  if (command.type) parts.push(command.type);
+  if (command.direction) parts.push(DIRECTION_LABELS[command.direction] ?? command.direction);
+  if (command.target) parts.push(`→ ${command.target}`);
+  return parts.join(' ');
+}
+
+export function eventEntry(event: GameEvent): LogEntry {
+  return {
+    key: `e${event.sequence}`,
+    kind: kindOf(event.action),
+    teamId: event.actorTeamId || null,
+    subjectId: event.unitId,
+    tag: `#${event.sequence}`,
+    title: actionLabel(event.action),
+    detail: event.targetId ? `${event.unitId} → ${event.targetId}` : event.unitId,
+  };
+}
+
+/** The server only sends rejections of the viewer's own team, so they belong to `viewerTeamId`. */
+export function rejectionEntry(rejection: CommandRejection, viewerTeamId: string | null): LogEntry {
+  const reason = (rejection.errorMessage || rejection.error).replace(/\.+$/, '');
+  const dropped = rejection.droppedCount > 0 ? ` Đã bỏ ${rejection.droppedCount} lệnh sau của bot này.` : '';
+  return {
+    key: `r${rejection.commandId}`,
+    kind: 'rejected',
+    teamId: viewerTeamId,
+    subjectId: rejection.subjectId,
+    tag: '!',
+    title: `${actionLabel(rejection.action)} bị từ chối`,
+    detail: `${rejection.subjectId} · ${reason}.${dropped}`,
+  };
+}
+
+/** New lines go on top; lines already shown are skipped and the log keeps at most `MAX_LOG_ENTRIES`. */
+export function addEntries(entries: readonly LogEntry[], incoming: readonly LogEntry[]): LogEntry[] {
+  const known = new Set(entries.map((entry) => entry.key));
+  const fresh: LogEntry[] = [];
+  for (const entry of incoming) {
+    if (known.has(entry.key)) continue;
+    known.add(entry.key);
+    fresh.push(entry);
+  }
+  return [...fresh.reverse(), ...entries].slice(0, MAX_LOG_ENTRIES);
+}
+
+/** "Chỉ đội tôi" needs a team, so a spectator always sees every line. */
+export function filterEntries(entries: readonly LogEntry[], filter: LogFilter, viewerTeamId: string | null): LogEntry[] {
+  return entries.filter((entry) => {
+    if (filter.errorsOnly && entry.kind !== 'rejected') return false;
+    if (filter.ownOnly && viewerTeamId !== null && entry.teamId !== viewerTeamId) return false;
+    return true;
+  });
+}
+
+/** Clicking a line selects its bot on the board, but only for the viewer's own team. */
+export function selectableSubject(entry: LogEntry, viewerTeamId: string | null): string | null {
+  return viewerTeamId !== null && entry.teamId === viewerTeamId ? entry.subjectId : null;
+}
+
+/** 14×14 line icons drawn for this project; `currentColor` takes the line's color. */
+export const LOG_ICONS: Record<LogKind, string> = {
+  move: 'M2 7h9M8 3.5 11.5 7 8 10.5',
+  attack: 'M3 3l8 8M11 3l-8 8M2 9.5 4.5 12M9.5 12 12 9.5',
+  harvest: 'M7 1.5 11.5 7 7 12.5 2.5 7Z',
+  build: 'M2 12.5V6l5-4 5 4v6.5ZM5.5 12.5V9h3v3.5',
+  spawn: 'M7 3v8M3 7h8',
+  wait: 'M5 3v8M9 3v8',
+  other: 'M7 4.5v.01M7 7v3',
+  rejected: 'M7 1.8 12.8 12H1.2ZM7 5.5v3.2M7 10.4v.01',
+};
+
+export function iconSvg(kind: LogKind): string {
+  return `<svg class="log-icon" viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path d="${LOG_ICONS[kind]}"/></svg>`;
+}
