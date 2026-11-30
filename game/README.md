@@ -43,7 +43,7 @@ IntelliJ template → HTTP loopback → Desktop compiler → child JVM → GameC
 ## Yêu cầu
 
 - JDK 21.
-- Node.js 20 trở lên.
+- Node.js 22.18 trở lên.
 - PowerShell 5.1 hoặc PowerShell 7.
 
 ## Chạy nhanh

@@ -35,14 +35,10 @@ Danh sách chỉ giữ việc chưa xong; mục nào xử lý xong thì xóa kh�
   1. Đạn bay xa: `WinningScenario` chỉ đánh ô kề nên chưa thấy đạn bay; cần một trận có RANGED hoặc TOWER bắn từ xa.
   2. Ẩn tab rồi quay lại khi trận đang chạy: bản đồ phải nhảy thẳng tới trạng thái mới, không chạy bù hiệu ứng.
   3. Bản đồ 50×50 đông quân: tốc độ khung hình khi trận chạy và khi phóng to.
-- **Lỗi đã thấy, chưa sửa:**
-  - Tài khoản đăng nhập chưa vào đội nào mà bấm **Xem trận** thì server từ chối kết nối (`TokenHandshakeInterceptor`), viewer kẹt ở "Đang chờ dữ liệu trận…" và thử kết nối lại mãi.
-    Hướng đề xuất: nút Xem trận không gửi session token, chỉ xem như khán giả.
-  - `npm test` không chạy trên Node 20: test import thẳng tệp `.ts`, cần Node 22.6 trở lên, trong khi README ghi Node 20.
 - **Chạy script kiểm chuyển động:**
   build `mvnw -pl game-server,game-demo-bots -am install -DskipTests`; bật server với `GAME_DB_URL=jdbc:h2:mem:ant-colony-wars` và `npm run dev -- --host 127.0.0.1 --port 5173`;
-  rồi `node --experimental-websocket scripts/check-viewer-animation.mjs <thư mục ảnh> <đường dẫn thư mục game>` (khoảng 50 giây).
-  Script cho tài khoản xem vào đội BLUE, phóng to góc phải bản đồ, chụp tối đa 60 ảnh từ revision 45, mỗi revision hai ảnh.
+  rồi `node scripts/check-viewer-animation.mjs <thư mục ảnh> <đường dẫn thư mục game>` (khoảng 50 giây).
+  Script xem trận như khán giả, phóng to góc phải bản đồ, chụp tối đa 60 ảnh từ revision 45, mỗi revision hai ảnh.
 - **Nơi sửa:**
   - Chuyển động và hiệu ứng: thời lượng ở `game-web/src/boardDiff.ts` (`MOVE_MS`, `HIT_FLASH_MS`, `BREAK_MS`), vẽ ở `src/BattleScene.ts`.
   - Nhật ký lệnh: nhãn, loại, lọc và biểu tượng ở `game-web/src/commandLog.ts`; vẽ dòng ở `src/main.ts`.

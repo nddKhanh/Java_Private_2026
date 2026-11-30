@@ -22,7 +22,7 @@ Khi README cấp gốc thay đổi về cách dùng, chức năng, trạng thái
 ## 2. Chuẩn bị
 
 - [ ] Cài JDK 21.
-- [ ] Cài Node.js 20 trở lên.
+- [ ] Cài Node.js 22.18 trở lên.
 - [ ] Mở PowerShell tại thư mục gốc của dự án.
 - [ ] Đã tải xong các thư viện Maven và npm.
 
