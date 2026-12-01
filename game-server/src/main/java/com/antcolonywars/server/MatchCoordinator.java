@@ -20,6 +20,8 @@ public final class MatchCoordinator {
     private GameSession session;
     private int speed;
     private int speedBudget;
+    /** A paused match runs no ticks; the tutorial pauses between its steps. */
+    private boolean paused;
     private CommandQueue queue;
     private final MatchSetup setup;
     private final MatchPersistence persistence;
@@ -67,6 +69,9 @@ public final class MatchCoordinator {
 
     /** Called on every base tick; true when this match should advance now. */
     public synchronized boolean dueForTick() {
+        if (paused) {
+            return false;
+        }
         speedBudget += speed;
         if (speedBudget < MAX_SPEED) {
             return false;
@@ -110,6 +115,39 @@ public final class MatchCoordinator {
         return result;
     }
 
+    public synchronized boolean paused() {
+        return paused;
+    }
+
+    public synchronized void setPaused(boolean paused) {
+        this.paused = paused;
+    }
+
+    /** State and queues to come back to, such as at the start of a tutorial step. */
+    public synchronized Checkpoint checkpoint() {
+        return new Checkpoint(session.state(), queue.copy());
+    }
+
+    public synchronized void restore(Checkpoint checkpoint) {
+        session = new GameSession(setup, checkpoint.state());
+        queue = checkpoint.queue().copy();
+    }
+
+    /** Replaces the state outside a tick, such as when the tutorial opens more of the map. */
+    public synchronized void updateState(java.util.function.UnaryOperator<MatchState> change) {
+        session = new GameSession(setup, change.apply(session.state()));
+    }
+
+    /** True when none of the given bots has a queued command or is still busy with its last one. */
+    public synchronized boolean idle(String teamId, java.util.Collection<String> subjectIds) {
+        Map<String, List<ActionCommand>> pending = queue.pendingFor(teamId);
+        return subjectIds.stream().noneMatch(id -> pending.containsKey(id) || queue.isBusy(id));
+    }
+
+    public com.antcolonywars.core.RuleSet rules() {
+        return setup.rules();
+    }
+
     public int maxUnitsPerTeam() {
         return setup.rules().maxUnitsPerTeam();
     }
@@ -124,6 +162,9 @@ public final class MatchCoordinator {
 
     public int maxBatchCommands() {
         return setup.rules().commands().maxPerBatch();
+    }
+
+    public record Checkpoint(MatchState state, CommandQueue queue) {
     }
 
     public record EnqueueResult(int queuedCount, List<String> refusedSubjects, boolean matchFinished) {

@@ -82,6 +82,25 @@ public final class MatchRegistry {
         }
     }
 
+    /** A match kept in memory only, such as a tutorial; it is neither saved nor restored. */
+    public synchronized MatchCoordinator registerTransient(MatchSetup setup) {
+        if (coordinators.containsKey(setup.matchId())) {
+            throw new IllegalStateException("Match already exists: " + setup.matchId());
+        }
+        MatchCoordinator coordinator = new MatchCoordinator(
+                setup, null, limits == null ? new GameProfileProperties.Limits(250) : limits,
+                clock == null ? Clock.systemUTC() : clock, MatchPersistence.none()
+        );
+        coordinators.put(setup.matchId(), coordinator);
+        tickMetrics.put(setup.matchId(), new TickMetrics(0, 0, 0));
+        return coordinator;
+    }
+
+    public synchronized void unregister(String matchId) {
+        coordinators.remove(matchId);
+        tickMetrics.remove(matchId);
+    }
+
     public Optional<MatchCoordinator> find(String matchId) {
         return Optional.ofNullable(coordinators.get(matchId));
     }
@@ -119,7 +138,9 @@ public final class MatchRegistry {
     }
 
     public List<MatchRuntime> runtimes() {
-        return coordinators.entrySet().stream().map(entry -> {
+        return coordinators.entrySet().stream()
+                .filter(entry -> !entry.getKey().startsWith(TutorialService.MATCH_PREFIX))
+                .map(entry -> {
             MatchState state = entry.getValue().state();
             TickMetrics metrics = tickMetrics.get(entry.getKey());
             return new MatchRuntime(

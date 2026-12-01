@@ -13,7 +13,8 @@ import java.util.Map;
  * rejections lists the viewer's commands that failed on their turn during this update;
  * speed is the number of ticks per second; maxUnitsPerTeam is the unit cap of every team;
  * moveTicks is how many ticks one step takes for each unit type;
- * vision holds the torchlight radii, or null when the whole map is shown.
+ * vision holds the torchlight radii, or null when the whole map is shown;
+ * tutorial is the current tutorial step, or null outside the tutorial.
  */
 public record StateUpdatedMessage(
         String type,
@@ -29,7 +30,8 @@ public record StateUpdatedMessage(
         int speed,
         int maxUnitsPerTeam,
         Map<String, Integer> moveTicks,
-        GameProfileProperties.Vision vision
+        GameProfileProperties.Vision vision,
+        TutorialDirector.View tutorial
 ) {
     public StateUpdatedMessage {
         events = List.copyOf(events);
@@ -47,7 +49,8 @@ public record StateUpdatedMessage(
             int speed,
             int maxUnitsPerTeam,
             Map<String, Integer> moveTicks,
-            GameProfileProperties.Vision vision
+            GameProfileProperties.Vision vision,
+            TutorialDirector.View tutorial
     ) {
         return new StateUpdatedMessage(
                 "STATE_UPDATED",
@@ -63,7 +66,8 @@ public record StateUpdatedMessage(
                 speed,
                 maxUnitsPerTeam,
                 moveTicks,
-                vision
+                vision,
+                tutorial
         );
     }
 }

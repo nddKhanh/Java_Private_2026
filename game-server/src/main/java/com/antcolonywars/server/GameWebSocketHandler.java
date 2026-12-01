@@ -47,17 +47,30 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     private final ObjectMapper objectMapper;
     /** Torchlight radii; null shows every connection the whole map. */
     private final GameProfileProperties.Vision vision;
+    /** Null where no tutorial runs, such as in unit tests. */
+    private final TutorialService tutorialService;
     private final Set<WebSocketSession> sessions = ConcurrentHashMap.newKeySet();
 
     @Autowired
-    public GameWebSocketHandler(MatchRegistry matchRegistry, ObjectMapper objectMapper, GameProfileProperties profile) {
-        this(matchRegistry, objectMapper, profile.rules() == null ? null : profile.rules().vision());
+    public GameWebSocketHandler(
+            MatchRegistry matchRegistry, ObjectMapper objectMapper, GameProfileProperties profile,
+            TutorialService tutorialService
+    ) {
+        this(matchRegistry, objectMapper, profile.rules() == null ? null : profile.rules().vision(), tutorialService);
     }
 
     GameWebSocketHandler(MatchRegistry matchRegistry, ObjectMapper objectMapper, GameProfileProperties.Vision vision) {
+        this(matchRegistry, objectMapper, vision, null);
+    }
+
+    GameWebSocketHandler(
+            MatchRegistry matchRegistry, ObjectMapper objectMapper, GameProfileProperties.Vision vision,
+            TutorialService tutorialService
+    ) {
         this.matchRegistry = matchRegistry;
         this.objectMapper = objectMapper;
         this.vision = vision;
+        this.tutorialService = tutorialService;
     }
 
     GameWebSocketHandler(MatchCoordinator coordinator, ObjectMapper objectMapper) {
@@ -110,6 +123,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             )), coordinator);
             case "BATCH" -> handleEnqueue(session, teamId, request.commandId(), request.commands(), coordinator);
             case "CLEAR_QUEUE" -> handleClearQueue(session, teamId, request, coordinator);
+            case "TUTORIAL_CONTINUE", "TUTORIAL_RETRY" -> handleTutorial(session, request, state);
             default -> sendFailure(session, request.commandId(), "INVALID_MESSAGE_TYPE");
         }
     }
@@ -179,8 +193,34 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                 state.matchId(), batchId, result.queuedCount(), rejections, state.revision(), state.eventSequence()
         ));
         if (result.queuedCount() > 0) {
-            sendTeamState(state, teamId);
+            boolean resumed = tutorial(state.matchId()).map(TutorialDirector::onBatch).orElse(false);
+            if (resumed) {
+                broadcastSettings(state.matchId());
+            } else {
+                sendTeamState(state, teamId);
+            }
         }
+    }
+
+    /** Continue or retry from the tutorial's floating message; only the tutorial's own player sends them. */
+    private void handleTutorial(WebSocketSession session, ClientMessage request, MatchState state) throws IOException {
+        TutorialDirector director = tutorial(state.matchId()).orElse(null);
+        if (director == null) {
+            sendFailure(session, request.commandId(), "INVALID_MESSAGE_TYPE");
+            return;
+        }
+        boolean changed = "TUTORIAL_RETRY".equals(request.type()) ? director.onRetry() : director.onContinue();
+        MatchState current = matchRegistry.require(state.matchId()).state();
+        send(session, CommandResultMessage.success(
+                current.matchId(), request.commandId(), current.revision(), current.eventSequence()
+        ));
+        if (changed) {
+            broadcastSettings(current.matchId());
+        }
+    }
+
+    private java.util.Optional<TutorialDirector> tutorial(String matchId) {
+        return tutorialService == null ? java.util.Optional.empty() : tutorialService.find(matchId);
     }
 
     private void handleClearQueue(
@@ -415,7 +455,8 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                 .toList();
         ObjectNode payload = objectMapper.valueToTree(StateUpdatedMessage.from(
                 viewerTeamId, visible, visibleEvents, queues, ownRejections, coordinator.speed(),
-                coordinator.maxUnitsPerTeam(), coordinator.moveTicks(), vision
+                coordinator.maxUnitsPerTeam(), coordinator.moveTicks(), vision,
+                tutorial(state.matchId()).map(TutorialDirector::view).orElse(null)
         ));
         if (!hidden.isEmpty() && payload.path("state").path("buildings") instanceof com.fasterxml.jackson.databind.node.ArrayNode buildings) {
             for (int index = buildings.size() - 1; index >= 0; index--) {
