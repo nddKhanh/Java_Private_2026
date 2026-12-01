@@ -3,6 +3,12 @@
 Ghi các thay đổi đã hoàn thành theo kết quả cuối cùng.
 Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay đổi.
 
+## 2026-12-01 — Người xem đóng tab giữa nhịp
+
+### Fixed
+
+- Một kết nối đóng đúng lúc server gửi cập nhật không còn làm người xem khác và các trận khác mất nhịp đó.
+
 ## 2026-12-01 — Viết code trong IDE, bấm Chạy trên web
 
 ### Added
