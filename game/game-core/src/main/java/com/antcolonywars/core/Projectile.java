@@ -13,7 +13,8 @@ public record Projectile(
         Position targetPosition,
         List<Position> path,
         int pathIndex,
-        int damage
+        int damage,
+        int buildingDamage
 ) {
     public Projectile {
         Objects.requireNonNull(id, "id");
@@ -33,6 +34,22 @@ public record Projectile(
         if (damage <= 0) {
             throw new IllegalArgumentException("Projectile damage must be positive");
         }
+        buildingDamage = buildingDamage <= 0 ? damage : buildingDamage;
+    }
+
+    public Projectile(
+            String id, String teamId, String sourceUnitId, String targetId, Position position,
+            Position targetPosition, List<Position> path, int pathIndex, int damage
+    ) {
+        this(id, teamId, sourceUnitId, targetId, position, targetPosition, path, pathIndex, damage, damage);
+    }
+
+    /** buildingDamage is what the shot deals to buildings and headquarters. */
+    public Projectile(
+            String id, String teamId, String sourceUnitId, String targetId, Position position,
+            Position targetPosition, int damage, int buildingDamage
+    ) {
+        this(id, teamId, sourceUnitId, targetId, position, targetPosition, null, 1, damage, buildingDamage);
     }
 
     public Projectile(
@@ -44,7 +61,7 @@ public record Projectile(
             Position targetPosition,
             int damage
     ) {
-        this(id, teamId, sourceUnitId, targetId, position, targetPosition, null, 1, damage);
+        this(id, teamId, sourceUnitId, targetId, position, targetPosition, null, 1, damage, damage);
     }
 
     public Position nextPosition() {
@@ -57,7 +74,8 @@ public record Projectile(
 
     public Projectile moveNext() {
         return new Projectile(
-                id, teamId, sourceUnitId, targetId, nextPosition(), targetPosition, path, pathIndex + 1, damage
+                id, teamId, sourceUnitId, targetId, nextPosition(), targetPosition, path, pathIndex + 1, damage,
+                buildingDamage
         );
     }
 

@@ -25,8 +25,9 @@ interface BoardLayout {
 export interface ViewerOverlay {
   viewerTeamId: string | null;
   queues: Record<string, QueuedCommand[]>;
-  /** Commands each bot runs per second; a move glides over exactly one tick. */
+  /** Ticks per second; a move glides over the ticks its unit type takes for one step. */
   speed?: number;
+  moveTicks?: Record<string, number>;
 }
 
 /** One entity as the board draws it: model, footprint in cells, health and owner. */
@@ -48,6 +49,10 @@ interface Drawable {
   facing: string | null;
   /** Heading of a projectile in degrees, from where it was fired toward its target. */
   heading?: number;
+  /** A building still under construction, drawn as a faded scaffold. */
+  constructing?: boolean;
+  /** Unit type as the server names it, for its walking speed. */
+  unitType?: string;
   /** Takes commands, so it shows a status light for its own team. */
   commandable: boolean;
   /** Resource amount shown next to a resource node. */
@@ -462,7 +467,7 @@ export class BattleScene extends Phaser.Scene {
     const buildings: Drawable[] = state.buildings.map((item) => ({
       id: item.id, group: 'building', teamId: item.teamId, kind: item.type, hp: item.hp, maxHp: item.maxHp,
       x: item.position.x, y: item.position.y, width: 1, height: 1, scale: 1.02, flip: false, facing: null,
-      commandable: item.type === 'BARRACKS',
+      commandable: item.type === 'BARRACKS', constructing: Boolean(item.constructing),
     }));
     const headquarters: Drawable[] = state.headquarters.map((item) => ({
       id: item.id, group: 'headquarters', teamId: item.teamId, kind: 'HQ', hp: item.hp, maxHp: item.maxHp,
@@ -472,6 +477,7 @@ export class BattleScene extends Phaser.Scene {
       id: item.id, group: 'unit', teamId: item.teamId, kind: this.unitKind(item.type), hp: item.hp, maxHp: item.maxHp,
       x: item.position.x, y: item.position.y, width: item.width, height: item.height, scale: 1.04,
       flip: item.facing === 'LEFT' && item.type !== 'SIEGE', facing: item.facing, commandable: item.type !== 'BOSS',
+      unitType: item.type,
     }));
     const projectiles: Drawable[] = state.projectiles.map((item) => ({
       id: item.id, group: 'projectile', teamId: item.teamId, kind: 'PROJECTILE', hp: 1, maxHp: null,
@@ -522,8 +528,8 @@ export class BattleScene extends Phaser.Scene {
     const ownBot = alive && item.commandable && item.teamId !== null && item.teamId === this.overlay.viewerTeamId;
     const light = ownBot ? botLight(this.overlay.queues[item.id]?.length ?? 0, this.rejectedAt.get(item.id), now) : null;
     const angle = item.kind === 'SIEGE' ? SIEGE_ANGLES[item.facing ?? 'UP'] ?? 0 : item.heading ?? 0;
-    const signature = [key, item.hp, item.maxHp, item.amount, item.flip, angle, item.width, item.height, light, compact,
-      this.zoom, cellSize].join('|');
+    const signature = [key, item.hp, item.maxHp, item.amount, item.flip, angle, item.constructing, item.width, item.height,
+      light, compact, this.zoom, cellSize].join('|');
     if (signature === view.signature && view.image) return;
     view.signature = signature;
 
@@ -538,7 +544,7 @@ export class BattleScene extends Phaser.Scene {
     view.image
       .setDisplaySize(width * item.scale, height * item.scale)
       .setFlipX(item.flip)
-      .setAlpha(alive ? 1 : 0.28)
+      .setAlpha(!alive ? 0.28 : item.constructing ? 0.5 : 1)
       .setDepth(item.group === 'projectile' ? 15 : item.kind === 'BRIDGE' || item.kind === 'MINE' ? 3 : item.teamId ? 5 : 2);
     if (item.group === 'projectile') return;
 
@@ -554,7 +560,8 @@ export class BattleScene extends Phaser.Scene {
     const ratio = hpRatio(item.hp, item.maxHp);
     view.bar = this.redraw(view.bar, alive, (bar) => this.drawHealthBar(bar, width, height, cellSize, ratio));
     view.light = this.redraw(view.light, light !== null, (graphics) => this.drawStatusLight(graphics, width, height, cellSize, light!));
-    this.setLabel(view, item.id, `${entityName(item.kind)} · ${item.id} · ${Math.max(0, item.hp)}/${item.maxHp} HP`, width, true);
+    const building = item.constructing ? ' · đang xây' : '';
+    this.setLabel(view, item.id, `${entityName(item.kind)} · ${item.id} · ${Math.max(0, item.hp)}/${item.maxHp} HP${building}`, width, true);
     this.place(view);
   }
 
@@ -610,7 +617,8 @@ export class BattleScene extends Phaser.Scene {
       targets: view,
       cx: target.x,
       cy: target.y,
-      duration: this.overlay.speed ? 1000 / this.overlay.speed : MOVE_MS,
+      duration: (this.overlay.speed ? 1000 / this.overlay.speed : MOVE_MS)
+        * (view.item.group === 'unit' ? this.overlay.moveTicks?.[view.item.unitType ?? ''] ?? 1 : 1),
       ease,
       onUpdate: () => this.place(view),
       onComplete: () => {

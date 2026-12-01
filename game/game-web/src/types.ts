@@ -49,6 +49,8 @@ export interface Building {
   position: Position;
   hp: number;
   maxHp: number;
+  /** Placed but not finished: it takes hits but does not work yet. */
+  constructing?: boolean;
 }
 
 export interface Projectile {
@@ -131,6 +133,8 @@ export interface StateUpdatedMessage {
   speed?: number;
   /** Units one team may own at the same time. */
   maxUnitsPerTeam?: number;
+  /** Ticks one step takes for each unit type. */
+  moveTicks?: Record<string, number>;
 }
 
 export interface MatchRuntime {

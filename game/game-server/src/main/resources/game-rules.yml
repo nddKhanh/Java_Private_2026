@@ -1,26 +1,29 @@
 # Balance values of every match. Restart the server after editing.
 # Bump `version` whenever a value changes: saved matches built on another version are discarded and start fresh.
+# Times are in ticks: one tick is 250 ms at the default speed of 4 ticks per second.
 game:
   profile:
     rules:
       # Rules version stored with every saved match.
-      version: r9-3
-      # Living units one team may own at the same time.
-      max-units-per-team: 50
+      version: r10-2
+      # Living units one team may own at the same time; ten teams share one map.
+      max-units-per-team: 30
 
       economy:
         # Wood every team owns when the match starts.
-        starting-wood: 100
+        starting-wood: 200
         # Meat every team owns when the match starts.
-        starting-meat: 100
-        # Resource gained by one HARVEST command.
-        harvest-amount: 3
+        starting-meat: 200
+        # Resource gained by one HARVEST command; sulfur starts at 0.
+        harvest-amount: 8
+        # Ticks a worker stays busy after one HARVEST.
+        harvest-ticks: 4
         # Max distance between a worker and a resource node to harvest it; 0 means standing on the node.
         harvest-range: 0
 
       headquarters:
         # Hit points of every headquarters; a team is out when its headquarters reaches 0.
-        hp: 3
+        hp: 1500
 
       # Stats per unit type.
       # hp: hit points of a newly spawned unit.
@@ -28,71 +31,93 @@ game:
       # range: max distance (in cells) an ATTACK can reach.
       # meat-cost / wood-cost: resources paid when the unit is spawned.
       # size: side of the square footprint in cells (2 means 2x2).
+      # move-ticks: ticks one MOVE takes, so a higher value is slower.
+      # attack-ticks: ticks between two attacks.
+      # train-ticks: ticks the headquarters or barracks stays busy training the unit.
+      # building-bonus: damage multiplier on buildings and headquarters.
       units:
         WORKER:
-          hp: 3
-          damage: 1
+          hp: 25
+          damage: 3
           range: 1
-          meat-cost: 1
+          meat-cost: 50
           wood-cost: 0
           size: 1
+          move-ticks: 2
+          attack-ticks: 4
+          train-ticks: 12
         MELEE:
-          hp: 3
-          damage: 1
+          hp: 45
+          damage: 6
           range: 1
-          meat-cost: 2
-          wood-cost: 0
+          meat-cost: 60
+          wood-cost: 20
           size: 1
+          move-ticks: 2
+          attack-ticks: 4
+          train-ticks: 16
         RANGED:
-          hp: 3
-          damage: 1
-          range: 2
-          meat-cost: 3
-          wood-cost: 0
+          hp: 30
+          damage: 5
+          range: 4
+          meat-cost: 45
+          wood-cost: 25
           size: 1
+          move-ticks: 2
+          attack-ticks: 5
+          train-ticks: 18
         SIEGE:
-          hp: 3
-          damage: 2
-          range: 1
-          meat-cost: 3
-          wood-cost: 3
+          hp: 50
+          damage: 12
+          range: 6
+          meat-cost: 60
+          wood-cost: 100
           size: 2
+          move-ticks: 4
+          attack-ticks: 10
+          train-ticks: 30
+          building-bonus: 2
         # Neutral guard placed by the map script; nobody spawns it, so it costs nothing.
         BOSS:
-          hp: 20
-          damage: 3
+          hp: 300
+          damage: 15
           range: 1
           meat-cost: 0
           wood-cost: 0
           size: 2
 
       # Stats per building type.
-      # hp: hit points of a newly built building.
-      # wood-cost: wood paid when the building is built.
+      # hp: hit points once built; construction starts as a scaffold with a fifth of it.
+      # wood-cost / sulfur-cost: resources paid when construction starts.
+      # build-ticks: ticks construction takes; the worker stays busy the whole time.
       buildings:
         BARRACKS:
-          hp: 5
-          wood-cost: 3
+          hp: 600
+          wood-cost: 150
+          build-ticks: 40
         TOWER:
-          hp: 5
-          wood-cost: 2
+          hp: 450
+          wood-cost: 100
+          build-ticks: 32
         WALL:
-          hp: 5
-          wood-cost: 1
+          hp: 300
+          wood-cost: 10
+          build-ticks: 8
         # Built on a river cell only; units walk over it and only workers can tear it down.
         BRIDGE:
-          hp: 3
-          wood-cost: 2
+          hp: 150
+          wood-cost: 40
+          build-ticks: 16
         # Hidden from enemies; explodes when a unit steps on it.
         # damage: dealt to every unit, building and headquarters in the 3x3 area around the mine.
-        # sulfur-cost: sulfur paid on top of the wood; teams start with none and must mine it.
         MINE:
           hp: 1
-          wood-cost: 1
-          sulfur-cost: 3
-          damage: 2
+          wood-cost: 10
+          sulfur-cost: 20
+          damage: 30
+          build-ticks: 8
 
-      # Command queues: every bot runs one queued command per simulation tick.
+      # Command queues: every bot runs one queued command when it is not busy.
       commands:
         # Pending commands one bot may hold; a batch that would exceed it is refused for that bot.
         max-per-bot: 40
@@ -103,13 +128,13 @@ game:
       boss:
         # A unit within this many cells of a boss (in any direction) makes it chase and attack.
         aggro-range: 3
-        # Simulation ticks between two actions of a boss; 2 means half the speed of other bots.
-        ticks-per-action: 2
+        # Simulation ticks between two actions of a boss; 4 is half the walking speed of a worker.
+        ticks-per-action: 4
 
-      # Automatic fire of every TOWER.
+      # Automatic fire of every finished TOWER.
       tower:
         # Damage of one tower shot.
-        damage: 1
+        damage: 6
         # Max distance (in cells) to the target a tower shoots at.
         range: 5
         # Time between two shots of the same tower, rounded up to whole simulation ticks.

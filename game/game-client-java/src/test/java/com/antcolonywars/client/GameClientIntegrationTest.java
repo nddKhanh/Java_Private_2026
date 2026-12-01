@@ -40,7 +40,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
                 // Pins the starter worker next to its headquarters so scripted moves stay deterministic.
                 "game.profile.starter-pack.units[0].type=WORKER",
                 "game.profile.starter-pack.units[0].dx=1",
-                "game.profile.starter-pack.units[0].dy=0"
+                "game.profile.starter-pack.units[0].dy=0",
+                // Three worker hits bring a headquarters down, so the faction test stays short.
+                "game.profile.rules.headquarters.hp=9"
         }
 )
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
@@ -158,7 +160,7 @@ class GameClientIntegrationTest {
                     .findFirst().orElseThrow().type());
             assertEquals(4, unitX(bot.getLatestState(), "worker-blue-2"));
             assertEquals(2, unitX(bot.getLatestState(), "worker-blue"));
-            assertEquals(8, bot.getLatestState().revision());
+            assertEquals(9, bot.getLatestState().revision());
         }
     }
 
@@ -254,7 +256,7 @@ class GameClientIntegrationTest {
             bot.harvest();
             bot.build("barracks-blue", BuildingType.BARRACKS, Direction.RIGHT);
 
-            assertEquals(100, bot.getLatestState().snapshot().teams().stream()
+            assertEquals(58, bot.getLatestState().snapshot().teams().stream()
                     .filter(team -> team.id().equals("BLUE"))
                     .findFirst().orElseThrow().wood());
             assertEquals(BuildingType.BARRACKS.name(), bot.getLatestState().snapshot().buildings().getFirst().type().name());
@@ -368,7 +370,7 @@ class GameClientIntegrationTest {
     void exposesTheFullScaleProfile() {
         assertEquals(10, matchSetup.teams().size());
         assertEquals(2, matchSetup.teams().stream().map(team -> team.factionId()).distinct().count());
-        assertEquals(50, matchSetup.rules().maxUnitsPerTeam());
+        assertEquals(30, matchSetup.rules().maxUnitsPerTeam());
         assertEquals(2, matchRegistry.runtimes().size());
     }
 

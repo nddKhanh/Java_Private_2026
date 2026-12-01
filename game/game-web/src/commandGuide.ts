@@ -32,6 +32,8 @@ export interface GuideSection {
 
 const DIRECTION = 'Hướng: 1 lên, 2 phải, 3 xuống, 4 trái.';
 const PLACE = 'Đặt ở ô kề bot theo hướng đã chọn; ô đó phải trống.';
+const TRAIN_TIME = 'Luyện mất một lúc; trong lúc đó nơi xuất quân không nhận lệnh khác.';
+const BUILD_TIME = 'Xây mất một lúc: công trình hiện mờ, chưa hoạt động, và thợ bận cho tới khi xong.';
 
 export const GUIDE_SECTIONS: GuideSection[] = [
   {
@@ -55,7 +57,8 @@ export const GUIDE_SECTIONS: GuideSection[] = [
         condition: 'Bot là quân.',
         details: [
           DIRECTION,
-          'Không đi vào ô cấm, sông chưa có cầu, hay ô đã có quân, nhà chính hoặc công trình.',
+          'Mỗi ô chỉ có tối đa một quân; không đi vào ô cấm, sông chưa có cầu, hay ô đã có quân, nhà chính hoặc công trình.',
+          'Xe nỏ và boss đi chậm hơn các quân khác.',
           'Bước lên địa lôi thì mìn nổ.',
         ],
         example: 'bot.go(2);',
@@ -67,7 +70,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
         condition: 'Bot là quân; có địch trong tầm trên đường thẳng theo hướng đó.',
         details: [
           DIRECTION,
-          'Cung thủ bắn xa hơn các quân khác.',
+          'Cung thủ và xe nỏ bắn xa hơn các quân khác; mỗi quân phải chờ một lúc giữa hai đòn.',
           'Đạn bay qua sông và cầu, bị ô cấm chặn.',
           'Boss cũng là mục tiêu; Thợ đánh được cầu của bất kỳ đội nào.',
         ],
@@ -84,6 +87,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
         syntax: 'bot.mine();',
         purpose: 'Lấy gỗ, dùng để xây công trình và xe nỏ.',
         condition: 'Bot là Thợ, đứng trên mỏ gỗ còn trữ lượng.',
+        details: ['Mỗi lần khai thác thợ bận một lúc.'],
       },
       {
         icon: { model: 'MEAT' },
@@ -107,7 +111,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
         syntax: 'bot.spawn(id, "WORKER", hướng);',
         purpose: 'Tạo Thợ để khai thác mỏ và xây công trình.',
         condition: 'Bot chọn là Nhà chính.',
-        details: [DIRECTION, PLACE, 'Tốn thịt.'],
+        details: [DIRECTION, PLACE, 'Tốn thịt.', TRAIN_TIME],
         example: 'bot.spawn("tho-2", "WORKER", 2);',
       },
       {
@@ -115,7 +119,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
         syntax: 'bot.spawn(id, "MELEE", hướng);',
         purpose: 'Tạo Kiếm sĩ đánh ô kề bên.',
         condition: 'Bot chọn là Trại lính.',
-        details: [DIRECTION, PLACE, 'Tốn thịt.'],
+        details: [DIRECTION, PLACE, 'Tốn thịt và gỗ.', TRAIN_TIME],
         example: 'bot.spawn("kiem-1", "MELEE", 3);',
       },
       {
@@ -123,7 +127,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
         syntax: 'bot.spawn(id, "RANGED", hướng);',
         purpose: 'Tạo Cung thủ bắn xa hơn các quân khác.',
         condition: 'Bot chọn là Trại lính.',
-        details: [DIRECTION, PLACE, 'Tốn thịt.'],
+        details: [DIRECTION, PLACE, 'Tốn thịt và gỗ.', TRAIN_TIME],
         example: 'bot.spawn("cung-1", "RANGED", 3);',
       },
       {
@@ -131,7 +135,8 @@ export const GUIDE_SECTIONS: GuideSection[] = [
         syntax: 'bot.spawn(id, "SIEGE", hướng);',
         purpose: 'Tạo Xe nỏ sát thương cao, chiếm 2×2 ô.',
         condition: 'Bot chọn là Trại lính.',
-        details: [DIRECTION, 'Cần đủ 4 ô trống kề trại lính theo hướng đã chọn.', 'Tốn thịt và gỗ.'],
+        details: [DIRECTION, 'Cần đủ 4 ô trống kề trại lính theo hướng đã chọn.', 'Tốn thịt và gỗ.', TRAIN_TIME,
+          'Đi chậm, bắn rất xa và gây gấp đôi sát thương lên công trình, nhà chính.'],
         example: 'bot.spawn("no-1", "SIEGE", 3);',
       },
     ],
@@ -144,7 +149,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
         syntax: 'bot.build(id, "BARRACKS", hướng);',
         purpose: 'Xây Trại lính để xuất Kiếm sĩ, Cung thủ và Xe nỏ.',
         condition: 'Bot là Thợ.',
-        details: [DIRECTION, 'Đặt trên ô đất trống kề thợ, không đè lên mỏ.', 'Tốn gỗ.'],
+        details: [DIRECTION, 'Đặt trên ô đất trống kề thợ, không đè lên mỏ.', 'Tốn gỗ.', BUILD_TIME],
         example: 'bot.build("trai-1", "BARRACKS", 3);',
       },
       {
@@ -152,7 +157,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
         syntax: 'bot.build(id, "TOWER", hướng);',
         purpose: 'Xây Tháp canh tự bắn địch gần nhất trong tầm.',
         condition: 'Bot là Thợ.',
-        details: [DIRECTION, 'Đặt trên ô đất trống kề thợ.', 'Tốn gỗ.'],
+        details: [DIRECTION, 'Đặt trên ô đất trống kề thợ.', 'Tốn gỗ.', BUILD_TIME],
         example: 'bot.build("thap-1", "TOWER", 2);',
       },
       {
@@ -160,7 +165,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
         syntax: 'bot.build(id, "WALL", hướng);',
         purpose: 'Xây Tường chặn đường đi và đạn của địch.',
         condition: 'Bot là Thợ.',
-        details: [DIRECTION, 'Đặt trên ô đất trống kề thợ.', 'Tốn gỗ.'],
+        details: [DIRECTION, 'Đặt trên ô đất trống kề thợ.', 'Tốn gỗ.', BUILD_TIME],
         example: 'bot.build("tuong-1", "WALL", 2);',
       },
       {
@@ -171,6 +176,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
         details: [
           DIRECTION,
           'Tốn gỗ.',
+          BUILD_TIME,
           'Đạn bay qua cầu được.',
           'Thợ của đội nào cũng phá được cầu.',
           'Cầu sập thì quân đứng trên cầu chết đuối.',
@@ -186,6 +192,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
           DIRECTION,
           'Đặt trên ô đất trống kề thợ.',
           'Tốn gỗ và lưu huỳnh.',
+          BUILD_TIME,
           'Phe địch không thấy địa lôi.',
           'Quân bất kỳ bước lên, kể cả quân mình, cũng làm mìn nổ.',
           'Vụ nổ gây sát thương cho mọi thứ trong 3×3 ô.',

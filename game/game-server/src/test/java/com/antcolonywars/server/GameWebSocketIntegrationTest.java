@@ -242,7 +242,7 @@ class GameWebSocketIntegrationTest {
         assertEquals("Builder", spawned.path("displayName").asText());
         assertEquals(0, spawned.path("position").path("x").asInt());
         assertEquals(1, spawned.path("position").path("y").asInt());
-        assertEquals(99, teamStock(spawnedState, "BLUE", "meat"));
+        assertEquals(150, teamStock(spawnedState, "BLUE", "meat"));
 
         JsonNode moved = run(blue, "move-blue-2", "MOVE", Map.of(
                 "unitId", "worker-blue-2",
@@ -259,15 +259,15 @@ class GameWebSocketIntegrationTest {
         walkToWoodNode(blue, blue.awaitType("STATE_UPDATED"));
 
         JsonNode harvested = run(blue, "harvest-1", "HARVEST", Map.of());
-        assertEquals(103, teamStock(harvested, "BLUE", "wood"));
-        assertEquals(47, resourceAmount(harvested, "wood-blue"));
+        assertEquals(208, teamStock(harvested, "BLUE", "wood"));
+        assertEquals(392, resourceAmount(harvested, "wood-blue"));
 
         JsonNode built = run(blue, "build-1", "BUILD", Map.of(
                 "buildingId", "barracks-blue",
                 "buildingType", "BARRACKS",
                 "direction", "RIGHT"
         ));
-        assertEquals(100, teamStock(built, "BLUE", "wood"));
+        assertEquals(58, teamStock(built, "BLUE", "wood"));
         assertEquals("BARRACKS", built.path("state").path("buildings").get(0).path("type").asText());
         blue.close();
     }

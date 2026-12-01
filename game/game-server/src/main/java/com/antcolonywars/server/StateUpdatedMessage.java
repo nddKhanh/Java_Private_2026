@@ -11,7 +11,8 @@ import java.util.Map;
  * viewerTeamId is the team this connection plays for, or null for a spectator;
  * queues holds the pending commands of the viewer's own bots keyed by bot id;
  * rejections lists the viewer's commands that failed on their turn during this update;
- * speed is the number of commands each bot runs per second; maxUnitsPerTeam is the unit cap of every team.
+ * speed is the number of ticks per second; maxUnitsPerTeam is the unit cap of every team;
+ * moveTicks is how many ticks one step takes for each unit type.
  */
 public record StateUpdatedMessage(
         String type,
@@ -25,12 +26,14 @@ public record StateUpdatedMessage(
         Map<String, List<QueuedCommandView>> queues,
         List<RejectionMessage> rejections,
         int speed,
-        int maxUnitsPerTeam
+        int maxUnitsPerTeam,
+        Map<String, Integer> moveTicks
 ) {
     public StateUpdatedMessage {
         events = List.copyOf(events);
         queues = Map.copyOf(queues);
         rejections = List.copyOf(rejections);
+        moveTicks = Map.copyOf(moveTicks);
     }
 
     public static StateUpdatedMessage from(
@@ -40,7 +43,8 @@ public record StateUpdatedMessage(
             Map<String, List<QueuedCommandView>> queues,
             List<RejectionMessage> rejections,
             int speed,
-            int maxUnitsPerTeam
+            int maxUnitsPerTeam,
+            Map<String, Integer> moveTicks
     ) {
         return new StateUpdatedMessage(
                 "STATE_UPDATED",
@@ -54,7 +58,8 @@ public record StateUpdatedMessage(
                 queues,
                 rejections,
                 speed,
-                maxUnitsPerTeam
+                maxUnitsPerTeam,
+                moveTicks
         );
     }
 }

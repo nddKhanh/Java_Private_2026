@@ -39,7 +39,9 @@ Người học cũng có thể mở `student-bot-template` trong IntelliJ, viế
 Game server chỉ nhận batch command, không nhận source hoặc class Java.
 
 Mỗi lần Run gom các hành động thành một batch rồi nối vào cuối hàng chờ của từng bot; server xác nhận ngay khi đã xếp lệnh.
-Mỗi unit, HQ và công trình có hàng chờ lệnh riêng trên server; mỗi nhịp 250 ms mỗi bot chạy đúng một lệnh.
+Mỗi unit, HQ và công trình có hàng chờ lệnh riêng trên server; bot chạy lệnh kế tiếp khi xong lệnh trước.
+Mỗi lệnh giữ bot bận theo số nhịp trong `game-rules.yml` (`move-ticks`, `attack-ticks`, `train-ticks`, `build-ticks`, `harvest-ticks`); hàng chờ giữ bộ đếm này trong bộ nhớ.
+BUILD đặt giàn giáo với một phần năm HP, server tự gửi `COMPLETE` khi hết thời gian xây; SPAWN từ công trình đang xây chờ tới khi xong.
 Lệnh lỗi khi tới lượt bỏ các lệnh còn lại của đúng bot đó trong đúng lần gửi đó; lệnh của lần gửi khác và của bot khác vẫn chạy.
 Lệnh không đọc được bị từ chối ngay khi gửi, cùng các lệnh sau nó của cùng bot.
 Lệnh SPAWN hoặc lệnh của quân chưa tồn tại chờ tới khi lệnh xây hoặc lệnh tạo quân trước nó trong cùng lần gửi chạy xong.
@@ -198,7 +200,7 @@ Map, match list, team, faction, màu, token demo, unit, HQ, resource node, build
 Thông số cân bằng và giới hạn hàng chờ nằm riêng trong `game-server/src/main/resources/game-rules.yml`, mỗi biến có chú thích.
 Đổi giá trị thì tăng `version` trong file đó; trận đã lưu theo phiên bản cũ sẽ được tạo lại từ đầu.
 
-Profile mặc định dùng bản đồ 50×50, mỗi đội khởi đầu 100 gỗ, 100 thịt và 0 lưu huỳnh, và nhịp mô phỏng mặc định 250 ms (`limits.tick-millis`).
+Profile mặc định dùng bản đồ 50×50, mỗi đội khởi đầu 200 gỗ, 200 thịt và 0 lưu huỳnh, và nhịp mô phỏng mặc định 250 ms (`limits.tick-millis`).
 Chủ phòng đổi tốc độ trận đang chạy từ 1 đến 8 lệnh mỗi giây qua `POST /api/lobbies/{matchCode}/speed`; viewer có ô chọn tương ứng.
 Danh sách `headquarters` để trống thì HQ tự đặt: phe đầu ở mép trái, phe sau ở mép phải, đội đầu tiên của mỗi phe ở hai góc đối nhau và các đội còn lại cách đều dọc mép.
 Khối `starter-pack` khai báo quân, mỏ và công trình mà mỗi đội nhận quanh HQ.
@@ -223,7 +225,7 @@ Không dùng các token này cho môi trường public hoặc production.
 ## Hành vi và giới hạn hiện tại
 
 - Server mặc định phục hồi state từ H2 sau khi restart; chế độ `-Fresh` mới chủ ý giữ state trong RAM.
-- Có 10 team trong 2 faction; mỗi team có một unit seed, một HQ và có thể spawn tối đa 50 unit theo profile mặc định.
+- Có 10 team trong 2 faction; mỗi team có một unit seed, một HQ và có thể spawn tối đa 30 unit theo `game-rules.yml`.
 - Gameplay gồm MOVE, WAIT, ATTACK, SPAWN, HARVEST, BUILD và GET_STATE; mỗi bot chạy một lệnh trong hàng chờ của mình mỗi nhịp.
 - Hàng chờ và lệnh bị từ chối của một đội chỉ gửi tới thành viên đội đó; mọi thành viên cùng đội được xóa hàng chờ, đồng minh khác đội thì không.
 - Hàng chờ chỉ nằm trong bộ nhớ server; khởi động lại server thì các lệnh đang chờ mất.

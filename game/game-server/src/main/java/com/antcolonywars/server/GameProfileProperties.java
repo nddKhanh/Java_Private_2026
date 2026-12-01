@@ -67,12 +67,13 @@ public record GameProfileProperties(
                     new RuleSet.TowerStats(tower.damage(), tower.range(),
                             Math.max(1, (int) Math.ceil(tower.cooldownMillis() / (double) tickMillis))),
                     new RuleSet.CommandLimits(commands.maxPerBot(), commands.maxPerBatch()),
-                    boss
+                    boss,
+                    economy.harvestTicks()
             );
         }
     }
 
-    public record Economy(int startingWood, int startingMeat, int harvestAmount, int harvestRange) {
+    public record Economy(int startingWood, int startingMeat, int harvestAmount, int harvestRange, int harvestTicks) {
     }
 
     public record HeadquartersRules(int hp) {

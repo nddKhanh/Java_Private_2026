@@ -486,7 +486,7 @@ function receiveState(message: StateUpdatedMessage): void {
   latestQueues = message.queues ?? {};
   // The server knows which team this connection plays for; the forces and queue panels follow it.
   viewerTeamId = message.viewerTeamId ?? null;
-  battleScene.updateSnapshot(message.state, { viewerTeamId, queues: latestQueues, speed: message.speed });
+  battleScene.updateSnapshot(message.state, { viewerTeamId, queues: latestQueues, speed: message.speed, moveTicks: message.moveTicks });
   const newRejections = (message.rejections ?? []).filter((rejection) => !seenRejections.has(rejection.commandId));
   newRejections.forEach((rejection) => seenRejections.add(rejection.commandId));
   battleScene.markRejected(newRejections.map((rejection) => rejection.subjectId));
