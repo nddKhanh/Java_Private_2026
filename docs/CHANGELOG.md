@@ -3,6 +3,20 @@
 Ghi các thay đổi đã hoàn thành theo kết quả cuối cùng.
 Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay đổi.
 
+## 2026-12-01 — Bản đồ "Hang hai cánh" cho 10 đội
+
+### Added
+
+- Bản đồ mẫu 80×80 cho 10 đội × 3 người, chọn được ở màn Tạo trận; `scripts/generate-cave-map.mjs` sinh lại bản đồ.
+
+### Changed
+
+- Map script nhận bản đồ tới 100×100; mỗi đội tối đa 30 quân.
+
+### Verified
+
+- Tạo và bắt đầu trận bằng bản đồ mới trên server thật; viewer vẽ đủ hốc đội, sảnh, sông, chỗ lội và boss.
+
 ## 2026-12-01 — Cân bằng: thời gian hành động, xây dựng và số liệu mới
 
 ### Added

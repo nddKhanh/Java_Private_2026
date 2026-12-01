@@ -30,6 +30,7 @@ Ant Colony Wars là game chiến thuật 2D trong đó chương trình Java gử
 - Map script khai địa hình theo lưới ký tự: ô cấm chặn mọi thứ, sông chặn quân và công trình nhưng để đạn bay qua.
 - Thợ xây cầu trên sông để quân đi qua; thợ của đội nào cũng phá được cầu, cầu sập thì quân trên cầu chết đuối.
 - Địa lôi ẩn với phe địch và nổ lên 3×3 ô khi có quân bất kỳ bước lên.
+- Màn **Tạo trận** có sẵn bản đồ mẫu "Hang hai cánh" 80×80 cho 10 đội, mỗi đội 3 người: hốc riêng từng đội, sảnh chung mỗi phe, sông giữa có ba chỗ lội do boss canh và hầm vòng hai bên; script sinh bản đồ là `scripts/generate-cave-map.mjs`.
 - Boss trung lập 2×2 do map script đặt, canh mỏ: đuổi đánh quân trong 3 ô với nửa tốc độ, không đánh công trình, hết mục tiêu thì về chỗ canh.
 - Thông số cân bằng (HP, sát thương, tầm, giá, tháp, kinh tế) nằm trong `game-server/src/main/resources/game-rules.yml`.
 

@@ -5,6 +5,7 @@ import { BattleScene } from './BattleScene';
 import { canvasSize } from './boardStatus';
 import { addEntries, commandLabel, eventEntry, ENTITY_NAMES, filterEntries, iconSvg, keepsEvent, rejectionEntry, selectableSubject, type LogEntry, type LogFilter } from './commandLog';
 import { GameSocket, type ConnectionStatus } from './GameSocket';
+import caveMap from './maps/hang-hai-canh.json';
 import { GUIDE_SECTIONS, type GuideIcon } from './commandGuide';
 import { modelDataUrl, type ModelKind } from './models';
 import { PALETTE } from './theme';
@@ -39,6 +40,12 @@ const SAMPLE_MAP = `{
   ]
 }`;
 
+/** Ready-made maps for the create form; the large one comes from scripts/generate-cave-map.mjs. */
+const MAP_PRESETS = [
+  { name: 'Nhỏ 12×12 · 2 đội', script: SAMPLE_MAP },
+  { name: 'Hang hai cánh 80×80 · 10 đội × 3 người', script: JSON.stringify(caveMap, null, 2) },
+];
+
 const app = document.querySelector<HTMLElement>('#app');
 if (!app) throw new Error('Missing #app element');
 
@@ -63,7 +70,7 @@ app.innerHTML = `
         <section class="card demo-strip"><div><p class="panel-label">TRẬN ĐANG CHẠY</p><p class="muted-copy">Có thể mở nhanh một trận để quan sát.</p></div><select id="match-select"><option value="match-default">Đang tải…</option></select><button id="watch-match" class="quiet-button" type="button">Xem trận</button></section>
       </section>
 
-      <section id="create-panel" class="card editor-panel hidden"><div class="section-heading"><div><p class="eyebrow">TẠO TRẬN</p><h2>Tạo bản đồ</h2><p class="muted-copy">JSON mô tả bản đồ vuông nxn, tài nguyên, nhà chính, lính, số đội và số tài khoản mỗi đội.</p><p class="muted-copy"><code>terrain</code> gồm n dòng, mỗi ký tự một ô: <code>.</code> đất, <code>#</code> ô cấm (không gì đi hay bắn qua được), <code>~</code> sông (đạn bay qua, quân phải đi trên cầu).</p><p class="muted-copy"><code>bosses</code> đặt trùm hang 2×2 trung lập theo ô góc trên trái; trùm đuổi đánh quân đến gần trong 3 ô, không đánh công trình.</p></div><button class="quiet-button back-dashboard" type="button">Quay lại</button></div><form id="create-form" class="form-stack"><label>Script bản đồ<textarea id="map-script" spellcheck="false"></textarea></label><button type="submit">Tạo phòng chờ</button><p class="form-message" data-message="create"></p></form></section>
+      <section id="create-panel" class="card editor-panel hidden"><div class="section-heading"><div><p class="eyebrow">TẠO TRẬN</p><h2>Tạo bản đồ</h2><p class="muted-copy">JSON mô tả bản đồ vuông nxn, tài nguyên, nhà chính, lính, số đội và số tài khoản mỗi đội.</p><p class="muted-copy"><code>terrain</code> gồm n dòng, mỗi ký tự một ô: <code>.</code> đất, <code>#</code> ô cấm (không gì đi hay bắn qua được), <code>~</code> sông (đạn bay qua, quân phải đi trên cầu).</p><p class="muted-copy"><code>bosses</code> đặt trùm hang 2×2 trung lập theo ô góc trên trái; trùm đuổi đánh quân đến gần trong 3 ô, không đánh công trình.</p></div><button class="quiet-button back-dashboard" type="button">Quay lại</button></div><form id="create-form" class="form-stack"><label>Bản đồ mẫu<select id="map-preset">${MAP_PRESETS.map((preset, index) => `<option value="${index}">${preset.name}</option>`).join('')}</select></label><label>Script bản đồ<textarea id="map-script" spellcheck="false"></textarea></label><button type="submit">Tạo phòng chờ</button><p class="form-message" data-message="create"></p></form></section>
 
       <section id="find-panel" class="card find-panel hidden"><div class="section-heading"><div><p class="eyebrow">TÌM TRẬN</p><h2>Nhập mã để tham gia</h2></div><button class="quiet-button back-dashboard" type="button">Quay lại</button></div><form id="find-form" class="form-stack narrow-form"><label>Mã trận<input name="matchCode" autocomplete="off" maxlength="6" placeholder="ABC234" required></label><button type="submit">Vào phòng chờ</button><p class="form-message" data-message="find"></p></form></section>
 
@@ -100,6 +107,10 @@ let viewerTeamId: string | null = null;
 let maxUnitsPerTeam = 0;
 
 document.querySelector<HTMLTextAreaElement>('#map-script')!.value = SAMPLE_MAP;
+document.querySelector<HTMLSelectElement>('#map-preset')?.addEventListener('change', (event) => {
+  const preset = MAP_PRESETS[Number((event.currentTarget as HTMLSelectElement).value)];
+  if (preset) document.querySelector<HTMLTextAreaElement>('#map-script')!.value = preset.script;
+});
 document.querySelector<HTMLImageElement>('#brand-model')!.src = modelDataUrl('HQ', PALETTE.accent);
 bindForms();
 void restoreSession();

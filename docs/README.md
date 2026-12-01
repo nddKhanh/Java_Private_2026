@@ -200,6 +200,7 @@ Map, match list, team, faction, màu, token demo, unit, HQ, resource node, build
 Thông số cân bằng và giới hạn hàng chờ nằm riêng trong `game-server/src/main/resources/game-rules.yml`, mỗi biến có chú thích.
 Đổi giá trị thì tăng `version` trong file đó; trận đã lưu theo phiên bản cũ sẽ được tạo lại từ đầu.
 
+Map script nhận bản đồ tới 100×100; `scripts/generate-cave-map.mjs` sinh bản đồ mẫu "Hang hai cánh" 80×80 vào `game-web/src/maps/`.
 Profile mặc định dùng bản đồ 50×50, mỗi đội khởi đầu 200 gỗ, 200 thịt và 0 lưu huỳnh, và nhịp mô phỏng mặc định 250 ms (`limits.tick-millis`).
 Chủ phòng đổi tốc độ trận đang chạy từ 1 đến 8 lệnh mỗi giây qua `POST /api/lobbies/{matchCode}/speed`; viewer có ô chọn tương ứng.
 Danh sách `headquarters` để trống thì HQ tự đặt: phe đầu ở mép trái, phe sau ở mép phải, đội đầu tiên của mỗi phe ở hai góc đối nhau và các đội còn lại cách đều dọc mép.
