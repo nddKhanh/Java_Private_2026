@@ -48,6 +48,8 @@ public final class MatchCoordinator {
         queue = new CommandQueue(setup.rules().commands().maxPerBot());
         this.persistence = persistence;
         speed = Math.clamp(Math.round(1000f / limits.tickMillis()), 1, MAX_SPEED);
+        // The first base tick is due, so a new match does not wait before its first step.
+        speedBudget = MAX_SPEED - speed;
         persistence.save(session.state(), null);
     }
 

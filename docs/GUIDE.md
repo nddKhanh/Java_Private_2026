@@ -245,8 +245,8 @@ Mỗi dòng là một ví dụ riêng; cần đưa quân tới vị trí phù h�
 | Tấn công | `bot.attack("ranged-blue-1", Direction.RIGHT);` | Quét sang phải đến hết tầm; mục tiêu đầu tiên trên đường bắn nhận projectile. |
 | Chờ đạn chạm mục tiêu | `bot.awaitSimulationIdle();` | Chờ toàn bộ projectile hiện tại kết thúc trước khi đọc HP hoặc winner. |
 | Tạo quân | `bot.spawn("barracks-blue", "ranged-blue-1", "Linh danh xa", UnitType.RANGED, Direction.DOWN);` | HQ chỉ tạo `WORKER`; BARRACKS tạo `MELEE`, `RANGED`, `SIEGE`; vùng xuất quân phải trống; mặc định WORKER/MELEE/RANGED tốn 1/2/3 thịt, SIEGE tốn 3 thịt và 3 gỗ. |
-| Khai thác | `bot.harvest();` | Mặc định đứng tại điểm tài nguyên còn trữ lượng; nhận gỗ hoặc thịt theo loại điểm. |
-| Xây doanh trại | `bot.build("barracks-blue", BuildingType.BARRACKS, Direction.RIGHT);` | Ô bên phải trống; mặc định tốn 3 gỗ. |
+| Khai thác | `bot.harvest();` | Chỉ WORKER; đứng tại điểm tài nguyên còn trữ lượng; nhận gỗ, thịt hoặc lưu huỳnh theo loại điểm. |
+| Xây doanh trại | `bot.build("barracks-blue", BuildingType.BARRACKS, Direction.RIGHT);` | Chỉ WORKER xây được công trình; ô bên phải trống; mặc định tốn 3 gỗ. |
 | Xây tháp | `bot.build("tower-blue", BuildingType.TOWER, Direction.DOWN);` | Ô bên dưới trống; mặc định tốn 2 gỗ. |
 | Xây tường | `bot.build("wall-blue", BuildingType.WALL, Direction.LEFT);` | Ô bên trái trống; mặc định tốn 1 gỗ. |
 
@@ -359,7 +359,9 @@ Bản đồ 50×50 có 10 đội, HQ đặt ở góc và dọc mép bản đồ.
 3. **Thông tin trận** (nút góc trên bên trái): trạng thái, mã trận, mã ghép Desktop, tốc độ, lượt cập nhật, đội thắng và nhịp mô phỏng.
 4. **Nhật ký lệnh** (nút góc trên bên trái): lệnh vừa chạy của đội mình, lọc chỉ lỗi.
 5. **Tài nguyên:** gỗ, thịt và lưu huỳnh của đội mình.
-6. **Lực lượng:** số quân trên giới hạn và số quân từng loại; bấm bot trên bản đồ để xem hàng chờ lệnh.
+6. **Lực lượng:** số quân trên giới hạn, số quân từng loại và số công trình từng loại của đội; bấm bot trên bản đồ để xem hàng chờ lệnh.
+
+Nút **Hướng dẫn** cạnh nhật ký lệnh liệt kê lệnh Java cho từng việc: chọn bot, đi, tấn công, khai thác, xuất quân, xây dựng, kèm bot cần chọn và mục **Chi tiết** về điều kiện, tác dụng.
 
 - [x] Mở bản đồ và xem trạng thái kết nối.
 - [x] Xem vị trí, tên, loại quân và HP của từng quân.

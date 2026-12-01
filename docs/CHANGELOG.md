@@ -3,6 +3,22 @@
 Ghi các thay đổi đã hoàn thành theo kết quả cuối cùng.
 Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay đổi.
 
+## 2026-12-01 — Bảng hướng dẫn lệnh và công trình trong Lực lượng
+
+### Added
+
+- Nút **Hướng dẫn** trong trận mở bảng neo bên trái màn hình, liệt kê cú pháp lệnh Java theo từng việc, bot cần chọn, và chi tiết từng ý kèm lệnh mẫu.
+- Mục Lực lượng có thêm số công trình từng loại của đội.
+
+### Changed
+
+- Chỉ Thợ được xây dựng và khai thác; quân khác bị từ chối với lỗi `WORKER_ONLY`.
+- Trận mới chạy nhịp đầu tiên ngay khi bắt đầu, không chờ theo tốc độ.
+
+### Verified
+
+- `.\mvnw.cmd test`, `npm test` và `npm run build` pass; trên trận thật Kiếm sĩ bị từ chối khi xây.
+
 ## 2026-12-01 — Hang đá: địa hình, cầu, địa lôi, boss và tốc độ trận
 
 ### Added
