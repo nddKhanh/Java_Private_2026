@@ -60,8 +60,9 @@ for (const ford of FORDS) {
     resources.push({ x, y: ford + 1, amount: 1000, type });
     resources.push({ x: mirrorX(x), y: ford + 2, amount: 1000, type });
   }
-  resources.push({ x: 35, y: ford + 3, amount: 400, type: 'SULFUR' });
-  resources.push({ x: mirrorX(35), y: ford, amount: 400, type: 'SULFUR' });
+  // Ore blocks every unit but workers, so each ford mouth keeps two clear rows for a 2×2 siege engine.
+  resources.push({ x: 35, y: ford, amount: 400, type: 'SULFUR' });
+  resources.push({ x: mirrorX(35), y: ford + 3, amount: 400, type: 'SULFUR' });
 }
 for (const y of [10, 40, 69]) {
   resources.push({ x: 17, y, amount: 600, type: 'WOOD' });

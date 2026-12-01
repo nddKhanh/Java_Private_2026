@@ -105,6 +105,9 @@ public final class GameEngine {
         if (!walkable(state, destinationCells)) {
             return ApplyResult.failure(state, ErrorCode.TERRAIN_BLOCKED);
         }
+        if (!UnitType.WORKER.name().equals(command.unitType()) && onResource(state, destinationCells)) {
+            return ApplyResult.failure(state, ErrorCode.RESOURCE_BLOCKED);
+        }
         if (isOccupied(state, destinationCells, null) || destinationCells.stream()
                 .anyMatch(cell -> buildingAt(state.buildings(), cell, BuildingType.MINE) != null)) {
             return ApplyResult.failure(state, ErrorCode.CELL_OCCUPIED);
@@ -198,6 +201,9 @@ public final class GameEngine {
         }
         if (!walkable(state, destinationCells)) {
             return ApplyResult.failure(state, ErrorCode.TERRAIN_BLOCKED);
+        }
+        if (!UnitType.WORKER.name().equals(actor.type()) && onResource(state, destinationCells)) {
+            return ApplyResult.failure(state, ErrorCode.RESOURCE_BLOCKED);
         }
         if (isOccupied(state, destinationCells, actor.id())) {
             return ApplyResult.failure(state, ErrorCode.CELL_OCCUPIED);
@@ -466,7 +472,8 @@ public final class GameEngine {
         for (Direction direction : Direction.values()) {
             Position next = current.position().move(direction);
             List<Position> nextCells = cells(next, current.width(), current.height());
-            if (!withinBounds(state, nextCells) || !walkable(moving, nextCells) || isOccupied(moving, nextCells, current.id())) {
+            if (!withinBounds(state, nextCells) || !walkable(moving, nextCells) || onResource(moving, nextCells)
+                    || isOccupied(moving, nextCells, current.id())) {
                 continue;
             }
             int score = distance(home ? List.of(next) : nextCells, goal);
@@ -641,6 +648,11 @@ public final class GameEngine {
                         && building.type() != BuildingType.MINE)
                 .map(Building::position)
                 .anyMatch(positions::contains);
+    }
+
+    /** Only workers may stand on a resource node. */
+    private boolean onResource(MatchState state, List<Position> positions) {
+        return state.resourceNodes().stream().anyMatch(node -> positions.contains(node.position()));
     }
 
     /** Ground, or river covered by a standing bridge; blocked cells never. */

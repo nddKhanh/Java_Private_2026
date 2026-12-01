@@ -81,17 +81,17 @@
     },
     {
       "x": 35,
-      "y": 15,
-      "amount": 400,
-      "type": "SULFUR"
-    },
-    {
-      "x": 44,
       "y": 12,
       "amount": 400,
       "type": "SULFUR"
     },
     {
+      "x": 44,
+      "y": 15,
+      "amount": 400,
+      "type": "SULFUR"
+    },
+    {
       "x": 36,
       "y": 39,
       "amount": 1000,
@@ -117,17 +117,17 @@
     },
     {
       "x": 35,
-      "y": 41,
-      "amount": 400,
-      "type": "SULFUR"
-    },
-    {
-      "x": 44,
       "y": 38,
       "amount": 400,
       "type": "SULFUR"
     },
     {
+      "x": 44,
+      "y": 41,
+      "amount": 400,
+      "type": "SULFUR"
+    },
+    {
       "x": 36,
       "y": 65,
       "amount": 1000,
@@ -153,13 +153,13 @@
     },
     {
       "x": 35,
-      "y": 67,
+      "y": 64,
       "amount": 400,
       "type": "SULFUR"
     },
     {
       "x": 44,
-      "y": 64,
+      "y": 67,
       "amount": 400,
       "type": "SULFUR"
     },
