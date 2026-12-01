@@ -30,6 +30,12 @@ public interface GameBot extends AutoCloseable {
 
     GameState attack(String unitId, Direction direction);
 
+    /** Attacks the nearest enemy in range, units before buildings; with nobody in range the unit stands still. */
+    GameState attackNearest();
+
+    /** Attacks whatever stands on cell (x, y) when it is in range. */
+    GameState attackAt(int x, int y);
+
     GameState awaitSimulationIdle();
 
     GameState getLatestState();

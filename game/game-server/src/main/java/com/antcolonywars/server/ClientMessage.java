@@ -17,6 +17,8 @@ public record ClientMessage(
         String buildingType,
         String sourceId,
         String subjectId,
-        List<BatchCommandMessage> commands
+        List<BatchCommandMessage> commands,
+        Integer targetX,
+        Integer targetY
 ) {
 }

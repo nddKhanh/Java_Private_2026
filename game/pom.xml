@@ -27,7 +27,6 @@
         <maven.compiler.release>${java.version}</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <spring-boot.version>3.5.7</spring-boot.version>
-        <javafx.version>21</javafx.version>
     </properties>
 
     <dependencyManagement>

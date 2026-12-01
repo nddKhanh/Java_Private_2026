@@ -14,7 +14,8 @@ public record QueuedCommandView(String commandId, String action, String directio
         return switch (command) {
             case MoveCommand move -> new QueuedCommandView(command.commandId(), action, move.direction().name(), null, null);
             case AttackCommand attack -> new QueuedCommandView(
-                    command.commandId(), action, attack.direction().name(), null, null);
+                    command.commandId(), action, attack.direction() == null ? null : attack.direction().name(), null,
+                    attack.target() == null ? null : "(" + attack.target().x() + ", " + attack.target().y() + ")");
             case SpawnCommand spawn -> new QueuedCommandView(
                     command.commandId(), action, spawn.direction().name(), spawn.unitType(), spawn.unitId());
             case BuildCommand build -> new QueuedCommandView(

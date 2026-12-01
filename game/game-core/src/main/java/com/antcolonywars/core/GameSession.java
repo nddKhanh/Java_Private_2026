@@ -59,7 +59,7 @@ public final class GameSession {
             if (result.accepted()) {
                 queue.pop(head);
                 events.addAll(result.events());
-                occupy(queue, head);
+                occupy(queue, head, result);
                 continue;
             }
             if (waitsForEarlierCommand(result.error()) && queue.hasEarlierPending(head)) {
@@ -89,12 +89,17 @@ public final class GameSession {
         return new QueueTickResult(state, events, rejections);
     }
 
-    /** Ticks an accepted command takes; the builder stays busy until the building it started is finished. */
-    private void occupy(CommandQueue queue, CommandQueue.Entry head) {
+    /**
+     * Ticks an accepted command takes; the builder stays busy until the building it started is finished,
+     * and an automatic attack that found nobody costs one tick.
+     */
+    private void occupy(CommandQueue queue, CommandQueue.Entry head, ApplyResult result) {
         ActionCommand command = head.command();
         int ticks = switch (command) {
             case MoveCommand move -> unitStats(move.unitId()).moveTicks();
-            case AttackCommand attack -> unitStats(attack.unitId()).attackTicks();
+            case AttackCommand attack -> result.events().stream().anyMatch(event -> event.targetId() != null)
+                    ? unitStats(attack.unitId()).attackTicks()
+                    : 1;
             case HarvestCommand ignored -> rules.harvestTicks();
             case SpawnCommand spawn -> rules.unit(spawn.unitType()).trainTicks();
             case BuildCommand build -> {

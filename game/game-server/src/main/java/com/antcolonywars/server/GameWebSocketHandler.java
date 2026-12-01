@@ -106,7 +106,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             case "COMMAND" -> handleEnqueue(session, teamId, request.commandId(), List.of(new BatchCommandMessage(
                     request.commandId(), request.action(), request.unitId(), request.displayName(),
                     request.unitType(), request.direction(), request.targetId(), request.buildingId(),
-                    request.buildingType(), request.sourceId()
+                    request.buildingType(), request.sourceId(), request.targetX(), request.targetY()
             )), coordinator);
             case "BATCH" -> handleEnqueue(session, teamId, request.commandId(), request.commands(), coordinator);
             case "CLEAR_QUEUE" -> handleClearQueue(session, teamId, request, coordinator);
@@ -254,9 +254,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                     request.commandId(), teamId, unitId, Direction.valueOf(requireText(request.direction()))
             );
             case "WAIT" -> new WaitCommand(request.commandId(), teamId, unitId);
-            case "ATTACK" -> new AttackCommand(
-                    request.commandId(), teamId, unitId, Direction.valueOf(requireText(request.direction()))
-            );
+            case "ATTACK" -> attack(request, teamId, unitId);
             case "HARVEST" -> new HarvestCommand(request.commandId(), teamId, unitId);
             case "BUILD" -> new BuildCommand(
                     request.commandId(), teamId, unitId, requireText(request.buildingId()),
@@ -265,6 +263,21 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             );
             default -> throw new IllegalArgumentException("Unknown action");
         };
+    }
+
+    /** ATTACK with a direction, with a target cell, or with neither to hit the nearest enemy in range. */
+    private AttackCommand attack(BatchCommandMessage request, String teamId, String unitId) {
+        if (request.direction() != null && !request.direction().isBlank()) {
+            return new AttackCommand(request.commandId(), teamId, unitId, Direction.valueOf(request.direction()));
+        }
+        if (request.targetX() != null || request.targetY() != null) {
+            if (request.targetX() == null || request.targetY() == null) {
+                throw new IllegalArgumentException("Target cell needs both targetX and targetY");
+            }
+            return new AttackCommand(request.commandId(), teamId, unitId,
+                    new com.antcolonywars.core.Position(request.targetX(), request.targetY()));
+        }
+        return AttackCommand.nearest(request.commandId(), teamId, unitId);
     }
 
     /** The bot whose queue receives a command, resolved the same way even when the command cannot be read. */

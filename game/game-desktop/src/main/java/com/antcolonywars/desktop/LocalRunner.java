@@ -1,0 +1,123 @@
+package com.antcolonywars.desktop;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.Objects;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.stream.Collectors;
+
+/**
+ * Compiles the saved {@code src/main/java/Main.java} of a player's project and runs it in a child JVM
+ * against the given match; one run at a time.
+ */
+public final class LocalRunner implements AutoCloseable {
+    static final String CLASS_NAME = "Main";
+    private static final Duration TIMEOUT = Duration.ofSeconds(30);
+    private static final int MAX_HEAP_MEGABYTES = 64;
+    private static final int MAX_OUTPUT_BYTES = 64 * 1024;
+
+    private final BotCompiler compiler = new BotCompiler();
+    private final BotProcessRunner processRunner = new BotProcessRunner();
+    private final AtomicBoolean running = new AtomicBoolean();
+
+    /** What the web sends: where the server is, which match, the player's session token and the project folder. */
+    public record Request(String serverUrl, String matchId, String token, String projectDirectory) {
+    }
+
+    /** ok is false for a compile error, a failed run or a refused request; output is shown to the player. */
+    public record Outcome(boolean ok, String output) {
+    }
+
+    public Outcome run(Request request) {
+        Objects.requireNonNull(request, "request");
+        if (blank(request.serverUrl()) || blank(request.matchId()) || blank(request.token())) {
+            return new Outcome(false, "Thiếu địa chỉ server, mã trận hoặc phiên đăng nhập.");
+        }
+        Path source = sourceFile(request.projectDirectory());
+        if (!Files.isRegularFile(source)) {
+            return new Outcome(false, "Không tìm thấy " + source + ". Kiểm tra lại thư mục project.");
+        }
+        if (!running.compareAndSet(false, true)) {
+            return new Outcome(false, "Lần chạy trước chưa xong, chờ một lát rồi bấm lại.");
+        }
+        try (BotCompilation compilation = compiler.compile(CLASS_NAME, Files.readString(source, StandardCharsets.UTF_8))) {
+            if (!compilation.successful()) {
+                return new Outcome(false, compilationOutput(compilation));
+            }
+            RunningBot bot = processRunner.start(new BotRunRequest(
+                    CLASS_NAME, compilation.classesDirectory(), request.serverUrl().trim(), request.matchId().trim(),
+                    request.token().trim(), TIMEOUT, MAX_HEAP_MEGABYTES, MAX_OUTPUT_BYTES
+            ));
+            BotRunResult result = bot.completion().get(TIMEOUT.toSeconds() + 10, TimeUnit.SECONDS);
+            return new Outcome(result.successful(), runOutput(result));
+        } catch (IOException | ExecutionException | TimeoutException exception) {
+            return new Outcome(false, "Không chạy được bot: " + messageOf(exception));
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            return new Outcome(false, "Lần chạy bị ngắt.");
+        } finally {
+            running.set(false);
+        }
+    }
+
+    /** The template layout: the player's code lives in src/main/java/Main.java of the project folder. */
+    static Path sourceFile(String projectDirectory) {
+        Path project = blank(projectDirectory) ? defaultProject() : Path.of(projectDirectory.trim());
+        return project.resolve(Path.of("src", "main", "java", CLASS_NAME + ".java")).toAbsolutePath().normalize();
+    }
+
+    /** student-bot-template next to the folder Desktop was started from. */
+    static Path defaultProject() {
+        return Path.of("student-bot-template").toAbsolutePath();
+    }
+
+    @Override
+    public void close() {
+        processRunner.close();
+    }
+
+    private static String compilationOutput(BotCompilation compilation) {
+        String output = compilation.messages().stream()
+                .map(message -> CLASS_NAME + ".java — " + ConsoleClassifier.describe(message))
+                .collect(Collectors.joining(System.lineSeparator()));
+        return output.isBlank() ? "Biên dịch thất bại." : output;
+    }
+
+    private static String runOutput(BotRunResult result) {
+        StringBuilder output = new StringBuilder();
+        append(output, result.standardOutput());
+        append(output, result.standardError());
+        if (result.timedOut()) {
+            append(output, "Bot chạy quá " + TIMEOUT.toSeconds() + " giây và đã bị dừng.");
+        } else if (output.isEmpty()) {
+            output.append(result.successful() ? "Đã gửi lệnh." : "Bot dừng với mã lỗi " + result.exitCode() + ".");
+        }
+        return output.toString();
+    }
+
+    private static void append(StringBuilder output, String text) {
+        if (text == null || text.isBlank()) {
+            return;
+        }
+        if (!output.isEmpty()) {
+            output.append(System.lineSeparator());
+        }
+        output.append(text.stripTrailing());
+    }
+
+    private static boolean blank(String value) {
+        return value == null || value.isBlank();
+    }
+
+    private static String messageOf(Throwable error) {
+        Throwable cause = error instanceof ExecutionException && error.getCause() != null ? error.getCause() : error;
+        String message = cause.getMessage();
+        return message == null || message.isBlank() ? cause.getClass().getSimpleName() : message;
+    }
+}

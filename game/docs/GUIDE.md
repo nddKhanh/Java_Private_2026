@@ -11,7 +11,7 @@ Tài liệu này mô tả những gì người chơi có thể nhìn thấy và 
 
 - Ngày cập nhật: 2026-11-27.
 - Kịch bản đã hoàn thành: R1, R2, R3, R4, R4.1, R5, R6 và R8.1–R8.4.
-- Người chơi điều khiển quân của mình bằng chương trình Java hoặc Desktop Code Studio.
+- Người chơi viết chương trình Java trong `student-bot-template`, lưu tệp rồi bấm **Chạy** trên trang trận đấu; Desktop chạy ngầm trên cùng máy để biên dịch và chạy.
 - Phaser là màn hình quan sát bản đồ và trạng thái trận đấu.
 - Máy chủ giữ kết quả chính thức của mọi hành động.
 - Web viewer mở đầu bằng phòng chọn trận, tự đọc danh sách từ `/api/matches` và cho phép nhập mã session token.
@@ -72,16 +72,15 @@ Mở `http://127.0.0.1:5173/` và chờ dòng trạng thái trực tuyến.
 3. Gửi mã trận cho người cần vào trận.
 4. Người chơi khác chọn **Tìm trận** và nhập mã trận; họ vào ghế khán giả rồi bấm **Ngồi vào đây** ở một ô trống của đội muốn chơi.
    Trước khi bắt đầu có thể đổi sang ô trống của đội khác hoặc bấm **Ra ghế khán giả**; khi trận đã chạy thì không đổi được nữa.
-5. Chủ phòng bấm **Bắt đầu trận đấu**. Mỗi người chơi nhập pairing key cùng tài khoản đã vào đội trong Desktop Code Studio để điều khiển quân.
+5. Chủ phòng bấm **Bắt đầu trận đấu**; mỗi người chơi bấm **Chạy** trên trang trận đấu để gửi lệnh cho đội của mình.
 
 ![Phòng chờ nhìn từ chủ phòng](images/ui-waiting-room.png)
 
 1. **Mã trận:** gửi cho người cần vào trận.
-2. **Mã ghép Desktop:** nhập cùng tài khoản của bạn trong Desktop Code Studio.
-3. **Đội:** tên, màu và các ô tài khoản; ô viền vàng là của bạn.
-4. **Ô trống:** bấm để ngồi vào đội đó, chỉ được khi trận chưa bắt đầu.
-5. **Ghế khán giả:** người vừa vào bằng mã trận và người chưa chọn đội.
-6. **Bắt đầu trận đấu:** chỉ chủ phòng thấy nút này.
+2. **Đội:** tên, màu và các ô tài khoản; ô viền vàng là của bạn.
+3. **Ô trống:** bấm để ngồi vào đội đó, chỉ được khi trận chưa bắt đầu.
+4. **Ghế khán giả:** người vừa vào bằng mã trận và người chưa chọn đội.
+5. **Bắt đầu trận đấu:** chỉ chủ phòng thấy nút này.
 
 ### Chơi cùng Wi-Fi trong mạng LAN
 
@@ -93,35 +92,27 @@ Người chơi khác cùng Wi-Fi mở `http://192.168.1.23:5173/` bằng địa 
 Viewer tự nối API và WebSocket về đúng máy đang phát trang, nên không cần sửa mã nguồn hay đặt `localhost` thủ công.
 LAN nhanh hơn đường Internet vì dữ liệu đi thẳng trong mạng nội bộ.
 
-### Cửa sổ 3 — mở nơi viết, biên dịch và chạy Java
+### Cửa sổ 3 — bật Desktop để chạy Java
 
 ```powershell
 .\scripts\start-desktop.ps1
 ```
 
-Chờ cửa sổ Desktop Code Studio xuất hiện.
+Desktop không có giao diện; cửa sổ PowerShell này báo `Desktop đã sẵn sàng` rồi in kết quả mỗi lần chạy.
 Giữ cả ba cửa sổ PowerShell hoạt động trong khi chơi; mỗi cửa sổ chạy một lệnh ở trên.
-
-Trong Desktop Code Studio, nhập pairing key đang hiển thị tại phòng chờ cùng username và mật khẩu của tài khoản đã vào đội, rồi nhấn **Pair**.
-Ứng dụng quét các subnet IPv4 local trên cổng `8080`, chỉ đăng nhập vào server khớp pairing key, rồi tự điền Server, Match code và Token điều khiển.
-Token điều khiển gắn với tài khoản và trận đó; mỗi lần Pair cấp token mới và token cũ của tài khoản hết hiệu lực.
-Nếu Windows Firewall chặn kết nối, mở TCP `8080` trên máy chủ.
+Desktop chỉ nghe tại `127.0.0.1:17321`, nên mở trang trận đấu trên chính máy chạy Desktop thì mới bấm **Chạy** được.
 
 ### Viết bot trong IntelliJ
 
-1. Mở thư mục `student-bot-template` bằng IntelliJ và chọn JDK 21.
-2. Sao chép `.env.example` thành `.env`, rồi điền pairing key sáu ký tự vào `MATCH_KEY`, username vào `USERNAME` và mật khẩu vào `PASSWORD`.
-   Tài khoản phải vào đội trên web trước; đội được lấy theo tài khoản nên không cần khai ID đội.
-   `.env` nằm trong `.gitignore` nên mật khẩu không bị commit.
-3. Viết chương trình trong `src/main/java/Main.java` với entry point `public static void main(Bot bot)`.
-4. Chạy `Submit.main()` trong IntelliJ khi Desktop Code Studio đang mở.
-5. Theo dõi trạng thái gửi, biên dịch, chạy và kết quả server ngay trong console IntelliJ.
+1. Mở thư mục `student-bot-template` bằng IntelliJ (hoặc trình soạn thảo bất kỳ) và chọn JDK 21.
+2. Viết chương trình trong `src/main/java/Main.java` với entry point `public static void main(Bot bot)` rồi lưu tệp.
+3. Trên trang trận đấu, bấm **Chạy** ở góc trên bên trái.
+4. Lỗi biên dịch, lỗi khi chạy và các dòng `System.out` hiện trong bảng **Kết quả chạy**; bảng tự mở khi có lỗi.
 
-Desktop nhận source qua `127.0.0.1:17321`, tự pair, compile, chạy bot và trả kết quả về lần Run đang chờ.
-Thiếu tài khoản, sai mật khẩu hoặc tài khoản chưa vào trận sẽ dừng Run và trả lỗi về console IntelliJ.
-Không cần nhấn thêm Compile hoặc Run trong Desktop.
-
-Source chỉ đi từ IntelliJ tới Desktop trên chính máy đang chạy và không được upload lên game server.
+Desktop đọc `Main.java` đã lưu, biên dịch, chạy trên máy này bằng phiên đăng nhập của trang web, rồi xếp lệnh vào hàng chờ của đội tài khoản đó.
+Không cần đăng nhập lại hay nhập mã nào ở Desktop; source không được upload lên game server.
+Project ở thư mục khác thì nhập đường dẫn vào ô **Thư mục project** trong bảng **Kết quả chạy**; trình duyệt nhớ đường dẫn này.
+Desktop chỉ nhận yêu cầu từ trang mở trên máy này hoặc trong mạng LAN và chỉ chạy một lần mỗi lúc; mỗi lần chạy tối đa 30 giây.
 
 ### Tùy chọn — đăng nhập và join team thay cho demo token
 
@@ -151,7 +142,7 @@ $membership = @{ teamId = "BLUE" } | ConvertTo-Json
 Invoke-RestMethod -Method Put -Uri http://localhost:8080/api/lobby/membership -Headers $headers -ContentType application/json -Body $membership
 ```
 
-Dùng `$session.token` ở trường Token của Desktop Code Studio khi kết nối `match-default`.
+Dùng `$session.token` làm tham số thứ hai của `GameClient.connect` khi kết nối `match-default`.
 Account phải join team trước khi session token được phép điều khiển quân qua WebSocket.
 Có thể tạo tối đa năm account và join cùng BLUE; tất cả account dùng chung state của đội.
 Account thứ sáu bị từ chối với mã `TEAM_FULL`.
@@ -174,106 +165,58 @@ public final class Main {
 
 Các hướng của `go` là `1` lên, `2` phải, `3` xuống và `4` trái.
 API ngắn còn có `hit`, `mine`, `build`, `spawn` và `state`.
+`bot.hit()` tự đánh địch gần nhất trong tầm, `bot.hit(hướng)` đánh theo hướng, `bot.hit(x, y)` đánh đối tượng ở ô `(x, y)`.
 Để tạo quân, chọn HQ hoặc BARRACKS trước rồi gọi `bot.spawn(id, type, dir)`.
 HQ chỉ tạo WORKER; BARRACKS chỉ tạo MELEE, RANGED hoặc SIEGE; TOWER và WALL không thể tạo quân.
-API `BotProgram`/`GameBot` đầy đủ bên dưới vẫn được giữ để tương thích.
 Hai overload `spawn` cũ không có `sourceId` đã deprecated và báo lỗi ngay tại client; dùng overload đầy đủ có ID HQ/BARRACKS.
 
-### Bước 1 — chọn đội và nhập chương trình
+### Bước 1 — chạy và quan sát
 
-Với trận tạo từ web, nhập pairing key cùng username và mật khẩu rồi nhấn **Pair**.
-Server, Match code và Token điều khiển được điền tự động theo đội của tài khoản.
-Luồng thủ công vẫn hỗ trợ nhập `ws://192.168.1.23:8080/game`, mã trận và session token của thành viên trận khi không thể quét LAN.
-Với `match-default`, để trống Match code và dùng demo token `blue-token` hoặc `red-token`.
-Giữ tên lớp là `MyBot` cho chương trình `BotProgram` dưới đây; chương trình `Main.main(Bot)` dùng tên lớp `Main`.
-Thay nội dung ô soạn thảo bằng chương trình sau để thử trên trận mới:
-
-```java
-import com.antcolonywars.bot.BotProgram;
-import com.antcolonywars.bot.GameBot;
-import com.antcolonywars.client.Direction;
-import com.antcolonywars.client.BuildingType;
-
-public final class MyBot implements BotProgram {
-    @Override
-    public void run(GameBot bot) {
-        bot.selectUnit("worker-blue");
-        bot.move(Direction.RIGHT);
-        bot.waitTurn();
-    }
-}
-```
-
-### Bước 2 — biên dịch, chạy và quan sát
-
-1. Nhấn `Compile` (`Ctrl+B`); nếu có lỗi, sửa theo dòng và cột được thông báo.
-2. Nhấn `Run` (`Ctrl+R`) sau khi biên dịch thành công.
-3. Desktop gom các hành động của lần Run thành một batch rồi xếp vào hàng chờ của từng bot trên server.
-4. Mở trang bản đồ: quân xanh đi sang phải một ô rồi đứng chờ.
-   Quân thợ khởi đầu ở một ô ngẫu nhiên sát HQ, nên đọc vị trí từ `state()` trước khi tính đường đi.
-5. Nhấn `Stop` (`Ctrl+K`) khi cần dừng chương trình đang chạy.
+1. Sửa `Main.java`, lưu tệp, rồi bấm **Chạy** trên trang trận đấu.
+2. Desktop gom các hành động của lần chạy thành một batch rồi xếp vào hàng chờ của từng bot trên server.
+3. Trên bản đồ, quân xanh đi sang phải một ô rồi đứng chờ.
+   Quân thợ khởi đầu ở một ô ngẫu nhiên sát HQ, nên đọc vị trí từ `bot.state()` trước khi tính đường đi.
 
 Mỗi unit, HQ và công trình có hàng chờ riêng; bot chạy lệnh kế tiếp khi xong lệnh trước, các bot khác nhau chạy song song.
 Mỗi lệnh mất số nhịp ghi trong `game-rules.yml`: đi một ô, hồi giữa hai đòn, khai thác, xây và luyện quân.
 Chủ phòng chọn tốc độ từ 1 đến 8 lệnh mỗi giây trong **Thông tin trận**, mặc định 4 lệnh mỗi giây.
-Run chỉ nối lệnh vào cuối hàng chờ, không thay lệnh đang chờ.
-Mỗi bot giữ tối đa 40 lệnh chờ và mỗi lần Run gửi tối đa 256 lệnh.
-Lệnh lỗi khi tới lượt bỏ các lệnh còn lại của bot đó trong lần Run đó và hiện màu cam trong nhật ký lệnh.
+Mỗi lần chạy chỉ nối lệnh vào cuối hàng chờ, không thay lệnh đang chờ.
+Mỗi bot giữ tối đa 40 lệnh chờ và mỗi lần chạy gửi tối đa 256 lệnh.
+Lệnh lỗi khi tới lượt bỏ các lệnh còn lại của bot đó trong lần chạy đó và hiện màu cam trong nhật ký lệnh.
 Nhật ký lệnh giữ 50 dòng mới nhất của đội mình, mỗi loại lệnh có biểu tượng và màu riêng; bật **Chỉ lỗi** để lọc, bấm vào một dòng để chọn bot đó trên bản đồ.
-Console Desktop tô màu từng dòng: đỏ là lỗi biên dịch hoặc exception, cam là lệnh bị từ chối, xanh là bước thành công, xám là thông tin.
-Lỗi biên dịch thường gặp có thêm một câu giải thích ngay dưới số dòng; chuột phải vào console để sao chép.
+Lỗi biên dịch thường gặp có thêm một câu giải thích ngay dưới số dòng.
 Lệnh tạo quân từ nhà lính vừa xây, hoặc lệnh của quân vừa tạo, tự chờ tới khi lệnh xây hay lệnh tạo quân trước nó chạy xong.
-Các lời gọi đọc state trong lúc tạo batch dùng snapshot nhận tại đầu lần Run, chưa tính lệnh còn trong hàng chờ.
-Batch chỉ được gửi sau khi `main` hoặc `run` kết thúc bình thường.
-Exception hoặc thao tác Stop trước thời điểm đó sẽ bỏ toàn bộ batch chưa gửi.
-Console báo số lệnh đã xếp và nêu số lệnh, ID bot, hành động cùng nguyên nhân của lệnh bị từ chối ngay khi gửi.
+Các lời gọi đọc state trong lúc tạo batch dùng snapshot nhận tại đầu lần chạy, chưa tính lệnh còn trong hàng chờ.
+Batch chỉ được gửi sau khi `main` kết thúc bình thường; exception trước thời điểm đó bỏ toàn bộ batch chưa gửi.
+Bảng **Kết quả chạy** báo số lệnh đã xếp và nêu số lệnh, ID bot, hành động cùng nguyên nhân của lệnh bị từ chối ngay khi gửi.
 
-Sau mỗi lần sửa, biên dịch lại trước khi chạy.
-Stop không hủy lệnh đã vào hàng chờ; bấm vào bot trên viewer rồi chọn **Xóa toàn bộ lệnh** để hủy.
+Muốn hủy lệnh đã vào hàng chờ, bấm vào bot trên viewer rồi chọn **Xóa toàn bộ lệnh**.
 Khởi động lại server mặc định sẽ phục hồi trận đã lưu.
 Để thử kịch bản từ state seed mà không xóa dữ liệu, dừng máy chủ bằng `Ctrl+C`, chạy `.\scripts\start-server.ps1 -Fresh` rồi chờ bản đồ kết nối lại.
 
-### Bước 3 — thay hành động muốn thử
+### Bước 2 — thay hành động muốn thử
 
-Thay các dòng bên trong hàm `run` bằng hành động dưới đây.
-Mỗi dòng là một ví dụ riêng; cần đưa quân tới vị trí phù hợp trước khi khai thác, xây dựng hoặc tấn công.
+Thay các dòng bên trong `Main.main` bằng hành động dưới đây, lưu tệp rồi bấm **Chạy**.
+Mỗi dòng là một ví dụ riêng; cần chọn đúng bot bằng `bot.select(id)` và đưa quân tới vị trí phù hợp trước khi khai thác, xây dựng hoặc tấn công.
 
-| Muốn thực hiện | Lệnh trong hàm `run` | Điều kiện hoặc kết quả |
+| Muốn thực hiện | Lệnh trong `Main.main` | Điều kiện hoặc kết quả |
 |---|---|---|
-| Chọn quân | `bot.selectUnit("worker-blue");` | Quân thuộc đội đang điều khiển. |
-| Đi một ô | `bot.move(Direction.RIGHT);` | Ô đích trống và nằm trong bản đồ. |
-| Đứng chờ | `bot.waitTurn();` | Giữ nguyên vị trí. |
-| Tấn công | `bot.attack("ranged-blue-1", Direction.RIGHT);` | Quét sang phải đến hết tầm; mục tiêu đầu tiên trên đường bắn nhận projectile. |
-| Chờ đạn chạm mục tiêu | `bot.awaitSimulationIdle();` | Chờ toàn bộ projectile hiện tại kết thúc trước khi đọc HP hoặc winner. |
-| Tạo quân | `bot.spawn("barracks-blue", "ranged-blue-1", "Linh danh xa", UnitType.RANGED, Direction.DOWN);` | HQ chỉ tạo `WORKER`; BARRACKS tạo `MELEE`, `RANGED`, `SIEGE`, sau khi xây xong; vùng xuất quân phải trống; giá xem bảng model. |
-| Khai thác | `bot.harvest();` | Chỉ WORKER; đứng tại điểm tài nguyên còn trữ lượng; nhận gỗ, thịt hoặc lưu huỳnh theo loại điểm. |
-| Xây doanh trại | `bot.build("barracks-blue", BuildingType.BARRACKS, Direction.RIGHT);` | Chỉ WORKER xây được công trình; ô bên phải trống; giá và thời gian xây xem bảng model. |
-| Xây tháp | `bot.build("tower-blue", BuildingType.TOWER, Direction.DOWN);` | Ô bên dưới trống. |
-| Xây tường | `bot.build("wall-blue", BuildingType.WALL, Direction.LEFT);` | Ô bên trái trống. |
+| Chọn bot | `bot.select("worker-blue");` | Quân, HQ hoặc công trình thuộc đội đang điều khiển. |
+| Đi một ô | `bot.go(2);` | Ô đích trống và nằm trong bản đồ. |
+| Đứng chờ | `bot.stay();` | Giữ nguyên vị trí một nhịp. |
+| Tự tấn công | `bot.hit();` | Bắn địch gần nhất trong tầm, ưu tiên quân; không có ai thì đứng yên một nhịp. |
+| Tấn công theo hướng | `bot.hit(2);` | Quét sang phải đến hết tầm; mục tiêu đầu tiên trên đường bắn nhận projectile. |
+| Tấn công một ô | `bot.hit(12, 7);` | Bắn đối tượng ở ô `(12, 7)`; ô trống hoặc ngoài tầm thì bị từ chối. |
+| Tạo quân | `bot.spawn("ranged-blue-1", "RANGED", 3);` | Chọn HQ hoặc BARRACKS trước; HQ chỉ tạo `WORKER`, BARRACKS tạo `MELEE`, `RANGED`, `SIEGE` sau khi xây xong; vùng xuất quân phải trống. |
+| Khai thác | `bot.mine();` | Chỉ WORKER; đứng tại điểm tài nguyên còn trữ lượng; nhận gỗ, thịt hoặc lưu huỳnh theo loại điểm. |
+| Xây doanh trại | `bot.build("barracks-blue", "BARRACKS", 2);` | Chỉ WORKER xây được công trình; ô bên phải trống; giá và thời gian xây xem bảng model. |
+| Xây tháp | `bot.build("tower-blue", "TOWER", 3);` | Ô bên dưới trống. |
+| Xây tường | `bot.build("wall-blue", "WALL", 4);` | Ô bên trái trống. |
 
 Không xây được công trình lên điểm tài nguyên.
+Sau khi tạo quân mới, gọi `bot.select("ranged-blue-1");` để điều khiển quân đó.
+API đầy đủ `GameBot` (`selectUnit`, `move`, `attack`, `attackNearest`, `attackAt`…) vẫn dùng được khi `Main` hiện thực `BotProgram`.
 
-Đổi `Direction.RIGHT` thành `UP`, `DOWN` hoặc `LEFT` để đi lên, xuống hoặc trái.
-Sau khi tạo quân mới, gọi `bot.selectUnit("worker-blue-2");` để điều khiển quân đó.
-Để thử đội đỏ, dùng mã truy cập `red-token` và chọn `worker-red`.
-
-**Tạo loại quân khác:** Thêm import sau ở đầu chương trình Desktop Code Studio:
-
-```java
-import com.antcolonywars.core.UnitType;
-```
-
-Trong hàm `run`, có thể tạo và điều khiển quân đánh xa như sau:
-
-```java
-bot.spawn("barracks-blue", "ranged-blue-1", "Linh danh xa", UnitType.RANGED, Direction.DOWN);
-bot.selectUnit("ranged-blue-1");
-bot.move(Direction.RIGHT);
-bot.attack(Direction.RIGHT);
-```
-
-Đổi `UnitType.RANGED` thành `MELEE` (cận chiến), `SIEGE` (công thành) hoặc `WORKER` (quân thợ).
-Nếu đã gọi `bot.selectUnit("ranged-blue-1")`, có thể viết ngắn `bot.attack(Direction.RIGHT)`.
 Nếu không có mục tiêu trên đường bắn trong tầm, server trả `TARGET_NOT_FOUND`; nếu đồng minh đứng trước, server trả `FRIENDLY_TARGET`.
 Đạn giữ tọa độ của mục tiêu tại lúc khai hỏa, đi từng ô ngang hoặc dọc bám theo đường thẳng tới đích và không đổi hướng khi mục tiêu di chuyển.
 Đạn không đi chéo nên không lọt qua khe giữa hai công trình đặt chéo nhau.
@@ -358,10 +301,11 @@ Bản đồ 50×50 có 10 đội, HQ đặt ở góc và dọc mép bản đồ.
 
 1. **Bản đồ:** lăn chuột để phóng to, kéo để di chuyển; rê chuột lên đối tượng để xem tên, ID và HP.
 2. **Phóng to:** nút −/+ và **Vừa khung**.
-3. **Thông tin trận** (nút góc trên bên trái): trạng thái, mã trận, mã ghép Desktop, tốc độ, lượt cập nhật, đội thắng và nhịp mô phỏng.
+3. **Thông tin trận** (nút góc trên bên trái): trạng thái, mã trận, tốc độ, lượt cập nhật, đội thắng và nhịp mô phỏng.
 4. **Nhật ký lệnh** (nút góc trên bên trái): lệnh vừa chạy của đội mình, lọc chỉ lỗi.
 5. **Tài nguyên:** gỗ, thịt và lưu huỳnh của đội mình.
 6. **Lực lượng:** số quân trên giới hạn, số quân từng loại và số công trình từng loại của đội; bấm bot trên bản đồ để xem hàng chờ lệnh.
+7. **Chạy** và **Kết quả chạy** (góc trên bên trái, chỉ người chơi thấy): gửi `Main.java` đã lưu qua Desktop và xem lỗi hoặc output.
 
 Mỗi phe chỉ thấy trong ánh đuốc của mình: công trình và nhà chính soi 10 ô, thợ 7 ô, kiếm sĩ và cung thủ 4 ô, xe nỏ 8 ô, đồng minh cùng phe chung tầm nhìn.
 Ngoài vùng sáng bản đồ tối đi, chỉ còn địa hình, vị trí mỏ và công trình địch đã thấy vẽ mờ; `bot.state()` cũng chỉ có những gì phe mình thấy.
@@ -405,6 +349,8 @@ Nút **Hướng dẫn** cạnh nhật ký lệnh liệt kê lệnh Java cho từ
 
 - [x] Tấn công quân đối phương trong tầm.
 - [x] Tấn công nhà chính đối phương trong tầm.
+- [x] Gọi `bot.hit()` để tự đánh địch gần nhất, ưu tiên quân; không có ai thì bot đứng yên một nhịp.
+- [x] Gọi `bot.hit(x, y)` để bắn chéo vào đối tượng ở ô chỉ định trong tầm.
 - [x] Nhìn thấy projectile di chuyển theo nhịp mô phỏng mặc định 250 ms.
 - [x] Làm giảm HP của mục tiêu.
 - [x] Hạ quân đối phương khi HP về 0.
@@ -459,7 +405,7 @@ Nút **Hướng dẫn** cạnh nhật ký lệnh liệt kê lệnh Java cho từ
 - [x] Reconnect nhận lại snapshot mới nhất; `matchId` tách biệt giữa các match.
 - [x] Snapshot cùng event history được ghi vào H2 qua Flyway migration.
 - [x] State đã lưu được nạp lại và tiếp tục revision, processed command cùng simulation state.
-- [x] Desktop đăng nhập khi Pair và nhận token điều khiển riêng cho tài khoản trong trận.
+- [x] Bấm **Chạy** trên trang trận đấu để Desktop biên dịch và chạy `Main.java` đã lưu bằng phiên đăng nhập web; lỗi hiện trong bảng **Kết quả chạy**.
 - [x] Vào phòng chờ chỉ cần mã trận; người mới ngồi ghế khán giả rồi chọn ô trống, khi trận đã chạy thì không đổi vị trí được.
 - [~] Demo token `blue-token`/`red-token` vẫn dùng được cho `match-default`.
 

@@ -94,6 +94,24 @@ public final class GameClient implements AutoCloseable, WebSocket.Listener {
         return sendUnitAction("ATTACK", unitId, Map.of("direction", direction.name()));
     }
 
+    /** Attacks the nearest enemy in range; with nobody in range the unit stands still one tick. */
+    public GameState attackNearest() {
+        return sendAction("ATTACK", Map.of());
+    }
+
+    public GameState attackNearest(String unitId) {
+        return sendUnitAction("ATTACK", unitId, Map.of());
+    }
+
+    /** Attacks whatever stands on cell (x, y) when it is in range. */
+    public GameState attackAt(int x, int y) {
+        return sendAction("ATTACK", Map.of("targetX", x, "targetY", y));
+    }
+
+    public GameState attackAt(String unitId, int x, int y) {
+        return sendUnitAction("ATTACK", unitId, Map.of("targetX", x, "targetY", y));
+    }
+
     @Deprecated(forRemoval = true)
     public GameState spawn(String unitId, String displayName, Direction direction) {
         throw missingProductionSource();
@@ -228,7 +246,9 @@ public final class GameClient implements AutoCloseable, WebSocket.Listener {
         return switch (action.action()) {
             case "MOVE" -> "di chuyển" + direction;
             case "WAIT" -> "đứng yên";
-            case "ATTACK" -> "tấn công" + direction;
+            case "ATTACK" -> action.targetX() != null
+                    ? "tấn công ô (" + action.targetX() + ", " + action.targetY() + ")"
+                    : direction.isEmpty() ? "tấn công địch gần nhất" : "tấn công" + direction;
             case "HARVEST" -> "khai thác";
             case "BUILD" -> "xây " + textOrDefault(action.buildingType(), "công trình") + direction;
             case "SPAWN" -> "spawn " + textOrDefault(action.unitType(), "quân") + direction;

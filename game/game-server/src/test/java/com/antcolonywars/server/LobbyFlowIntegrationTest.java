@@ -61,23 +61,12 @@ class LobbyFlowIntegrationTest {
         assertEquals(HttpStatus.CREATED, created.getStatusCode());
         JsonNode lobby = objectMapper.readTree(created.getBody());
         String matchCode = lobby.path("matchCode").asText();
-        String pairingKey = lobby.path("pairingKey").asText();
         assertEquals(6, matchCode.length());
-        assertEquals(6, pairingKey.length());
+        assertTrue(lobby.path("pairingKey").isMissingNode());
         assertTrue(lobby.path("teams").get(0).path("token").isMissingNode());
         assertEquals(1, lobby.path("teams").get(0).path("members").size());
 
-        ResponseEntity<String> paired = restTemplate.getForEntity(
-                "/api/desktop/pairing/" + pairingKey, String.class
-        );
-        assertEquals(HttpStatus.OK, paired.getStatusCode());
-        JsonNode pairing = objectMapper.readTree(paired.getBody());
-        assertEquals(matchCode, pairing.path("matchCode").asText());
-        assertTrue(pairing.path("serverUrl").asText().endsWith("/game"));
-        assertTrue(pairing.path("teams").isMissingNode());
-
         String seatPath = "/api/lobbies/" + matchCode + "/seat";
-        String controlPath = "/api/desktop/pairing/" + pairingKey + "/control";
         ResponseEntity<String> joined = exchange(
                 "/api/lobbies/join", HttpMethod.POST, secondToken, Map.of("matchCode", matchCode)
         );
@@ -85,26 +74,12 @@ class LobbyFlowIntegrationTest {
         assertEquals(1, objectMapper.readTree(joined.getBody()).path("spectators").size());
         org.junit.jupiter.api.Assertions.assertNull(lobbyService.resolveTeamId(matchCode, secondToken));
         assertTrue(lobbyService.isMember(matchCode, secondToken));
-        ResponseEntity<String> spectatorControl = exchange(controlPath, HttpMethod.POST, secondToken, Map.of());
-        assertEquals("NO_TEAM_SEAT", objectMapper.readTree(spectatorControl.getBody()).path("code").asText());
 
         ResponseEntity<String> seated = exchange(seatPath, HttpMethod.POST, secondToken, Map.of("teamId", "TEAM_2"));
         assertEquals(HttpStatus.OK, seated.getStatusCode());
         assertEquals(1, objectMapper.readTree(seated.getBody()).path("teams").get(1).path("members").size());
         assertEquals(0, objectMapper.readTree(seated.getBody()).path("spectators").size());
         assertEquals("TEAM_2", lobbyService.resolveTeamId(matchCode, secondToken));
-
-        ResponseEntity<String> control = exchange(controlPath, HttpMethod.POST, secondToken, Map.of());
-        assertEquals(HttpStatus.OK, control.getStatusCode());
-        JsonNode desktop = objectMapper.readTree(control.getBody());
-        String controlToken = desktop.path("controlToken").asText();
-        assertEquals("TEAM_2", desktop.path("teamId").asText());
-        assertEquals("TEAM_2", lobbyService.resolveTeamId(matchCode, controlToken));
-        assertEquals(HttpStatus.FORBIDDEN, exchange(controlPath, HttpMethod.POST, thirdToken, Map.of()).getStatusCode());
-        String renewedToken = objectMapper.readTree(exchange(controlPath, HttpMethod.POST, secondToken, Map.of())
-                .getBody()).path("controlToken").asText();
-        org.junit.jupiter.api.Assertions.assertNull(lobbyService.resolveTeamId(matchCode, controlToken));
-        assertEquals("TEAM_2", lobbyService.resolveTeamId(matchCode, renewedToken));
 
         exchange("/api/lobbies/join", HttpMethod.POST, thirdToken, Map.of("matchCode", matchCode));
         ResponseEntity<String> full = exchange(seatPath, HttpMethod.POST, thirdToken, Map.of("teamId", "TEAM_1"));
@@ -128,7 +103,7 @@ class LobbyFlowIntegrationTest {
         toSpectators.put("teamId", null);
         ResponseEntity<String> locked = exchange(seatPath, HttpMethod.POST, secondToken, toSpectators);
         assertEquals("MATCH_ALREADY_STARTED", objectMapper.readTree(locked.getBody()).path("code").asText());
-        assertEquals("TEAM_2", lobbyService.resolveTeamId(matchCode, renewedToken));
+        assertEquals("TEAM_2", lobbyService.resolveTeamId(matchCode, secondToken));
     }
 
     private String registerAndLogin(String username, String password) throws Exception {

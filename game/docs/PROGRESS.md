@@ -1,5 +1,12 @@
 # Tiến độ dự án
 
+## 2026-12-01 — Chạy code từ web qua Desktop chạy ngầm
+
+- **Trạng thái:** `VERIFIED` bằng `mvnw install`, test web, production build và Edge headless trên server thật.
+- **Đã đạt:** Người chơi viết `Main.java` trong IDE, bấm **Chạy** trên web; Desktop không giao diện biên dịch, chạy bằng session token của trang web và trả lỗi về bảng **Kết quả chạy**.
+- **Đã đạt:** Bỏ Desktop Code Studio, pairing key, token điều khiển riêng và `Submit`; migration V7 xóa hai cột pairing.
+- **Chưa kiểm chứng:** Trang mở bằng IP mạng LAN gọi Desktop qua preflight Private Network Access của Chrome; app-image `package-desktop.ps1` chưa đóng gói lại.
+
 ## 2026-11-30 — Đồ họa đợt 3: chuyển động trên bản đồ (B-06)
 
 - **Trạng thái:** `IMPLEMENTED`; đã kiểm bằng `mvnw test`, test web, production build và Edge headless trên server thật, còn vài mục chờ người dùng xem tay.

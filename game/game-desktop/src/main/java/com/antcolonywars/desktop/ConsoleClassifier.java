@@ -7,7 +7,7 @@ import java.util.Optional;
 
 /**
  * Splits console text into colored lines and explains common compile errors in plain Vietnamese.
- * Pure functions, so the rules are tested without opening the JavaFX window.
+ * Pure functions with no I/O, so the rules are tested directly.
  */
 public final class ConsoleClassifier {
     /** javac message fragment (Locale.ROOT) and the plain explanation shown under it. */
