@@ -37,6 +37,12 @@ class MainBodyCleanerTest {
     }
 
     @Test
+    void runnerStatusLinesAreLeftOutOfThePlayersOutput() {
+        assertEquals("Xin chào", LocalRunner.withoutRunnerStatus(String.join("\n",
+                "Đã kết nối. Đang chạy Main.", "Xin chào", "Đã xếp 3 lệnh vào hàng chờ; mỗi bot chạy một lệnh mỗi nhịp.")));
+    }
+
+    @Test
     void leavesAFileWithoutMainAlone() {
         assertTrue(MainBodyCleaner.clear("class Other {}").isEmpty());
     }

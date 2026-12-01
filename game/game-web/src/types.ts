@@ -142,8 +142,16 @@ export interface StateUpdatedMessage {
   moveTicks?: Record<string, number>;
   /** Torchlight radii; null when the whole map is shown. */
   vision?: VisionRules | null;
+  /** Price of each unit and building type under this match's rules. */
+  costs?: Record<string, Cost>;
   /** Current tutorial step; null outside the tutorial. */
   tutorial?: TutorialView | null;
+}
+
+export interface Cost {
+  wood: number;
+  meat: number;
+  sulfur: number;
 }
 
 /** Cells x..x+w-1 by y..y+h-1. */

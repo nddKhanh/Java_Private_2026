@@ -2,7 +2,7 @@
  * Pure rules behind the command log: Vietnamese labels shared with the queue panel, the kind (icon and color)
  * of each line, the 50-line window and the "errors only" filter.
  */
-import type { CommandRejection, GameEvent, QueuedCommand } from './types';
+import type { CommandRejection, GameEvent, MatchState, QueuedCommand } from './types';
 
 /** Lines kept in the log; older ones scroll out. */
 export const MAX_LOG_ENTRIES = 50;
@@ -106,6 +106,48 @@ export function rejectionEntry(rejection: CommandRejection, viewerTeamId: string
     title: `${actionLabel(rejection.action)} bị từ chối`,
     detail: `${rejection.subjectId} · ${reason}.${dropped}`,
   };
+}
+
+/** Type of an entity by id, such as "MELEE" or "HQ"; null when it was never seen. */
+export type KindLookup = (id: string) => string | null | undefined;
+
+/** Ids of every unit, building, headquarters and resource in a state, with their type. */
+export function entityKinds(state: MatchState): [string, string][] {
+  return [
+    ...state.units.map((item): [string, string] => [item.id, item.type]),
+    ...state.buildings.map((item): [string, string] => [item.id, item.type]),
+    ...state.headquarters.map((item): [string, string] => [item.id, 'HQ']),
+    ...state.resourceNodes.map((item): [string, string] => [item.id, item.type]),
+  ];
+}
+
+/** "Kiếm sĩ (m1)"; the bare id when its type is unknown. */
+export function namedId(id: string, kindOf: KindLookup): string {
+  const name = ENTITY_NAMES[kindOf(id) ?? ''];
+  return name ? `${name.vi} (${id})` : id;
+}
+
+/** Console line for a command that ran: the command and its bot, and the target when it has one. */
+export function eventLine(event: GameEvent, kindOf: KindLookup): string {
+  const target = event.targetId ? ` → ${namedId(event.targetId, kindOf)}` : '';
+  return `✓ ${actionLabel(event.action)} · ${namedId(event.unitId, kindOf)}${target}`;
+}
+
+/** Console line for a command that failed on its turn: the command, its bot, why, and what was dropped with it. */
+export function rejectionLine(rejection: CommandRejection, kindOf: KindLookup): string {
+  const reason = (rejection.errorMessage || rejection.error).replace(/\.+$/, '');
+  const dropped = rejection.droppedCount > 0 ? ` (bỏ ${rejection.droppedCount} lệnh sau)` : '';
+  return `✗ ${actionLabel(rejection.action)} · ${namedId(rejection.subjectId, kindOf)}: ${reason}${dropped}`;
+}
+
+/** Commands a player sends; the server's own tick and completion events are left out of the console. */
+export function isPlayerCommand(action: string): boolean {
+  return ['MOVE', 'WAIT', 'ATTACK', 'SPAWN', 'HARVEST', 'BUILD'].includes(action);
+}
+
+/** Whether the viewer's bots still have commands waiting. */
+export function hasPending(queues: Readonly<Record<string, readonly unknown[]>> | null | undefined): boolean {
+  return Object.values(queues ?? {}).some((queue) => queue.length > 0);
 }
 
 /** New lines go on top; lines already shown are skipped and the log keeps at most `MAX_LOG_ENTRIES`. */

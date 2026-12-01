@@ -2,7 +2,7 @@
  * Compares two match states entity by entity, so the board only creates, updates or removes what changed
  * and knows which animation each change needs.
  */
-import type { MatchState } from './types';
+import type { MatchState, Position } from './types';
 
 /** How long a unit or projectile takes to slide one step; matches the 250 ms simulation tick. */
 export const MOVE_MS = 250;
@@ -98,4 +98,19 @@ export function projectileOrigin(
   if (unit) return { x: unit.position.x + (unit.width - 1) / 2, y: unit.position.y + (unit.height - 1) / 2 };
   const building = state.buildings.find((item) => item.id === projectile.sourceUnitId);
   return building ? { x: building.position.x, y: building.position.y } : null;
+}
+
+/** Where a shot lands: the center of the entity it was fired at, or its target cell when that entity is not shown. */
+export function projectileTarget(state: MatchState, projectileId: string): { x: number; y: number } | null {
+  const projectile = state.projectiles.find((item) => item.id === projectileId);
+  if (!projectile) return null;
+  const sized = [...state.units, ...state.headquarters, ...state.buildings]
+    .find((item) => item.id === projectile.targetId) as { position: Position; width?: number; height?: number } | undefined;
+  if (!sized) return projectile.targetPosition;
+  return { x: sized.position.x + ((sized.width ?? 1) - 1) / 2, y: sized.position.y + ((sized.height ?? 1) - 1) / 2 };
+}
+
+/** Heading in degrees of the straight line from one point to another; 0 points right. */
+export function headingOf(from: { x: number; y: number }, to: { x: number; y: number }): number {
+  return (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
 }

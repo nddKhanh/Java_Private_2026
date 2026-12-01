@@ -1,6 +1,11 @@
 /** The tutorial's floating card as pure functions: the card's HTML for the current step. */
 import type { TutorialArea, TutorialView } from './types';
 
+/** Guide calls a step uses that no earlier step showed, in the step's order; these get a short introduction. */
+export function newGuideKeys(stepKeys: readonly string[], seen: ReadonlySet<string>): string[] {
+  return stepKeys.filter((key, index) => !seen.has(key) && stepKeys.indexOf(key) === index);
+}
+
 /** Same area, or both missing; the camera moves only when the open area changes. */
 export function sameArea(a: TutorialArea | null | undefined, b: TutorialArea | null | undefined): boolean {
   if (!a || !b) return !a && !b;
@@ -68,7 +73,12 @@ export function tutorialCardHtml(
 export function exampleHtml(example: string): string {
   const lines = example.split('\n');
   const marked = lines.some((line) => line.startsWith('+'));
-  const toWrite = marked ? lines.filter((line) => line.startsWith('+')).map((line) => line.slice(1)) : lines;
+  // Marked lines in more than one place, such as imports and the body of main, are copied as the whole file.
+  const blocks = lines.filter((line, index) => line.startsWith('+') && !lines[index - 1]?.startsWith('+')).length;
+  const wholeFile = blocks > 1;
+  const toWrite = !marked ? lines
+    : wholeFile ? lines.map((line) => (line.startsWith('+') ? line.slice(1) : line))
+      : lines.filter((line) => line.startsWith('+')).map((line) => line.slice(1));
   const indent = Math.min(...toWrite.filter((line) => line.trim()).map((line) => line.length - line.trimStart().length));
   const copy = toWrite.map((line) => line.slice(indent)).join('\n');
   const body = lines.map((line) => {
@@ -77,8 +87,13 @@ export function exampleHtml(example: string): string {
       ? `<span class="code-write">${escapeHtml(line.slice(1))}</span>`
       : `<span class="code-context">${escapeHtml(line)}</span>`;
   }).join('\n');
-  const label = marked ? 'Chép các dòng tô sáng' : 'Chép code';
-  return `<div class="tutorial-code${marked ? ' marked' : ''}"><pre><code>${body}</code></pre>`
+  const label = !marked ? 'Chép code' : wholeFile ? 'Chép cả tệp' : 'Chép các dòng tô sáng';
+  return codeBar(marked ? 'Code mẫu · dòng tô sáng là phần cần viết' : 'Code mẫu', copy, label)
+    + `<pre class="tutorial-code-body"><code>${body}</code></pre></div>`;
+}
+
+function codeBar(title: string, copy: string, label: string): string {
+  return `<div class="tutorial-code"><div class="tutorial-code-bar"><span>${escapeHtml(title)}</span>`
     + `<button type="button" data-tutorial="copy" data-copy="${escapeHtml(copy)}" class="quiet-button compact">${label}</button></div>`;
 }
 
@@ -113,8 +128,7 @@ export function messageHtml(message: string): string {
 }
 
 function codeBlock(code: string): string {
-  return `<div class="tutorial-code"><pre><code>${escapeHtml(code)}</code></pre>`
-    + `<button type="button" data-tutorial="copy" data-copy="${escapeHtml(code)}" class="quiet-button compact">Chép</button></div>`;
+  return codeBar('Lệnh', code, 'Chép') + `<pre class="tutorial-code-body"><code>${escapeHtml(code)}</code></pre></div>`;
 }
 
 export function inlineCode(text: string): string {

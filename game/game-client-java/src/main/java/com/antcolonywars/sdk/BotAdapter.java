@@ -29,12 +29,22 @@ public final class BotAdapter implements Bot {
     }
 
     @Override
+    public void go(String direction) {
+        delegate.move(direction(direction));
+    }
+
+    @Override
     public void hit() {
         delegate.attackNearest();
     }
 
     @Override
     public void hit(int direction) {
+        delegate.attack(direction(direction));
+    }
+
+    @Override
+    public void hit(String direction) {
         delegate.attack(direction(direction));
     }
 
@@ -50,19 +60,37 @@ public final class BotAdapter implements Bot {
 
     @Override
     public void build(String id, String type, int direction) {
-        delegate.build(
-                requireText(id, "id"),
-                BuildingType.valueOf(requireText(type, "type").toUpperCase(Locale.ROOT)),
-                direction(direction)
-        );
+        build(id, type, direction(direction));
+    }
+
+    @Override
+    public void build(String id, String type, String direction) {
+        build(id, type, direction(direction));
     }
 
     @Override
     public void spawn(String id, String type, int direction) {
+        spawn(id, type, direction(direction));
+    }
+
+    @Override
+    public void spawn(String id, String type, String direction) {
+        spawn(id, type, direction(direction));
+    }
+
+    private void build(String id, String type, Direction direction) {
+        delegate.build(
+                requireText(id, "id"),
+                BuildingType.valueOf(requireText(type, "type").toUpperCase(Locale.ROOT)),
+                direction
+        );
+    }
+
+    private void spawn(String id, String type, Direction direction) {
         String sourceId = requireText(selectedId, "công trình sản xuất");
         String unitId = requireText(id, "id");
         UnitType unitType = UnitType.valueOf(requireText(type, "type").toUpperCase(Locale.ROOT));
-        delegate.spawn(sourceId, unitId, unitId, unitType, direction(direction));
+        delegate.spawn(sourceId, unitId, unitId, unitType, direction);
     }
 
     @Override
@@ -82,6 +110,17 @@ public final class BotAdapter implements Bot {
             case 3 -> Direction.DOWN;
             case 4 -> Direction.LEFT;
             default -> throw new IllegalArgumentException("Hướng phải là 1, 2, 3 hoặc 4");
+        };
+    }
+
+    private static Direction direction(String value) {
+        return switch (requireText(value, "hướng").trim().toLowerCase(Locale.ROOT)) {
+            case "up" -> Direction.UP;
+            case "right" -> Direction.RIGHT;
+            case "down" -> Direction.DOWN;
+            case "left" -> Direction.LEFT;
+            default -> throw new IllegalArgumentException(
+                    "Hướng phải là \"up\", \"right\", \"down\" hoặc \"left\", không phải \"" + value + "\"");
         };
     }
 

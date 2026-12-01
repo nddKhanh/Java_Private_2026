@@ -25,7 +25,7 @@ Ant Colony Wars là game chiến thuật 2D trong đó chương trình Java gử
 - R8.4 thêm đăng ký/đăng nhập trên web, tạo trận từ JSON map script, tìm trận bằng mã và phòng chờ theo slot.
 - R8 LAN cho phép một máy phát server/viewer để nhiều máy cùng Wi-Fi truy cập trực tiếp, không qua dịch vụ trung gian.
 - Người chơi viết `Main.main(Bot)` trong project mẫu bằng IntelliJ hoặc trình soạn thảo bất kỳ, lưu tệp rồi bấm **Chạy** trên trang trận đấu.
-- Desktop chạy ngầm trên cùng máy, không có giao diện: nhận yêu cầu từ trang web qua `127.0.0.1`, biên dịch và chạy `Main.java` đã lưu bằng phiên đăng nhập web, rồi trả lỗi hoặc output về bảng **Kết quả chạy**.
+- Desktop chạy ngầm trên cùng máy, không có giao diện: nhận yêu cầu từ trang web qua `127.0.0.1`, biên dịch và chạy `Main.java` đã lưu bằng phiên đăng nhập web, rồi trả lỗi hoặc output về khung **Kết quả chạy**.
 - P2 bắt buộc nguồn sản xuất theo HQ/BARRACKS, cho công trình chặn và nhận damage, tower tự bắn tầm 5 và projectile khóa tọa độ đích theo Bresenham.
 - Tài nguyên gồm gỗ, thịt và lưu huỳnh: quân tốn thịt, công trình tốn gỗ, SIEGE tốn cả thịt và gỗ, địa lôi tốn thêm lưu huỳnh; mỗi đội chỉ nhận kho của chính đội mình, kể cả với đồng minh.
 - HQ tự đặt ở góc và dọc mép bản đồ; mỗi đội nhận một quân thợ ở ô ngẫu nhiên sát HQ cùng mỏ gỗ, mỏ thịt và mỏ lưu huỳnh.
@@ -37,6 +37,8 @@ Ant Colony Wars là game chiến thuật 2D trong đó chương trình Java gử
 - Màn **Tạo trận** có sẵn bản đồ mẫu "Hang hai cánh" 80×80 cho 10 đội, mỗi đội 3 người: hốc riêng từng đội, sảnh chung mỗi phe, sông giữa có ba chỗ lội do boss canh và hầm vòng hai bên; script sinh bản đồ là `scripts/generate-cave-map.mjs`.
 - Boss trung lập 2×2 do map script đặt, canh mỏ: đuổi đánh quân trong 4 ô, bằng tầm cung, với nửa tốc độ, không đánh công trình, hết mục tiêu thì về chỗ canh.
 - Thông số cân bằng (HP, sát thương, tầm, giá, tháp, kinh tế) nằm trong `game-server/src/main/resources/game-rules.yml`.
+- Nút **Chơi màn hướng dẫn** ở sảnh mở màn hướng dẫn 17 bước trên một máy, không cần tài khoản: từ tạo thợ, lấy gỗ và thịt, xây trại lính, đánh boss, chặn đợt địch tới phá nhà chính địch.
+  Mỗi bước có lời dẫn và code mẫu, trận chỉ chạy khi bấm **Chạy**, chưa đạt mục tiêu thì dừng lại kèm gợi ý và nút thử lại bước; kịch bản nằm ở `game-server/src/main/resources/tutorial/tutorial.json`.
 
 ## Kiến trúc
 
@@ -67,6 +69,7 @@ Mở ba cửa sổ PowerShell tại thư mục gốc, chạy mỗi lệnh dướ
 ```
 
 Máy chủ mở viewer tại `http://127.0.0.1:5173/`; các máy cùng Wi-Fi mở `http://IP_MAY_CHU:5173/`.
+Người mới bấm **Chơi màn hướng dẫn** ở sảnh để học từng bước mà không cần đăng ký.
 Ví dụ: `http://192.168.1.23:5173/`.
 Token demo mặc định là `blue-token` và `red-token`.
 Profile mặc định có bản đồ 50×50, 10 đội thuộc 2 phe, mỗi đội khởi đầu 200 gỗ, 200 thịt và 0 lưu huỳnh, tối đa 30 đơn vị mỗi đội và tối đa 5 account cùng điều khiển một đội.
@@ -78,10 +81,11 @@ Mã trận là lời mời: người vào phòng chờ ngồi ở ghế khán gi
 Trước khi bắt đầu có thể đổi đội hoặc ra ghế khán giả; khi trận đã chạy, mọi vị trí được giữ cố định đến hết trận.
 
 Để viết code, mở `student-bot-template` bằng IntelliJ, sửa `src/main/java/Main.java` rồi lưu.
+`Main.java` mẫu đã import sẵn `java.util.*`, `java.util.stream.*`, `com.antcolonywars.core.*` và `GameState`, nên code dán vào `main` không cần thêm import.
 Trên trang trận đấu, bấm **Chạy**: Desktop đang mở ở cửa sổ thứ ba biên dịch và chạy tệp đã lưu cho đội của tài khoản đang đăng nhập.
-Lỗi biên dịch, lỗi khi chạy và output hiện trong bảng **Kết quả chạy**; project ở thư mục khác thì nhập đường dẫn vào ô **Thư mục project** của bảng đó.
+Khung **Kết quả chạy** dưới bản đồ hiện lỗi biên dịch, output và mỗi lệnh một dòng ✓ hoặc ✗ kèm tên quân, ví dụ `Kiếm sĩ (m1)`; project ở thư mục khác thì nhập đường dẫn trong **⚙ Cài đặt** của khung đó.
 Trang web phải mở trên chính máy chạy Desktop thì mới bấm **Chạy** được.
-API ngắn dùng `select`, `go`, `hit`, `mine`, `build`, `spawn`, `stay` và `state`.
+API ngắn dùng `select`, `go`, `hit`, `mine`, `build`, `spawn`, `stay` và `state`; hướng viết bằng chữ như `"right"` hoặc bằng số.
 
 Nếu chỉ muốn chạy kịch bản có sẵn, dùng lệnh sau thay cho Desktop:
 
@@ -124,6 +128,6 @@ Sau khi cập nhật, chạy `git diff --check` và ghi commit bằng tiếng An
 - Chưa có xác minh email, quên mật khẩu, thu hồi mọi session hoặc giới hạn số account mỗi team.
 - Chưa có load test quy mô lớn hoặc kiểm thử trực quan projectile trên nhiều trình duyệt.
 - HQ chỉ sản xuất WORKER; BARRACKS sản xuất MELEE/RANGED/SIEGE; đạn xuyên đồng minh nhưng va chạm đối tượng địch, còn mỗi TOWER tự bắn tối đa một phát mỗi giây trong tầm 5.
-- Viewer vẽ bản đồ như hang đá có đuốc, sông thấp hơn mặt đất và tường biên, cùng model SVG tự vẽ theo màu đội cho mọi unit, công trình và tài nguyên; có thanh máu `HP/maxHp`, đèn trạng thái bot, số tọa độ, phóng to và kéo, quân lướt theo nhịp trận, xe nỏ quay bốn hướng, mũi tên bay theo hướng bắn, hiệu ứng trúng đòn, bị phá và mìn nổ; font và model nằm trong repo, không tải tài nguyên từ Internet.
+- Viewer vẽ bản đồ như hang đá có đuốc, sông thấp hơn mặt đất và tường biên, cùng model SVG tự vẽ theo màu đội cho mọi unit, công trình và tài nguyên; có thanh máu `HP/maxHp`, đèn trạng thái bot, số tọa độ, phóng to và kéo, quân lướt theo nhịp trận, xe nỏ quay bốn hướng, mũi tên bay thẳng tới mục tiêu, quầng sáng theo tầm nhìn quanh quân ta, hiệu ứng trúng đòn, bị phá và mìn nổ; font và model nằm trong repo, không tải tài nguyên từ Internet.
 - Desktop chỉ nên chạy source do người dùng tin cậy; nó chỉ nhận yêu cầu từ trang mở trên máy đó hoặc trong mạng LAN và chỉ đọc `Main.java` trên đĩa, không nhận source qua mạng.
 - Hàng chờ lệnh chỉ nằm trong bộ nhớ server; khởi động lại server thì các lệnh đang chờ mất, state trận vẫn được phục hồi.

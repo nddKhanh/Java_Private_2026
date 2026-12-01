@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  botLight, canvasSize, clampScroll, clampZoom, coordinateStep, hpColor, hpRatio, maxZoom, REJECT_FLASH_MS, screenAt,
+  botLight, canvasSize, costParts, clampScroll, clampZoom, coordinateStep, hpColor, hpRatio, maxZoom, REJECT_FLASH_MS, screenAt,
   scrollToKeep, worldAt,
 } from '../src/boardStatus.ts';
 
@@ -51,4 +51,11 @@ test('zooming keeps the board point under the mouse in place and never scrolls p
 test('coordinates label every cell on small maps and every fifth cell on large ones', () => {
   assert.equal(coordinateStep(70), 1);
   assert.equal(coordinateStep(17), 5);
+});
+
+test('a price lists meat, wood and sulfur it needs, meat first', () => {
+  assert.deepEqual(costParts({ wood: 150, meat: 80, sulfur: 0 }), [
+    { kind: 'MEAT', amount: 80 }, { kind: 'WOOD', amount: 150 },
+  ]);
+  assert.deepEqual(costParts(undefined), []);
 });

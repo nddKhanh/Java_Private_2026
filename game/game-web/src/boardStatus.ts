@@ -101,3 +101,12 @@ export function areaCamera(
     scrollY: scrollToKeep(centerY, size - free / 2, size, zoom),
   };
 }
+
+/** The resources a price asks for, meat first, leaving out the ones it does not need. */
+export function costParts(cost: { wood: number; meat: number; sulfur: number } | undefined):
+  Array<{ kind: 'MEAT' | 'WOOD' | 'SULFUR'; amount: number }> {
+  if (!cost) return [];
+  return ([['MEAT', cost.meat], ['WOOD', cost.wood], ['SULFUR', cost.sulfur]] as const)
+    .filter(([, amount]) => amount > 0)
+    .map(([kind, amount]) => ({ kind, amount }));
+}

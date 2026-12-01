@@ -31,23 +31,12 @@ Mục nào xong thì xóa hẳn khỏi file, không ghi lại diễn biến.
   - Kiểm chuyển động: `node scripts/check-viewer-animation.mjs <thư mục ảnh> <thư mục game>`, server dùng `GAME_DB_URL=jdbc:h2:mem:ant-colony-wars`.
   - Máy phát triển không có Chrome; các script dùng Edge headless qua DevTools Protocol.
 
-## C. App hướng dẫn chạy local (B-08) — làm khi game thật hoàn thành
+## C. Đóng gói màn hướng dẫn chạy local (B-08)
 
-Làm sau để không phải đồng bộ hai bản trong lúc luật và giao diện còn đổi.
-
-- **Mục tiêu:** người mới tải một file zip, giải nén, chạy và được dẫn từng bước tới chiến thắng dễ dàng.
-- **Đã chốt:**
-  - App tách riêng khỏi bản chơi thật; máy người chơi tự làm server, không cần máy chủ dự án.
-  - Phát hành bằng file zip cho Windows, kèm JRE, không cần cài Java, Node hay Maven.
-  - Tái hiện gần nhất với game thật: viết code trong IDE, bấm **Chạy** trên web, bản đồ và hướng dẫn hiện trên web.
-  - Không có thông số kết nối nào phải nhập: web và Desktop chạy ngầm trên cùng máy, như bản chơi thật.
-  - Chỉ tập trung vào trải nghiệm chơi; tài khoản, LAN và phòng chờ để cho bản chơi thật.
-  - Mỗi bước kiểm lệnh người chơi gửi, hoặc kết quả sau lệnh, có khớp kỳ vọng không; server hay web kiểm đều được, chọn cách gọn nhất khi làm.
-  - Các bước dự kiến: làm quen bản đồ, đi tới ô chỉ định, lấy gỗ và thịt, xây BARRACKS, xuất quân, tiêu diệt kẻ địch, phá HQ.
-- **Chọn khi làm:**
-  - Bản đồ cố định để hướng dẫn chỉ đúng tọa độ, hoặc bản đồ ngẫu nhiên với bước đặt theo mục tiêu ("lấy thịt", "đi tới ô x").
-  - Đối thủ: bot di chuyển theo kịch bản cố định khớp với bước hướng dẫn, hoặc không có bot, chỉ có công trình địch đứng yên.
-- **Đóng gói:** dựa trên `scripts/package-desktop.ps1` (`jpackage` app-image); server phục vụ luôn bản build web, JRE phải có `jdk.compiler` để biên dịch code người chơi.
+- **Mục tiêu:** người mới tải một file zip cho Windows, giải nén, chạy một lệnh là có server, web và Desktop rồi vào thẳng màn hướng dẫn, không cần cài Java, Node hay Maven.
+- **Còn làm:**
+  - `scripts/start-tutorial.ps1` bật cả ba thành phần và mở trình duyệt ở màn hướng dẫn.
+  - Zip kèm JRE có `jdk.compiler` để biên dịch code người chơi; server phục vụ luôn bản build web, dựa trên `scripts/package-desktop.ps1` (`jpackage` app-image).
 
 ## D. Rủi ro triển khai — chỉ ưu tiên nếu chạy trên máy chung hoặc public
 

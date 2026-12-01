@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import {
-  BREAK_MS, diffEntities, headquartersFell, HIT_FLASH_MS, MOVE_MS, projectileOrigin, snapshotEntities,
+  BREAK_MS, diffEntities, headingOf, headquartersFell, HIT_FLASH_MS, MOVE_MS, projectileOrigin, projectileTarget, snapshotEntities,
   type EntityGroup, type EntitySnapshot,
 } from './boardDiff';
 import {
@@ -10,7 +10,7 @@ import {
 import { entityName } from './commandLog';
 import { modelDataUrl, modelKey, type ModelKind } from './models';
 import { BOARD, FONT_FAMILY, FONT_WEIGHTS, hexNumber, PALETTE } from './theme';
-import type { Fog } from './vision';
+import type { Fog, VisionRules } from './vision';
 import type { MatchState, QueuedCommand, Team, TutorialArea } from './types';
 
 /** Board geometry in world coordinates; it only changes with the map size or the canvas size. */
@@ -31,6 +31,8 @@ export interface ViewerOverlay {
   moveTicks?: Record<string, number>;
   /** Torchlight of the team being viewed; null shows the whole map. */
   fog?: Fog | null;
+  /** Light radius of each unit type, drawn as a glow around the viewer's units. */
+  vision?: VisionRules | null;
 }
 
 /** One entity as the board draws it: model, footprint in cells, health and owner. */
@@ -125,6 +127,9 @@ function mixColor(from: string, to: string, share: number): number {
   return (channel(16) << 16) | (channel(8) << 8) | channel(0);
 }
 const TURN_MS = 140;
+/** A shot flies this long per cell, capped so a long shot still lands quickly. */
+const ARROW_CELL_MS = 35;
+const ARROW_MAX_MS = 220;
 /** The ballista is drawn from above pointing up; it turns to face where it moves. */
 const SIEGE_ANGLES: Record<string, number> = { UP: 0, RIGHT: 90, DOWN: 180, LEFT: -90 };
 
@@ -157,6 +162,9 @@ export class BattleScene extends Phaser.Scene {
   private glow: Phaser.GameObjects.Graphics | null = null;
   private zones: Phaser.GameObjects.Graphics | null = null;
   private darkness: Phaser.GameObjects.Graphics | null = null;
+  private torchlight: Phaser.GameObjects.Graphics | null = null;
+  /** Line each shot flies along, fixed when it is fired: from its shooter to the center of its target. */
+  private readonly shots = new Map<string, { start: { x: number; y: number }; end: { x: number; y: number }; heading: number }>();
   private selection: Phaser.GameObjects.Graphics | null = null;
   private waitingText: Phaser.GameObjects.Text | null = null;
   /** Layout and zoom the ground, coordinates and sizes were last drawn for. */
@@ -443,6 +451,7 @@ export class BattleScene extends Phaser.Scene {
     }
     this.drawHeadquartersZones(state, teams);
     this.drawDarkness(state);
+    this.drawTorchlight(state);
 
     const drawables = new Map(this.collectDrawables(state).map((item) => [item.id, item]));
     this.ensureTextures([...drawables.values()], teams);
@@ -480,10 +489,10 @@ export class BattleScene extends Phaser.Scene {
       if (!view) continue;
       const lostHp = view.item.maxHp !== null && item.maxHp !== null ? view.item.hp - item.hp : 0;
       if (item.facing === 'UP' || item.facing === 'DOWN') item.flip = view.item.flip;
-      // A projectile keeps the heading it was fired with.
-      if (item.group === 'projectile') item.heading = view.item.heading;
       view.item = item;
       this.refreshView(view, teams, compact, now);
+      // A shot plays its whole flight when it appears, so the server's cell steps do not move it again.
+      if (item.group === 'projectile') continue;
       if (change.moved) {
         if (animate) this.slide(view, target, 'Linear');
         else this.snap(view, target);
@@ -588,11 +597,21 @@ export class BattleScene extends Phaser.Scene {
       flip: item.facing === 'LEFT' && item.type !== 'SIEGE', facing: item.facing, commandable: item.type !== 'BOSS',
       unitType: item.type,
     }));
-    const projectiles: Drawable[] = state.projectiles.map((item) => ({
-      id: item.id, group: 'projectile', teamId: item.teamId, kind: 'PROJECTILE', hp: 1, maxHp: null,
-      x: item.position.x, y: item.position.y, width: 1, height: 1, scale: 0.8, flip: false, facing: null, commandable: false,
-      heading: Phaser.Math.RadToDeg(Math.atan2(item.targetPosition.y - item.position.y, item.targetPosition.x - item.position.x)),
-    }));
+    const flying = new Set(state.projectiles.map((item) => item.id));
+    [...this.shots.keys()].filter((id) => !flying.has(id)).forEach((id) => this.shots.delete(id));
+    const projectiles: Drawable[] = state.projectiles.map((item) => {
+      if (!this.shots.has(item.id)) {
+        const start = projectileOrigin(state, item.id) ?? item.position;
+        const end = projectileTarget(state, item.id) ?? item.targetPosition;
+        this.shots.set(item.id, { start, end, heading: headingOf(start, end) });
+      }
+      const shot = this.shots.get(item.id)!;
+      return {
+        id: item.id, group: 'projectile', teamId: item.teamId, kind: 'PROJECTILE', hp: 1, maxHp: null,
+        x: shot.end.x, y: shot.end.y, width: 1, height: 1, scale: 0.8, flip: false, facing: null, commandable: false,
+        heading: shot.heading,
+      };
+    });
     return [...resources, ...buildings, ...headquarters, ...units, ...projectiles];
   }
 
@@ -653,7 +672,8 @@ export class BattleScene extends Phaser.Scene {
     view.image
       .setDisplaySize(width * item.scale, height * item.scale)
       .setFlipX(item.flip)
-      .setAlpha(!alive ? 0.28 : item.remembered ? 0.4 : item.constructing ? 0.5 : 1)
+      // A shot that already landed stays hidden until the server removes it.
+      .setAlpha(item.group === 'projectile' ? view.image.alpha : !alive ? 0.28 : item.remembered ? 0.4 : item.constructing ? 0.5 : 1)
       .setDepth(item.group === 'projectile' ? 15 : item.kind === 'BRIDGE' || item.kind === 'MINE' ? 3 : item.teamId ? 5 : 2);
     if (item.group === 'projectile') return;
 
@@ -740,10 +760,20 @@ export class BattleScene extends Phaser.Scene {
   /** New shots fly out of their shooter; new units and buildings pop in. Resources simply appear. */
   private animateArrival(view: EntityView, state: MatchState, target: { x: number; y: number }): void {
     if (view.item.group === 'projectile') {
-      const origin = projectileOrigin(state, view.item.id);
-      if (!origin) return;
-      this.snap(view, this.centerOf({ x: origin.x, y: origin.y, width: 1, height: 1 }));
-      this.slide(view, target, 'Linear');
+      const shot = this.shots.get(view.item.id);
+      if (!shot) return;
+      this.snap(view, this.centerOf({ ...shot.start, width: 1, height: 1 }));
+      const cells = Math.hypot(shot.end.x - shot.start.x, shot.end.y - shot.start.y);
+      view.tween = this.tweens.add({
+        targets: view, cx: target.x, cy: target.y, duration: Math.min(ARROW_MAX_MS, ARROW_CELL_MS * Math.max(1, cells)),
+        ease: 'Quad.easeIn',
+        onUpdate: () => this.place(view),
+        onComplete: () => {
+          view.tween = null;
+          this.place(view);
+          view.image?.setAlpha(0);
+        },
+      });
       return;
     }
     const image = view.image;
@@ -1273,6 +1303,32 @@ export class BattleScene extends Phaser.Scene {
           darkness.fillRect(originX + start * cellSize, originY + y * cellSize, (x - start) * cellSize, cellSize);
           start = -1;
         }
+      }
+    }
+  }
+
+  /** A warm glow around each of the viewer's units, as wide as its torchlight. */
+  private drawTorchlight(state: MatchState): void {
+    const vision = this.overlay.vision;
+    const viewer = this.overlay.viewerTeamId;
+    if (!vision || !viewer || !this.overlay.fog) {
+      this.torchlight?.destroy();
+      this.torchlight = null;
+      return;
+    }
+    const { originX, originY, cellSize } = this.layout!;
+    const glow = this.torchlight ?? this.world(this.add.graphics().setDepth(4.5));
+    this.torchlight = glow;
+    glow.clear();
+    for (const unit of state.units) {
+      const radius = vision.units[unit.type] ?? 0;
+      if (unit.teamId !== viewer || unit.hp <= 0 || radius <= 0) continue;
+      const cx = originX + (unit.position.x + unit.width / 2) * cellSize;
+      const cy = originY + (unit.position.y + unit.height / 2) * cellSize;
+      const reach = (radius + 0.5) * cellSize;
+      for (let ring = 6; ring >= 1; ring -= 1) {
+        glow.fillStyle(0xfbbf24, 0.035);
+        glow.fillCircle(cx, cy, (reach * ring) / 6);
       }
     }
   }

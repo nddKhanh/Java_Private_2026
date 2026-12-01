@@ -72,6 +72,8 @@ const DRAWERS: Record<ModelKind, (team: string, dark: string, light: string) => 
     + `<rect x="20" y="39" width="24" height="3.5" fill="${WOOD_DARK}" stroke="none"/>`
     + `<circle cx="32" cy="20" r="10" fill="${SKIN}"/>` + eyes
     + `<path d="M21 18 a11 11 0 0 1 22 0 z" fill="${GOLD}"/><rect x="19" y="16.5" width="26" height="3.5" rx="1.5" fill="${GOLD}"/>`
+    + `<circle cx="32" cy="12.5" r="7" fill="#fde68a" stroke="none" opacity=".35"/>`
+    + `<circle cx="32" cy="12.5" r="3.6" fill="#fffbeb" stroke="${WOOD_DARK}" stroke-width="1.4"/>`
     + `<path d="M46 54 L55 18" stroke="${WOOD}" stroke-width="4"/>`
     + `<path d="M44 22 Q53 10 63 19" fill="none" stroke="${STEEL}" stroke-width="5"/>`
     + `<circle cx="48" cy="44" r="4" fill="${SKIN}"/>`,

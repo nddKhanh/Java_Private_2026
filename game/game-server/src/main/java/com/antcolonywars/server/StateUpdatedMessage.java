@@ -14,6 +14,7 @@ import java.util.Map;
  * speed is the number of ticks per second; maxUnitsPerTeam is the unit cap of every team;
  * moveTicks is how many ticks one step takes for each unit type;
  * vision holds the torchlight radii, or null when the whole map is shown;
+ * costs is the price of each unit and building type under the match's rules;
  * tutorial is the current tutorial step, or null outside the tutorial.
  */
 public record StateUpdatedMessage(
@@ -31,9 +32,11 @@ public record StateUpdatedMessage(
         int maxUnitsPerTeam,
         Map<String, Integer> moveTicks,
         GameProfileProperties.Vision vision,
+        Map<String, com.antcolonywars.core.Cost> costs,
         TutorialDirector.View tutorial
 ) {
     public StateUpdatedMessage {
+        costs = costs == null ? Map.of() : Map.copyOf(costs);
         events = List.copyOf(events);
         queues = Map.copyOf(queues);
         rejections = List.copyOf(rejections);
@@ -50,6 +53,7 @@ public record StateUpdatedMessage(
             int maxUnitsPerTeam,
             Map<String, Integer> moveTicks,
             GameProfileProperties.Vision vision,
+            Map<String, com.antcolonywars.core.Cost> costs,
             TutorialDirector.View tutorial
     ) {
         return new StateUpdatedMessage(
@@ -67,6 +71,7 @@ public record StateUpdatedMessage(
                 maxUnitsPerTeam,
                 moveTicks,
                 vision,
+                costs,
                 tutorial
         );
     }

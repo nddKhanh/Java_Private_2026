@@ -3,6 +3,23 @@
 Ghi các thay đổi đã hoàn thành theo kết quả cuối cùng.
 Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay đổi.
 
+## 2026-12-02 — Màn hướng dẫn cho người mới
+
+### Added
+
+- Nút **Chơi màn hướng dẫn** ở sảnh mở màn 17 bước chơi trên một máy, không cần tài khoản, kịch bản trong `game-server/src/main/resources/tutorial/tutorial.json`.
+- Mỗi bước có lời dẫn, code mẫu, mục tiêu đọc từ bản đồ, gợi ý khi dừng chưa đạt và nút thử lại bước; bước dùng lệnh mới giới thiệu lệnh đó trước.
+- Gợi ý của bước cần hạ địch nêu tên và ô của con còn lại, mũi tên chỉ tới đó; địch còn sót đều trong bóng tối thì màn sang bước truy lùng.
+- `bot.go`, `bot.hit`, `bot.build` và `bot.spawn` nhận hướng bằng chữ như `"right"`, bên cạnh số.
+- Cột Lực lượng có bảng giá theo luật của từng trận.
+
+### Changed
+
+- `Main.java` mẫu import sẵn `java.util.*`, `java.util.stream.*`, `com.antcolonywars.core.*` và `GameState`.
+- Khung **Kết quả chạy** ghi mỗi lệnh một dòng ✓ hoặc ✗ kèm tên quân, ví dụ `Kiếm sĩ (m1)`, gộp dòng lặp thành `×n`; thư mục project và các tùy chọn nằm trong **⚙ Cài đặt**.
+- Mũi tên bay thẳng và nhanh từ người bắn tới tâm mục tiêu, đầu mũi tên hướng về mục tiêu.
+- Quanh mỗi quân ta có quầng sáng theo tầm nhìn.
+
 ## 2026-12-01 — Khung Kết quả chạy dưới bản đồ
 
 ### Added
