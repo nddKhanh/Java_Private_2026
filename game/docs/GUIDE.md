@@ -202,12 +202,12 @@ Mỗi dòng là một ví dụ riêng; cần chọn đúng bot bằng `bot.selec
 | Muốn thực hiện | Lệnh trong `Main.main` | Điều kiện hoặc kết quả |
 |---|---|---|
 | Chọn bot | `bot.select("worker-blue");` | Quân, HQ hoặc công trình thuộc đội đang điều khiển. |
-| Đi một ô | `bot.go(2);` | Ô đích trống và nằm trong bản đồ. |
+| Đi một ô | `bot.go(2);` | Ô đích trống và nằm trong bản đồ; chỉ WORKER đứng được trên ô quặng. |
 | Đứng chờ | `bot.stay();` | Giữ nguyên vị trí một nhịp. |
 | Tự tấn công | `bot.hit();` | Bắn địch gần nhất trong tầm, ưu tiên quân; không có ai thì đứng yên một nhịp. |
 | Tấn công theo hướng | `bot.hit(2);` | Quét sang phải đến hết tầm; mục tiêu đầu tiên trên đường bắn nhận projectile. |
 | Tấn công một ô | `bot.hit(12, 7);` | Bắn đối tượng ở ô `(12, 7)`; ô trống hoặc ngoài tầm thì bị từ chối. |
-| Tạo quân | `bot.spawn("ranged-blue-1", "RANGED", 3);` | Chọn HQ hoặc BARRACKS trước; HQ chỉ tạo `WORKER`, BARRACKS tạo `MELEE`, `RANGED`, `SIEGE` sau khi xây xong; vùng xuất quân phải trống. |
+| Tạo quân | `bot.spawn("ranged-blue-1", "RANGED", 3);` | Chọn HQ hoặc BARRACKS trước; HQ chỉ tạo `WORKER`, BARRACKS tạo `MELEE`, `RANGED`, `SIEGE` sau khi xây xong; vùng xuất quân phải trống và không có quặng, trừ khi tạo WORKER. |
 | Khai thác | `bot.mine();` | Chỉ WORKER; đứng tại điểm tài nguyên còn trữ lượng; nhận gỗ, thịt hoặc lưu huỳnh theo loại điểm. |
 | Xây doanh trại | `bot.build("barracks-blue", "BARRACKS", 2);` | Chỉ WORKER xây được công trình; ô bên phải trống; giá và thời gian xây xem bảng model. |
 | Xây tháp | `bot.build("tower-blue", "TOWER", 3);` | Ô bên dưới trống. |
@@ -257,8 +257,8 @@ Thời gian tính bằng nhịp; ở tốc độ mặc định 4 nhịp mỗi gi
 | <img src="images/models/worker.png" width="48" alt="WORKER"> | Thợ (`WORKER`) | Khai thác và xây công trình; HQ tạo ra. | 25 | 3 | 1 | 50 thịt | đi 2, đánh 4, luyện 12 |
 | <img src="images/models/melee.png" width="48" alt="MELEE"> | Kiếm sĩ (`MELEE`) | Đánh ô kề bên; BARRACKS tạo ra. | 45 | 6 | 1 | 60 thịt, 20 gỗ | đi 2, đánh 4, luyện 16 |
 | <img src="images/models/ranged.png" width="48" alt="RANGED"> | Cung thủ (`RANGED`) | Bắn xa hơn quân cận chiến; BARRACKS tạo ra. | 30 | 5 | 4 | 45 thịt, 25 gỗ | đi 2, đánh 5, luyện 18 |
-| <img src="images/models/siege.png" width="48" alt="SIEGE"> | Xe nỏ (`SIEGE`) | Sát thương cao, tốn cả thịt và gỗ, quay theo hướng đi; BARRACKS tạo ra. Chiếm 2×2 ô. Gây ×2 sát thương lên công trình. | 50 | 12 | 6 | 60 thịt, 100 gỗ | đi 4, đánh 10, luyện 30 |
-| <img src="images/models/boss.png" width="48" alt="BOSS"> | Trùm hang (`BOSS`) | Trung lập, do map script đặt; đuổi đánh quân trong 3 ô, không đánh công trình, hết mục tiêu thì về chỗ canh. Chiếm 2×2 ô. | 300 | 15 | 1 | — | mỗi 4 nhịp một hành động |
+| <img src="images/models/siege.png" width="48" alt="SIEGE"> | Xe nỏ (`SIEGE`) | Sát thương cao, tốn cả thịt và gỗ, quay theo hướng đi; BARRACKS tạo ra. Chiếm 2×2 ô. Gây ×2 sát thương lên công trình. | 50 | 12 | 6 | 80 thịt, 150 gỗ | đi 4, đánh 10, luyện 30 |
+| <img src="images/models/boss.png" width="48" alt="BOSS"> | Trùm hang (`BOSS`) | Trung lập, do map script đặt; đuổi đánh quân trong 4 ô, không đánh công trình, hết mục tiêu thì về chỗ canh. Chiếm 2×2 ô. | 300 | 15 | 1 | — | mỗi 4 nhịp một hành động |
 | <img src="images/models/hq.png" width="48" alt="HQ"> | Nhà chính (`HQ`) | Tạo WORKER; mất HQ là đội thua. | 1500 | — | — | — | — |
 | <img src="images/models/barracks.png" width="48" alt="BARRACKS"> | Trại lính (`BARRACKS`) | Tạo MELEE, RANGED và SIEGE. | 600 | — | — | 150 gỗ | xây 40 |
 | <img src="images/models/tower.png" width="48" alt="TOWER"> | Tháp (`TOWER`) | Tự bắn mục tiêu địch trong tầm, mỗi phát cách nhau 1 giây. | 450 | 6 | 5 | 100 gỗ | xây 32 |

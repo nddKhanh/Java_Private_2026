@@ -358,7 +358,8 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             try {
                 sendState(session, state, events, rejections);
                 return false;
-            } catch (IOException exception) {
+            } catch (IOException | IllegalStateException exception) {
+                // The socket closed after the isOpen check; drop it and keep serving the others.
                 return true;
             }
         });

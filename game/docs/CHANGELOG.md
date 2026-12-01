@@ -3,6 +3,19 @@
 Ghi các thay đổi đã hoàn thành theo kết quả cuối cùng.
 Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay đổi.
 
+## 2026-12-01 — Boss, ô quặng, giá xe nỏ, người xem đóng tab giữa nhịp
+
+### Changed
+
+- Boss phát hiện quân trong 4 ô, bằng tầm cung, nên cung không còn bắn được boss đứng yên; xe nỏ tầm 6 vẫn bắn từ ngoài tầm đó.
+- Chỉ thợ đứng được trên ô quặng; quân khác và boss đi vòng, lệnh đi hoặc tạo quân vào đó bị từ chối với `RESOURCE_BLOCKED`.
+- Bản đồ "Hang hai cánh" dời mỏ lưu huỳnh ở cửa mỗi chỗ lội để xe nỏ 2×2 vẫn qua được.
+- Xe nỏ tăng giá lên 80 thịt và 150 gỗ vì nó phá được boss và tháp mà không bị đánh trả.
+
+### Fixed
+
+- Một kết nối đóng đúng lúc server gửi cập nhật không còn làm người xem khác và các trận khác mất nhịp đó.
+
 ## 2026-12-01 — Viết code trong IDE, bấm Chạy trên web
 
 ### Added

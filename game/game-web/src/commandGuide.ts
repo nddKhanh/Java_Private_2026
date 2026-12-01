@@ -59,6 +59,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
         details: [
           DIRECTION,
           'Mỗi ô chỉ có tối đa một quân; không đi vào ô cấm, sông chưa có cầu, hay ô đã có quân, nhà chính hoặc công trình.',
+          'Chỉ Thợ đứng được trên ô quặng; quân khác phải đi vòng.',
           'Xe nỏ và boss đi chậm hơn các quân khác.',
           'Bước lên địa lôi thì mìn nổ.',
         ],
@@ -233,7 +234,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
         purpose: 'Quái trung lập canh mỏ lớn, đuổi đánh quân đến gần.',
         details: [
           'Server tự điều khiển, không đội nào ra lệnh được.',
-          'Quân đến gần trong 3 ô thì boss đuổi đánh.',
+          'Quân đến gần trong 4 ô, bằng tầm cung, thì boss đuổi đánh.',
           'Chậm bằng nửa các bot khác.',
           'Không đánh công trình hay nhà chính.',
           'Không còn ai gần thì boss về chỗ canh.',
