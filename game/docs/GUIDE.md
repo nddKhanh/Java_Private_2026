@@ -62,7 +62,7 @@ Mở `http://127.0.0.1:5173/` và chờ dòng trạng thái trực tuyến.
 ### Tạo và tìm trận trên web
 
 1. Chọn **Tạo trận**, giữ hoặc sửa JSON mẫu rồi bấm **Tạo phòng chờ**.
-2. Map script dùng `map: "nxn"` (từ 6x6 đến 50x50), `teams`, `accountsPerTeam` và các mảng tùy chọn `headquarters`, `resources`, `units`, `terrain`, `bosses`.
+2. Chọn bản đồ mẫu hoặc tự viết; map script dùng `map: "nxn"` (từ 6x6 đến 100x100), `teams`, `accountsPerTeam` và các mảng tùy chọn `headquarters`, `resources`, `units`, `terrain`, `bosses`.
    Bỏ trống `headquarters` thì server tự đặt HQ ở góc và dọc mép bản đồ; mỗi đội tự nhận gói khởi tạo quanh HQ.
    `resources` thêm mỏ chung với `type` là `WOOD`, `MEAT` hoặc `SULFUR`.
    `terrain` gồm n dòng, mỗi ký tự một ô: `.` đất, `#` ô cấm, `~` sông; HQ, mỏ và quân khởi đầu phải đứng trên đất.
@@ -213,7 +213,8 @@ public final class MyBot implements BotProgram {
    Quân thợ khởi đầu ở một ô ngẫu nhiên sát HQ, nên đọc vị trí từ `state()` trước khi tính đường đi.
 5. Nhấn `Stop` (`Ctrl+K`) khi cần dừng chương trình đang chạy.
 
-Mỗi unit, HQ và công trình có hàng chờ riêng; mỗi nhịp mỗi bot chạy đúng một lệnh, các bot khác nhau chạy song song.
+Mỗi unit, HQ và công trình có hàng chờ riêng; bot chạy lệnh kế tiếp khi xong lệnh trước, các bot khác nhau chạy song song.
+Mỗi lệnh mất số nhịp ghi trong `game-rules.yml`: đi một ô, hồi giữa hai đòn, khai thác, xây và luyện quân.
 Chủ phòng chọn tốc độ từ 1 đến 8 lệnh mỗi giây trong **Thông tin trận**, mặc định 4 lệnh mỗi giây.
 Run chỉ nối lệnh vào cuối hàng chờ, không thay lệnh đang chờ.
 Mỗi bot giữ tối đa 40 lệnh chờ và mỗi lần Run gửi tối đa 256 lệnh.
@@ -244,11 +245,11 @@ Mỗi dòng là một ví dụ riêng; cần đưa quân tới vị trí phù h�
 | Đứng chờ | `bot.waitTurn();` | Giữ nguyên vị trí. |
 | Tấn công | `bot.attack("ranged-blue-1", Direction.RIGHT);` | Quét sang phải đến hết tầm; mục tiêu đầu tiên trên đường bắn nhận projectile. |
 | Chờ đạn chạm mục tiêu | `bot.awaitSimulationIdle();` | Chờ toàn bộ projectile hiện tại kết thúc trước khi đọc HP hoặc winner. |
-| Tạo quân | `bot.spawn("barracks-blue", "ranged-blue-1", "Linh danh xa", UnitType.RANGED, Direction.DOWN);` | HQ chỉ tạo `WORKER`; BARRACKS tạo `MELEE`, `RANGED`, `SIEGE`; vùng xuất quân phải trống; mặc định WORKER/MELEE/RANGED tốn 1/2/3 thịt, SIEGE tốn 3 thịt và 3 gỗ. |
+| Tạo quân | `bot.spawn("barracks-blue", "ranged-blue-1", "Linh danh xa", UnitType.RANGED, Direction.DOWN);` | HQ chỉ tạo `WORKER`; BARRACKS tạo `MELEE`, `RANGED`, `SIEGE`, sau khi xây xong; vùng xuất quân phải trống; giá xem bảng model. |
 | Khai thác | `bot.harvest();` | Chỉ WORKER; đứng tại điểm tài nguyên còn trữ lượng; nhận gỗ, thịt hoặc lưu huỳnh theo loại điểm. |
-| Xây doanh trại | `bot.build("barracks-blue", BuildingType.BARRACKS, Direction.RIGHT);` | Chỉ WORKER xây được công trình; ô bên phải trống; mặc định tốn 3 gỗ. |
-| Xây tháp | `bot.build("tower-blue", BuildingType.TOWER, Direction.DOWN);` | Ô bên dưới trống; mặc định tốn 2 gỗ. |
-| Xây tường | `bot.build("wall-blue", BuildingType.WALL, Direction.LEFT);` | Ô bên trái trống; mặc định tốn 1 gỗ. |
+| Xây doanh trại | `bot.build("barracks-blue", BuildingType.BARRACKS, Direction.RIGHT);` | Chỉ WORKER xây được công trình; ô bên phải trống; giá và thời gian xây xem bảng model. |
+| Xây tháp | `bot.build("tower-blue", BuildingType.TOWER, Direction.DOWN);` | Ô bên dưới trống. |
+| Xây tường | `bot.build("wall-blue", BuildingType.WALL, Direction.LEFT);` | Ô bên trái trống. |
 
 Không xây được công trình lên điểm tài nguyên.
 
@@ -305,25 +306,26 @@ Khởi động lại máy chủ trước mỗi kịch bản độc lập.
 ### Quân, công trình và tài nguyên
 
 Số liệu lấy từ `game-server/src/main/resources/game-rules.yml`; chạy `node scripts/capture-guide-images.mjs` để cập nhật bảng và ảnh khi luật hoặc hình vẽ đổi.
+Thời gian tính bằng nhịp; ở tốc độ mặc định 4 nhịp mỗi giây, một nhịp là 250 ms.
 
 <!-- model-table:start -->
-| Hình | Loại | Vai trò | HP | Sát thương | Tầm | Giá |
-|---|---|---|---|---|---|---|
-| <img src="images/models/worker.png" width="48" alt="WORKER"> | Thợ (`WORKER`) | Khai thác và xây công trình; HQ tạo ra. | 3 | 1 | 1 | 1 thịt |
-| <img src="images/models/melee.png" width="48" alt="MELEE"> | Kiếm sĩ (`MELEE`) | Đánh ô kề bên; BARRACKS tạo ra. | 3 | 1 | 1 | 2 thịt |
-| <img src="images/models/ranged.png" width="48" alt="RANGED"> | Cung thủ (`RANGED`) | Bắn xa hơn quân cận chiến; BARRACKS tạo ra. | 3 | 1 | 2 | 3 thịt |
-| <img src="images/models/siege.png" width="48" alt="SIEGE"> | Xe nỏ (`SIEGE`) | Sát thương cao, tốn cả thịt và gỗ, quay theo hướng đi; BARRACKS tạo ra. Chiếm 2×2 ô. | 3 | 2 | 1 | 3 thịt, 3 gỗ |
-| <img src="images/models/boss.png" width="48" alt="BOSS"> | Trùm hang (`BOSS`) | Trung lập, do map script đặt; đuổi đánh quân trong 3 ô, chậm gấp 2 lần, không đánh công trình, hết mục tiêu thì về chỗ canh. Chiếm 2×2 ô. | 20 | 3 | 1 | — |
-| <img src="images/models/hq.png" width="48" alt="HQ"> | Nhà chính (`HQ`) | Tạo WORKER; mất HQ là đội thua. | 3 | — | — | — |
-| <img src="images/models/barracks.png" width="48" alt="BARRACKS"> | Trại lính (`BARRACKS`) | Tạo MELEE, RANGED và SIEGE. | 5 | — | — | 3 gỗ |
-| <img src="images/models/tower.png" width="48" alt="TOWER"> | Tháp (`TOWER`) | Tự bắn mục tiêu địch trong tầm, mỗi phát cách nhau 1 giây. | 5 | 1 | 5 | 2 gỗ |
-| <img src="images/models/wall.png" width="48" alt="WALL"> | Tường (`WALL`) | Chặn đường đi và đạn của địch. | 5 | — | — | 1 gỗ |
-| <img src="images/models/bridge.png" width="48" alt="BRIDGE"> | Cầu (`BRIDGE`) | Chỉ xây trên sông; quân đi qua được, đạn bay qua; chỉ thợ (đội nào cũng được) phá được, cầu sập thì quân trên cầu chết đuối. | 3 | — | — | 2 gỗ |
-| <img src="images/models/mine.png" width="48" alt="MINE"> | Địa lôi (`MINE`) | Phe địch không thấy; quân bất kỳ bước lên thì nổ, gây sát thương lên mọi thứ trong 3×3 ô. | 1 | 2 | 3×3 | 1 gỗ, 3 lưu huỳnh |
-| <img src="images/models/wood.png" width="48" alt="WOOD"> | Mỏ gỗ (`WOOD`) | Mỗi lệnh khai thác lấy 3 gỗ. | — | — | — | — |
-| <img src="images/models/meat.png" width="48" alt="MEAT"> | Mỏ thịt (`MEAT`) | Mỗi lệnh khai thác lấy 3 thịt. | — | — | — | — |
-| <img src="images/models/sulfur.png" width="48" alt="SULFUR"> | Mỏ lưu huỳnh (`SULFUR`) | Mỗi lệnh khai thác lấy 3 lưu huỳnh; dùng để chế tạo địa lôi. | — | — | — | — |
-| <img src="images/models/projectile.png" width="48" alt="PROJECTILE"> | Mũi tên (`PROJECTILE`) | Bay theo đường thẳng tới ô đích; sát thương theo quân bắn. | — | — | — | — |
+| Hình | Loại | Vai trò | HP | Sát thương | Tầm | Giá | Thời gian (nhịp) |
+|---|---|---|---|---|---|---|---|
+| <img src="images/models/worker.png" width="48" alt="WORKER"> | Thợ (`WORKER`) | Khai thác và xây công trình; HQ tạo ra. | 25 | 3 | 1 | 50 thịt | đi 2, đánh 4, luyện 12 |
+| <img src="images/models/melee.png" width="48" alt="MELEE"> | Kiếm sĩ (`MELEE`) | Đánh ô kề bên; BARRACKS tạo ra. | 45 | 6 | 1 | 60 thịt, 20 gỗ | đi 2, đánh 4, luyện 16 |
+| <img src="images/models/ranged.png" width="48" alt="RANGED"> | Cung thủ (`RANGED`) | Bắn xa hơn quân cận chiến; BARRACKS tạo ra. | 30 | 5 | 4 | 45 thịt, 25 gỗ | đi 2, đánh 5, luyện 18 |
+| <img src="images/models/siege.png" width="48" alt="SIEGE"> | Xe nỏ (`SIEGE`) | Sát thương cao, tốn cả thịt và gỗ, quay theo hướng đi; BARRACKS tạo ra. Chiếm 2×2 ô. Gây ×2 sát thương lên công trình. | 50 | 12 | 6 | 60 thịt, 100 gỗ | đi 4, đánh 10, luyện 30 |
+| <img src="images/models/boss.png" width="48" alt="BOSS"> | Trùm hang (`BOSS`) | Trung lập, do map script đặt; đuổi đánh quân trong 3 ô, không đánh công trình, hết mục tiêu thì về chỗ canh. Chiếm 2×2 ô. | 300 | 15 | 1 | — | mỗi 4 nhịp một hành động |
+| <img src="images/models/hq.png" width="48" alt="HQ"> | Nhà chính (`HQ`) | Tạo WORKER; mất HQ là đội thua. | 1500 | — | — | — | — |
+| <img src="images/models/barracks.png" width="48" alt="BARRACKS"> | Trại lính (`BARRACKS`) | Tạo MELEE, RANGED và SIEGE. | 600 | — | — | 150 gỗ | xây 40 |
+| <img src="images/models/tower.png" width="48" alt="TOWER"> | Tháp (`TOWER`) | Tự bắn mục tiêu địch trong tầm, mỗi phát cách nhau 1 giây. | 450 | 6 | 5 | 100 gỗ | xây 32 |
+| <img src="images/models/wall.png" width="48" alt="WALL"> | Tường (`WALL`) | Chặn đường đi và đạn của địch. | 300 | — | — | 10 gỗ | xây 8 |
+| <img src="images/models/bridge.png" width="48" alt="BRIDGE"> | Cầu (`BRIDGE`) | Chỉ xây trên sông; quân đi qua được, đạn bay qua; chỉ thợ (đội nào cũng được) phá được, cầu sập thì quân trên cầu chết đuối. | 150 | — | — | 40 gỗ | xây 16 |
+| <img src="images/models/mine.png" width="48" alt="MINE"> | Địa lôi (`MINE`) | Phe địch không thấy; quân bất kỳ bước lên thì nổ, gây sát thương lên mọi thứ trong 3×3 ô. | 1 | 30 | 3×3 | 10 gỗ, 20 lưu huỳnh | xây 8 |
+| <img src="images/models/wood.png" width="48" alt="WOOD"> | Mỏ gỗ (`WOOD`) | Mỗi lệnh khai thác lấy 8 gỗ. | — | — | — | — | khai thác 4 |
+| <img src="images/models/meat.png" width="48" alt="MEAT"> | Mỏ thịt (`MEAT`) | Mỗi lệnh khai thác lấy 8 thịt. | — | — | — | — | khai thác 4 |
+| <img src="images/models/sulfur.png" width="48" alt="SULFUR"> | Mỏ lưu huỳnh (`SULFUR`) | Mỗi lệnh khai thác lấy 8 lưu huỳnh; dùng để chế tạo địa lôi. | — | — | — | — | khai thác 4 |
+| <img src="images/models/projectile.png" width="48" alt="PROJECTILE"> | Mũi tên (`PROJECTILE`) | Bay mỗi nhịp một ô theo đường thẳng tới ô đích; sát thương theo quân bắn. | — | — | — | — | — |
 <!-- model-table:end -->
 
 ### Bản đồ và hệ tọa độ
@@ -361,7 +363,7 @@ Bản đồ 50×50 có 10 đội, HQ đặt ở góc và dọc mép bản đồ.
 5. **Tài nguyên:** gỗ, thịt và lưu huỳnh của đội mình.
 6. **Lực lượng:** số quân trên giới hạn, số quân từng loại và số công trình từng loại của đội; bấm bot trên bản đồ để xem hàng chờ lệnh.
 
-Nút **Hướng dẫn** cạnh nhật ký lệnh liệt kê lệnh Java cho từng việc: chọn bot, đi, tấn công, khai thác, xuất quân, xây dựng, kèm bot cần chọn và mục **Chi tiết** về điều kiện, tác dụng.
+Nút **Hướng dẫn** cạnh nhật ký lệnh liệt kê lệnh Java cho từng việc: chọn bot, đi, tấn công, khai thác, xuất quân, xây dựng, kèm chức năng của lệnh; mục **Chi tiết** ghi điều kiện, các ý cần biết và lệnh mẫu.
 
 - [x] Mở bản đồ và xem trạng thái kết nối.
 - [x] Xem vị trí, tên, loại quân và HP của từng quân.
@@ -436,7 +438,7 @@ Nút **Hướng dẫn** cạnh nhật ký lệnh liệt kê lệnh Java cho từ
 
 ### Giới hạn khi chơi
 
-- [x] Mỗi bot chạy một lệnh mỗi nhịp 250 ms; lệnh khác xếp hàng chờ.
+- [x] Mỗi bot chạy một lệnh khi xong lệnh trước; lệnh khác xếp hàng chờ.
 - [x] Mỗi bot giữ tối đa 40 lệnh chờ; lần gửi vượt giới hạn bị từ chối phần của bot đó.
 - [x] Hai chương trình cùng điều khiển một đội nối lệnh vào chung hàng chờ của từng bot.
 - [x] Lệnh lỗi chỉ bỏ các lệnh sau của cùng bot trong cùng lần gửi.

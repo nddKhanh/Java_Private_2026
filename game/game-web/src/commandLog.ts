@@ -9,6 +9,7 @@ export const MAX_LOG_ENTRIES = 50;
 
 export const ACTION_LABELS: Record<string, string> = {
   MOVE: 'Đi', ATTACK: 'Tấn công', WAIT: 'Đứng yên', HARVEST: 'Khai thác', BUILD: 'Xây', SPAWN: 'Tạo quân',
+  COMPLETE: 'Xây xong',
 };
 export const DIRECTION_LABELS: Record<string, string> = { UP: 'lên', RIGHT: 'phải', DOWN: 'xuống', LEFT: 'trái' };
 
@@ -59,6 +60,7 @@ export interface LogFilter {
 
 const KIND_BY_ACTION: Record<string, LogKind> = {
   MOVE: 'move', ATTACK: 'attack', HARVEST: 'harvest', BUILD: 'build', SPAWN: 'spawn', WAIT: 'wait',
+  COMPLETE: 'build',
 };
 
 export function kindOf(action: string | null | undefined): LogKind {

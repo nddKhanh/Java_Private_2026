@@ -28,6 +28,9 @@ public final class GameEngine {
         if (action instanceof SpawnCommand spawn) {
             return applySpawn(state, spawn, rules);
         }
+        if (action instanceof CompleteCommand complete) {
+            return applyComplete(state, complete, rules);
+        }
 
         Unit actor = findUnit(state, action.unitId());
         if (actor == null || actor.hp() == 0) {
@@ -118,6 +121,20 @@ public final class GameEngine {
                 state.winnerTeamId(), command, null);
     }
 
+    private ApplyResult applyComplete(MatchState state, CompleteCommand command, RuleSet rules) {
+        Building building = state.buildings().stream()
+                .filter(item -> item.id().equals(command.buildingId()) && item.hp() > 0 && item.constructing())
+                .findFirst()
+                .orElse(null);
+        if (building == null) {
+            return ApplyResult.failure(state, ErrorCode.TARGET_NOT_FOUND);
+        }
+        Building finished = building.finish(rules.building(building.type()).scaffoldHp());
+        return accept(state, state.units(), state.retiredUnitIds(), state.headquarters(), state.status(),
+                state.resourceNodes(), replaceBuilding(state.buildings(), finished), state.teams(), state.projectiles(),
+                state.winnerTeamId(), command, building.id());
+    }
+
     private ApplyResult applyHarvest(MatchState state, Unit actor, HarvestCommand command, RuleSet rules) {
         ResourceNode resource = state.resourceNodes().stream()
                 .filter(node -> distance(cells(actor), List.of(node.position())) <= rules.harvestRange())
@@ -161,9 +178,10 @@ public final class GameEngine {
         if (command.buildingType() == BuildingType.BRIDGE ? terrain != Terrain.RIVER : terrain != Terrain.GROUND) {
             return ApplyResult.failure(state, ErrorCode.INVALID_BUILD_POSITION);
         }
+        RuleSet.BuildingStats stats = rules.building(command.buildingType());
         Building building = new Building(
                 command.buildingId(), actor.teamId(), command.buildingType(), destination,
-                rules.building(command.buildingType()).hp()
+                stats.scaffoldHp(), stats.hp(), true
         );
         List<Building> buildings = new ArrayList<>(state.buildings());
         buildings.add(building);
@@ -227,9 +245,10 @@ public final class GameEngine {
 
         List<Projectile> projectiles = new ArrayList<>(state.projectiles());
         Position targetCell = closestCell(target.cells(), actor.position());
+        RuleSet.UnitStats stats = rules.unit(actor.type());
         projectiles.add(new Projectile(
                 "projectile:" + command.commandId(), actor.teamId(), actor.id(), target.id(),
-                closestCell(cells(actor), targetCell), targetCell, rules.attackDamageFor(actor.type())
+                closestCell(cells(actor), targetCell), targetCell, stats.damage(), stats.damage() * stats.buildingBonus()
         ));
         return accept(state, state.units(), state.retiredUnitIds(), state.headquarters(), state.status(),
                 state.resourceNodes(), state.buildings(), state.teams(), projectiles,
@@ -317,7 +336,7 @@ public final class GameEngine {
                 default -> !sameFaction(state, projectile.teamId(), blockingBuilding.teamId());
             };
             if (hits) {
-                Building damaged = blockingBuilding.takeDamage(projectile.damage());
+                Building damaged = blockingBuilding.takeDamage(projectile.buildingDamage());
                 buildings = damaged.hp() == 0
                         ? removeBuilding(buildings, damaged.id())
                         : replaceBuilding(buildings, damaged);
@@ -332,7 +351,7 @@ public final class GameEngine {
             Headquarters blockingHeadquarters = unitsOnly ? null : findHeadquartersAt(headquarters, next);
             if (blockingHeadquarters != null
                     && !sameFaction(state, projectile.teamId(), blockingHeadquarters.teamId())) {
-                Headquarters damaged = blockingHeadquarters.takeDamage(projectile.damage());
+                Headquarters damaged = blockingHeadquarters.takeDamage(projectile.buildingDamage());
                 headquarters = replaceHeadquarters(headquarters, damaged);
                 if (damaged.hp() == 0 && hasSingleActiveFaction(state.teams(), headquarters)) {
                     status = MatchStatus.FINISHED;
@@ -478,7 +497,7 @@ public final class GameEngine {
 
     boolean hasSimulationWork(MatchState state, RuleSet rules) {
         return !state.projectiles().isEmpty() || state.buildings().stream()
-                .filter(building -> building.hp() > 0 && building.type() == BuildingType.TOWER)
+                .filter(building -> building.hp() > 0 && building.type() == BuildingType.TOWER && !building.constructing())
                 .anyMatch(tower -> closestTowerTarget(state, tower, rules.tower().range()) != null)
                 || state.units().stream()
                 .filter(unit -> unit.hp() > 0 && UnitType.BOSS.name().equals(unit.type()))
@@ -492,7 +511,7 @@ public final class GameEngine {
             return projectiles;
         }
         for (Building tower : state.buildings()) {
-            if (tower.hp() == 0 || tower.type() != BuildingType.TOWER) {
+            if (tower.hp() == 0 || tower.type() != BuildingType.TOWER || tower.constructing()) {
                 continue;
             }
             AttackTarget target = closestTowerTarget(state, tower, rules.tower().range());
@@ -579,6 +598,7 @@ public final class GameEngine {
         if (command instanceof SpawnCommand) return "SPAWN";
         if (command instanceof HarvestCommand) return "HARVEST";
         if (command instanceof TickCommand) return "TICK";
+        if (command instanceof CompleteCommand) return "COMPLETE";
         return "BUILD";
     }
 
@@ -615,6 +635,7 @@ public final class GameEngine {
     private Building buildingAt(List<Building> buildings, Position position, BuildingType type) {
         return buildings.stream()
                 .filter(building -> building.hp() > 0 && building.type() == type && building.position().equals(position))
+                .filter(building -> !building.constructing())
                 .findFirst()
                 .orElse(null);
     }
@@ -810,7 +831,7 @@ public final class GameEngine {
             );
         }
         Building building = state.buildings().stream()
-                .filter(item -> item.id().equals(command.sourceId()) && item.hp() > 0)
+                .filter(item -> item.id().equals(command.sourceId()) && item.hp() > 0 && !item.constructing())
                 .findFirst()
                 .orElse(null);
         return building == null ? null : new ProductionSource(

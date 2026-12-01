@@ -194,32 +194,37 @@ function writeModelTable() {
   const unit = (kind, name, role) => {
     const stats = rules.units[kind];
     const size = stats.size > 1 ? ` Chiếm ${stats.size}×${stats.size} ô.` : '';
-    return [kind, name, role + size, stats.hp, stats.damage, stats.range, cost(stats['meat-cost'], stats['wood-cost'])];
+    const bonus = stats['building-bonus'] > 1 ? ` Gây ×${stats['building-bonus']} sát thương lên công trình.` : '';
+    const time = `đi ${stats['move-ticks'] ?? 1}, đánh ${stats['attack-ticks'] ?? 1}, luyện ${stats['train-ticks'] ?? 1}`;
+    return [kind, name, role + size + bonus, stats.hp, stats.damage, stats.range, cost(stats['meat-cost'], stats['wood-cost']), time];
   };
   const building = (kind, name, role, damage = '—', range = '—') =>
     [kind, name, role, rules.buildings[kind].hp, damage, range,
-      cost(0, rules.buildings[kind]['wood-cost'], rules.buildings[kind]['sulfur-cost'] ?? 0)];
+      cost(0, rules.buildings[kind]['wood-cost'], rules.buildings[kind]['sulfur-cost'] ?? 0),
+      `xây ${rules.buildings[kind]['build-ticks'] ?? 1}`];
   const harvest = rules.economy['harvest-amount'];
+  const harvestTicks = rules.economy['harvest-ticks'] ?? 1;
   const rows = [
     unit('WORKER', 'Thợ', 'Khai thác và xây công trình; HQ tạo ra.'),
     unit('MELEE', 'Kiếm sĩ', 'Đánh ô kề bên; BARRACKS tạo ra.'),
     unit('RANGED', 'Cung thủ', 'Bắn xa hơn quân cận chiến; BARRACKS tạo ra.'),
     unit('SIEGE', 'Xe nỏ', 'Sát thương cao, tốn cả thịt và gỗ, quay theo hướng đi; BARRACKS tạo ra.'),
-    unit('BOSS', 'Trùm hang', `Trung lập, do map script đặt; đuổi đánh quân trong ${rules.boss['aggro-range']} ô, chậm gấp ${rules.boss['ticks-per-action']} lần, không đánh công trình, hết mục tiêu thì về chỗ canh.`),
-    ['HQ', 'Nhà chính', 'Tạo WORKER; mất HQ là đội thua.', rules.headquarters.hp, '—', '—', '—'],
+    [...unit('BOSS', 'Trùm hang', `Trung lập, do map script đặt; đuổi đánh quân trong ${rules.boss['aggro-range']} ô, không đánh công trình, hết mục tiêu thì về chỗ canh.`).slice(0, 7),
+      `mỗi ${rules.boss['ticks-per-action']} nhịp một hành động`],
+    ['HQ', 'Nhà chính', 'Tạo WORKER; mất HQ là đội thua.', rules.headquarters.hp, '—', '—', '—', '—'],
     building('BARRACKS', 'Trại lính', 'Tạo MELEE, RANGED và SIEGE.'),
     building('TOWER', 'Tháp', `Tự bắn mục tiêu địch trong tầm, mỗi phát cách nhau ${rules.tower['cooldown-millis'] / 1000} giây.`, rules.tower.damage, rules.tower.range),
     building('WALL', 'Tường', 'Chặn đường đi và đạn của địch.'),
     building('BRIDGE', 'Cầu', 'Chỉ xây trên sông; quân đi qua được, đạn bay qua; chỉ thợ (đội nào cũng được) phá được, cầu sập thì quân trên cầu chết đuối.'),
     building('MINE', 'Địa lôi', `Phe địch không thấy; quân bất kỳ bước lên thì nổ, gây sát thương lên mọi thứ trong 3×3 ô.`, rules.buildings.MINE.damage, '3×3'),
-    ['WOOD', 'Mỏ gỗ', `Mỗi lệnh khai thác lấy ${harvest} gỗ.`, '—', '—', '—', '—'],
-    ['MEAT', 'Mỏ thịt', `Mỗi lệnh khai thác lấy ${harvest} thịt.`, '—', '—', '—', '—'],
-    ['SULFUR', 'Mỏ lưu huỳnh', `Mỗi lệnh khai thác lấy ${harvest} lưu huỳnh; dùng để chế tạo địa lôi.`, '—', '—', '—', '—'],
-    ['PROJECTILE', 'Mũi tên', 'Bay theo đường thẳng tới ô đích; sát thương theo quân bắn.', '—', '—', '—', '—'],
+    ['WOOD', 'Mỏ gỗ', `Mỗi lệnh khai thác lấy ${harvest} gỗ.`, '—', '—', '—', '—', `khai thác ${harvestTicks}`],
+    ['MEAT', 'Mỏ thịt', `Mỗi lệnh khai thác lấy ${harvest} thịt.`, '—', '—', '—', '—', `khai thác ${harvestTicks}`],
+    ['SULFUR', 'Mỏ lưu huỳnh', `Mỗi lệnh khai thác lấy ${harvest} lưu huỳnh; dùng để chế tạo địa lôi.`, '—', '—', '—', '—', `khai thác ${harvestTicks}`],
+    ['PROJECTILE', 'Mũi tên', 'Bay mỗi nhịp một ô theo đường thẳng tới ô đích; sát thương theo quân bắn.', '—', '—', '—', '—', '—'],
   ];
   const table = [
-    '| Hình | Loại | Vai trò | HP | Sát thương | Tầm | Giá |',
-    '|---|---|---|---|---|---|---|',
+    '| Hình | Loại | Vai trò | HP | Sát thương | Tầm | Giá | Thời gian (nhịp) |',
+    '|---|---|---|---|---|---|---|---|',
     ...rows.map(([kind, name, ...rest]) =>
       `| <img src="images/models/${kind.toLowerCase()}.png" width="48" alt="${kind}"> | ${name} (\`${kind}\`) | ${rest.join(' | ')} |`),
   ].join('\n');

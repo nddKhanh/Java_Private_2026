@@ -17,13 +17,15 @@ public record RuleSet(
         Map<BuildingType, BuildingStats> buildings,
         TowerStats tower,
         CommandLimits commands,
-        BossRules boss
+        BossRules boss,
+        int harvestTicks
 ) {
     public RuleSet {
         Objects.requireNonNull(version, "version");
         Objects.requireNonNull(tower, "tower");
         Objects.requireNonNull(commands, "commands");
         boss = boss == null ? new BossRules(3, 2) : boss;
+        harvestTicks = Math.max(1, harvestTicks);
         if (maxUnitsPerTeam <= 0) {
             throw new IllegalArgumentException("Unit limit must be positive");
         }
@@ -43,21 +45,22 @@ public record RuleSet(
     ) {
         this(version, maxUnitsPerTeam, startingWood, startingMeat, harvestAmount, harvestRange, 3,
                 Map.of(
-                        UnitType.WORKER, new UnitStats(spawnedUnitHp, attackDamage, attackRange, workerCost, 0, 1),
-                        UnitType.MELEE, new UnitStats(spawnedUnitHp, attackDamage, attackRange, meleeCost, 0, 1),
-                        UnitType.RANGED, new UnitStats(spawnedUnitHp, attackDamage, attackRange + 1, rangedCost, 0, 1),
+                        UnitType.WORKER, new UnitStats(spawnedUnitHp, attackDamage, attackRange, workerCost, 0, 1, 1, 1, 1, 1),
+                        UnitType.MELEE, new UnitStats(spawnedUnitHp, attackDamage, attackRange, meleeCost, 0, 1, 1, 1, 1, 1),
+                        UnitType.RANGED, new UnitStats(
+                                spawnedUnitHp, attackDamage, attackRange + 1, rangedCost, 0, 1, 1, 1, 1, 1),
                         UnitType.SIEGE, new UnitStats(
-                                spawnedUnitHp, attackDamage + 1, attackRange, siegeMeatCost, siegeWoodCost, 2),
-                        UnitType.BOSS, new UnitStats(20, 3, 1, 0, 0, 2)
+                                spawnedUnitHp, attackDamage + 1, attackRange, siegeMeatCost, siegeWoodCost, 2, 1, 1, 1, 1),
+                        UnitType.BOSS, new UnitStats(20, 3, 1, 0, 0, 2, 1, 1, 1, 1)
                 ),
                 Map.of(
-                        BuildingType.BARRACKS, new BuildingStats(buildingHp, barracksCost, 0, 0),
-                        BuildingType.TOWER, new BuildingStats(buildingHp, towerCost, 0, 0),
-                        BuildingType.WALL, new BuildingStats(buildingHp, wallCost, 0, 0),
-                        BuildingType.BRIDGE, new BuildingStats(buildingHp, wallCost, 0, 0),
-                        BuildingType.MINE, new BuildingStats(1, wallCost, 2, 0)
+                        BuildingType.BARRACKS, new BuildingStats(buildingHp, barracksCost, 0, 0, 1),
+                        BuildingType.TOWER, new BuildingStats(buildingHp, towerCost, 0, 0, 1),
+                        BuildingType.WALL, new BuildingStats(buildingHp, wallCost, 0, 0, 1),
+                        BuildingType.BRIDGE, new BuildingStats(buildingHp, wallCost, 0, 0, 1),
+                        BuildingType.MINE, new BuildingStats(1, wallCost, 2, 0, 1)
                 ),
-                new TowerStats(1, 5, towerCooldownTicks), new CommandLimits(40, 256), null);
+                new TowerStats(1, 5, towerCooldownTicks), new CommandLimits(40, 256), null, 1);
     }
 
     public RuleSet(
@@ -125,21 +128,41 @@ public record RuleSet(
         return Map.copyOf(copy);
     }
 
-    /** Stats of one unit type; size is the side of its square footprint. */
-    public record UnitStats(int hp, int damage, int range, int meatCost, int woodCost, int size) {
+    /**
+     * Stats of one unit type; size is the side of its square footprint.
+     * moveTicks, attackTicks and trainTicks are the ticks a MOVE, an ATTACK and the training at its source take;
+     * buildingBonus multiplies its damage on buildings and headquarters. Zero means 1.
+     */
+    public record UnitStats(
+            int hp, int damage, int range, int meatCost, int woodCost, int size,
+            int moveTicks, int attackTicks, int trainTicks, int buildingBonus
+    ) {
         public UnitStats {
             if (hp <= 0 || damage <= 0 || range <= 0 || meatCost < 0 || woodCost < 0 || size <= 0) {
                 throw new IllegalArgumentException("Invalid unit stats");
             }
+            moveTicks = Math.max(1, moveTicks);
+            attackTicks = Math.max(1, attackTicks);
+            trainTicks = Math.max(1, trainTicks);
+            buildingBonus = Math.max(1, buildingBonus);
         }
     }
 
-    /** damage is only read for MINE: what its explosion deals to each object in the 3x3 area. */
-    public record BuildingStats(int hp, int woodCost, int damage, int sulfurCost) {
+    /**
+     * damage is only read for MINE: what its explosion deals to each object in the 3x3 area.
+     * buildTicks is how long construction takes; zero means 1.
+     */
+    public record BuildingStats(int hp, int woodCost, int damage, int sulfurCost, int buildTicks) {
         public BuildingStats {
             if (hp <= 0 || woodCost <= 0 || damage < 0 || sulfurCost < 0) {
                 throw new IllegalArgumentException("Invalid building stats");
             }
+            buildTicks = Math.max(1, buildTicks);
+        }
+
+        /** HP of the scaffold placed when construction starts. */
+        public int scaffoldHp() {
+            return Math.max(1, hp / 5);
         }
     }
 

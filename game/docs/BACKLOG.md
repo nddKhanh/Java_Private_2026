@@ -33,19 +33,18 @@ Mục nào xong thì xóa hẳn khỏi file, không ghi lại diễn biến.
 
 ## C. Quyết định còn mở — cần chủ dự án chốt trước khi làm
 
-### B-01. Cân bằng chiến đấu
+### B-11. Tấn công tự chọn mục tiêu
 
-- **Giá trị còn là số thử nghiệm:** mọi thông số nằm trong `game-server/src/main/resources/game-rules.yml`, nhưng HQ chỉ có 3 HP, mọi quân 3 HP, mọi công trình 5 HP; SIEGE chỉ hơn 1 sát thương, RANGED chỉ hơn 1 tầm.
-  Cần chốt bảng HP, sát thương, tầm cho từng loại quân, HP từng loại công trình và HP của HQ.
+- **Mục tiêu:** `bot.hit()` không cần hướng; bot tự đánh địch gần nhất trong tầm, ưu tiên quân rồi mới tới công trình; không có ai thì đứng yên, lệnh không bị từ chối.
+- **Nâng cao:** `bot.hit(hướng)` giữ như hiện tại; `bot.hit(x, y)` đánh đúng ô chỉ định thay vì tự chọn.
+- **Đường đạn:** bắn được chéo hoặc lệch theo đường Bresenham sẵn có; đạn dừng ở ô đầu tiên trên đường có vật cản.
+- **Khả thi:** được; chọn mục tiêu và giao thức thêm tọa độ đích là thay đổi nhỏ ở engine, SDK và Desktop.
+- **Cần chốt:** tầm đo theo hình vuông, hình thoi hay hình tròn; vật cản là ô cấm và công trình hay cả quân đồng minh; khi đứng yên vì không có ai thì có tính thời gian hồi đòn không.
 
-### B-02. Cân bằng kinh tế
+### B-10. Đuốc và vùng tối
 
-- **Giá quá rẻ so với vốn đầu:** 100 gỗ và 100 thịt khởi đầu trong khi quân tốn 1–3 thịt, công trình tốn 1–3 gỗ, nên khai thác gần như không cần.
-  Cần chốt lại vốn khởi đầu hoặc bảng giá.
-- **Khai thác:** 3 đơn vị mỗi lệnh, phải đứng đúng trên mỏ, không giới hạn số lần mỗi giây.
-  Cần chốt lượng khai thác và có cần hồi chiêu khai thác không.
-- **Giới hạn quân:** 50 quân × 10 đội trên bản đồ 50×50 dễ kín chỗ.
-  Cần chốt giới hạn quân mỗi đội cho bản đồ này.
+- **Ý tưởng:** mọi quân cầm đuốc, đuốc thợ soi xa hơn đuốc lính; ngoài tầm đuốc chỉ còn địa hình và công trình nhìn thấy lần cuối, không hiện quân.
+- **Cần chốt:** bán kính từng loại, công trình và nhà chính có soi sáng không, khán giả thấy toàn bản đồ hay không.
 
 ### B-07. Viết code trong trình soạn thảo bất kỳ
 

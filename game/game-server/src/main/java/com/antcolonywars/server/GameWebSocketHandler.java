@@ -383,7 +383,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                 .toList();
         ObjectNode payload = objectMapper.valueToTree(StateUpdatedMessage.from(
                 viewerTeamId, state, visibleEvents, queues, ownRejections, coordinator.speed(),
-                coordinator.maxUnitsPerTeam()
+                coordinator.maxUnitsPerTeam(), coordinator.moveTicks()
         ));
         if (!hiddenMines.isEmpty() && payload.path("state").path("buildings") instanceof com.fasterxml.jackson.databind.node.ArrayNode buildings) {
             for (int index = buildings.size() - 1; index >= 0; index--) {

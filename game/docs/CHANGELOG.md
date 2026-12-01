@@ -3,11 +3,42 @@
 Ghi các thay đổi đã hoàn thành theo kết quả cuối cùng.
 Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay đổi.
 
+## 2026-12-01 — Bản đồ "Hang hai cánh" cho 10 đội
+
+### Added
+
+- Bản đồ mẫu 80×80 cho 10 đội × 3 người, chọn được ở màn Tạo trận; `scripts/generate-cave-map.mjs` sinh lại bản đồ.
+
+### Changed
+
+- Map script nhận bản đồ tới 100×100; mỗi đội tối đa 30 quân.
+
+### Verified
+
+- Tạo và bắt đầu trận bằng bản đồ mới trên server thật; viewer vẽ đủ hốc đội, sảnh, sông, chỗ lội và boss.
+
+## 2026-12-01 — Cân bằng: thời gian hành động, xây dựng và số liệu mới
+
+### Added
+
+- Mỗi lệnh mất số nhịp theo loại: đi, hồi giữa hai đòn, khai thác, xây và luyện quân.
+- Công trình bắt đầu là giàn giáo mờ, chưa hoạt động cho tới khi xây xong; thợ bận suốt lúc xây.
+- Xe nỏ gây gấp đôi sát thương lên công trình và nhà chính.
+
+### Changed
+
+- Bảng số mới trong `game-rules.yml`: máu, sát thương, tầm, giá, thời gian của mọi quân và công trình; vốn đầu 200 gỗ, 200 thịt; khai thác 8 mỗi lần; mỏ quanh HQ lớn hơn.
+- Tốc độ trận tính bằng số nhịp mỗi giây.
+
+### Verified
+
+- `.\mvnw.cmd install` và `npm test`, `npm run build` pass; trên trận thật Thợ đi 4 ô mất khoảng 1,8 giây, trại lính xây xong sau khoảng 10 giây và quân xuất ngay sau đó, kho trừ đúng giá.
+
 ## 2026-12-01 — Bảng hướng dẫn lệnh và công trình trong Lực lượng
 
 ### Added
 
-- Nút **Hướng dẫn** trong trận mở bảng neo bên trái màn hình, liệt kê cú pháp lệnh Java theo từng việc, bot cần chọn, và chi tiết từng ý kèm lệnh mẫu.
+- Nút **Hướng dẫn** trong trận mở bảng neo bên trái màn hình, liệt kê cú pháp lệnh Java theo từng việc kèm chức năng; chi tiết ghi điều kiện, từng ý và lệnh mẫu.
 - Mục Lực lượng có thêm số công trình từng loại của đội.
 
 ### Changed

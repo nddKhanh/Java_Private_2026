@@ -18,6 +18,10 @@ import java.util.Objects;
 public final class CommandQueue {
     private final int maxCommandsPerBot;
     private final Map<Key, Deque<Entry>> queues = new LinkedHashMap<>();
+    /** Ticks each bot still needs to finish its last command before its next one runs. */
+    private final Map<String, Integer> busy = new HashMap<>();
+    /** Ticks left before each building under construction is finished, keyed by building id. */
+    private final Map<String, Integer> constructions = new LinkedHashMap<>();
     private long nextSequence;
 
     public CommandQueue(int maxCommandsPerBot) {
@@ -31,6 +35,8 @@ public final class CommandQueue {
     public CommandQueue copy() {
         CommandQueue copy = new CommandQueue(maxCommandsPerBot);
         queues.forEach((key, queue) -> copy.queues.put(key, new ArrayDeque<>(queue)));
+        copy.busy.putAll(busy);
+        copy.constructions.putAll(constructions);
         copy.nextSequence = nextSequence;
         return copy;
     }
@@ -83,6 +89,40 @@ public final class CommandQueue {
                 .toList();
     }
 
+    /** The bot runs nothing more until this many ticks, counting the current one, have elapsed. */
+    public void occupy(String subjectId, int ticks) {
+        if (ticks > 0) {
+            busy.put(subjectId, ticks);
+        }
+    }
+
+    public boolean isBusy(String subjectId) {
+        return busy.getOrDefault(subjectId, 0) > 0;
+    }
+
+    public void startConstruction(String buildingId, int ticks) {
+        constructions.put(buildingId, Math.max(1, ticks));
+    }
+
+    public boolean isConstructing(String buildingId) {
+        return constructions.containsKey(buildingId);
+    }
+
+    /** Counts one tick off every busy bot and construction; returns the buildings finished now. */
+    public List<String> elapseTick() {
+        busy.replaceAll((subject, ticks) -> ticks - 1);
+        busy.values().removeIf(ticks -> ticks <= 0);
+        List<String> finished = new ArrayList<>();
+        constructions.replaceAll((building, ticks) -> ticks - 1);
+        constructions.forEach((building, ticks) -> {
+            if (ticks <= 0) {
+                finished.add(building);
+            }
+        });
+        finished.forEach(constructions::remove);
+        return finished;
+    }
+
     public void pop(Entry entry) {
         Deque<Entry> queue = queues.get(entry.key());
         if (queue != null && queue.peekFirst() == entry) {
@@ -119,6 +159,8 @@ public final class CommandQueue {
 
     public void clearAll() {
         queues.clear();
+        busy.clear();
+        constructions.clear();
     }
 
     public int size(String teamId, String subjectId) {
@@ -127,7 +169,7 @@ public final class CommandQueue {
     }
 
     public boolean isEmpty() {
-        return queues.isEmpty();
+        return queues.isEmpty() && constructions.isEmpty();
     }
 
     /** Pending commands of one team keyed by subject, oldest first. */
