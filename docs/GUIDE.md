@@ -15,7 +15,7 @@ Tài liệu này mô tả những gì người chơi có thể nhìn thấy và 
 - Phaser là màn hình quan sát bản đồ và trạng thái trận đấu.
 - Máy chủ giữ kết quả chính thức của mọi hành động.
 - Web viewer mở đầu bằng phòng chọn trận, tự đọc danh sách từ `/api/matches` và cho phép nhập mã session token.
-- Trong trận, người chơi thấy revision, nhịp mô phỏng, lực lượng, nhật ký lệnh, hàng chờ của từng bot và banner khi trận kết thúc.
+- Trong trận, cột phải hiện tài nguyên và số quân từng loại của đội mình; thông tin trận và nhật ký lệnh mở bằng hai nút ở góc trên bên trái màn hình.
 
 Khi README cấp gốc thay đổi về cách dùng, chức năng, trạng thái hoặc quy trình, phải cập nhật lại tài liệu này cùng `docs/README.md` và `docs/CHANGELOG.md`.
 
@@ -62,9 +62,11 @@ Mở `http://127.0.0.1:5173/` và chờ dòng trạng thái trực tuyến.
 ### Tạo và tìm trận trên web
 
 1. Chọn **Tạo trận**, giữ hoặc sửa JSON mẫu rồi bấm **Tạo phòng chờ**.
-2. Map script dùng `map: "nxn"` (từ 6x6 đến 50x50), `teams`, `accountsPerTeam` và các mảng tùy chọn `headquarters`, `resources`, `units`.
+2. Map script dùng `map: "nxn"` (từ 6x6 đến 50x50), `teams`, `accountsPerTeam` và các mảng tùy chọn `headquarters`, `resources`, `units`, `terrain`, `bosses`.
    Bỏ trống `headquarters` thì server tự đặt HQ ở góc và dọc mép bản đồ; mỗi đội tự nhận gói khởi tạo quanh HQ.
-   `resources` thêm mỏ chung với `type` là `WOOD` hoặc `MEAT`.
+   `resources` thêm mỏ chung với `type` là `WOOD`, `MEAT` hoặc `SULFUR`.
+   `terrain` gồm n dòng, mỗi ký tự một ô: `.` đất, `#` ô cấm, `~` sông; HQ, mỏ và quân khởi đầu phải đứng trên đất.
+   `bosses` đặt boss trung lập 2×2 theo ô góc trên trái, ví dụ `[{ "x": 5, "y": 5 }]`.
    Mảng `factions` tùy chọn ghi phe cho từng đội theo thứ tự, ví dụ `["FACTION_1", "FACTION_2"]`, và phải có đúng hai phe.
    Bỏ trống `factions` thì nửa đầu số đội thuộc `FACTION_1`, phần còn lại thuộc `FACTION_2`.
 3. Gửi mã trận cho người cần vào trận.
@@ -211,11 +213,12 @@ public final class MyBot implements BotProgram {
    Quân thợ khởi đầu ở một ô ngẫu nhiên sát HQ, nên đọc vị trí từ `state()` trước khi tính đường đi.
 5. Nhấn `Stop` (`Ctrl+K`) khi cần dừng chương trình đang chạy.
 
-Mỗi unit, HQ và công trình có hàng chờ riêng; mỗi nhịp 250 ms mỗi bot chạy đúng một lệnh, các bot khác nhau chạy song song.
+Mỗi unit, HQ và công trình có hàng chờ riêng; mỗi nhịp mỗi bot chạy đúng một lệnh, các bot khác nhau chạy song song.
+Chủ phòng chọn tốc độ từ 1 đến 8 lệnh mỗi giây trong **Thông tin trận**, mặc định 4 lệnh mỗi giây.
 Run chỉ nối lệnh vào cuối hàng chờ, không thay lệnh đang chờ.
 Mỗi bot giữ tối đa 40 lệnh chờ và mỗi lần Run gửi tối đa 256 lệnh.
 Lệnh lỗi khi tới lượt bỏ các lệnh còn lại của bot đó trong lần Run đó và hiện màu cam trong nhật ký lệnh.
-Nhật ký lệnh giữ 50 dòng mới nhất, mỗi loại lệnh có biểu tượng và màu riêng; bật **Chỉ đội tôi** hoặc **Chỉ lỗi** để lọc, bấm vào dòng của đội mình để chọn bot đó trên bản đồ.
+Nhật ký lệnh giữ 50 dòng mới nhất của đội mình, mỗi loại lệnh có biểu tượng và màu riêng; bật **Chỉ lỗi** để lọc, bấm vào một dòng để chọn bot đó trên bản đồ.
 Console Desktop tô màu từng dòng: đỏ là lỗi biên dịch hoặc exception, cam là lệnh bị từ chối, xanh là bước thành công, xám là thông tin.
 Lỗi biên dịch thường gặp có thêm một câu giải thích ngay dưới số dòng; chuột phải vào console để sao chép.
 Lệnh tạo quân từ nhà lính vừa xây, hoặc lệnh của quân vừa tạo, tự chờ tới khi lệnh xây hay lệnh tạo quân trước nó chạy xong.
@@ -307,16 +310,20 @@ Số liệu lấy từ `game-server/src/main/resources/game-rules.yml`; chạy `
 | Hình | Loại | Vai trò | HP | Sát thương | Tầm | Giá |
 |---|---|---|---|---|---|---|
 | <img src="images/models/worker.png" width="48" alt="WORKER"> | Thợ (`WORKER`) | Khai thác và xây công trình; HQ tạo ra. | 3 | 1 | 1 | 1 thịt |
-| <img src="images/models/melee.png" width="48" alt="MELEE"> | Cận chiến (`MELEE`) | Đánh ô kề bên; BARRACKS tạo ra. | 3 | 1 | 1 | 2 thịt |
-| <img src="images/models/ranged.png" width="48" alt="RANGED"> | Bắn xa (`RANGED`) | Bắn xa hơn quân cận chiến; BARRACKS tạo ra. | 3 | 1 | 2 | 3 thịt |
-| <img src="images/models/siege.png" width="48" alt="SIEGE"> | Công thành (`SIEGE`) | Sát thương cao, tốn cả thịt và gỗ; BARRACKS tạo ra. Chiếm 2×2 ô. | 3 | 2 | 1 | 3 thịt, 3 gỗ |
+| <img src="images/models/melee.png" width="48" alt="MELEE"> | Kiếm sĩ (`MELEE`) | Đánh ô kề bên; BARRACKS tạo ra. | 3 | 1 | 1 | 2 thịt |
+| <img src="images/models/ranged.png" width="48" alt="RANGED"> | Cung thủ (`RANGED`) | Bắn xa hơn quân cận chiến; BARRACKS tạo ra. | 3 | 1 | 2 | 3 thịt |
+| <img src="images/models/siege.png" width="48" alt="SIEGE"> | Xe nỏ (`SIEGE`) | Sát thương cao, tốn cả thịt và gỗ, quay theo hướng đi; BARRACKS tạo ra. Chiếm 2×2 ô. | 3 | 2 | 1 | 3 thịt, 3 gỗ |
+| <img src="images/models/boss.png" width="48" alt="BOSS"> | Trùm hang (`BOSS`) | Trung lập, do map script đặt; đuổi đánh quân trong 3 ô, chậm gấp 2 lần, không đánh công trình, hết mục tiêu thì về chỗ canh. Chiếm 2×2 ô. | 20 | 3 | 1 | — |
 | <img src="images/models/hq.png" width="48" alt="HQ"> | Nhà chính (`HQ`) | Tạo WORKER; mất HQ là đội thua. | 3 | — | — | — |
 | <img src="images/models/barracks.png" width="48" alt="BARRACKS"> | Trại lính (`BARRACKS`) | Tạo MELEE, RANGED và SIEGE. | 5 | — | — | 3 gỗ |
 | <img src="images/models/tower.png" width="48" alt="TOWER"> | Tháp (`TOWER`) | Tự bắn mục tiêu địch trong tầm, mỗi phát cách nhau 1 giây. | 5 | 1 | 5 | 2 gỗ |
 | <img src="images/models/wall.png" width="48" alt="WALL"> | Tường (`WALL`) | Chặn đường đi và đạn của địch. | 5 | — | — | 1 gỗ |
+| <img src="images/models/bridge.png" width="48" alt="BRIDGE"> | Cầu (`BRIDGE`) | Chỉ xây trên sông; quân đi qua được, đạn bay qua; chỉ thợ (đội nào cũng được) phá được, cầu sập thì quân trên cầu chết đuối. | 3 | — | — | 2 gỗ |
+| <img src="images/models/mine.png" width="48" alt="MINE"> | Địa lôi (`MINE`) | Phe địch không thấy; quân bất kỳ bước lên thì nổ, gây sát thương lên mọi thứ trong 3×3 ô. | 1 | 2 | 3×3 | 1 gỗ, 3 lưu huỳnh |
 | <img src="images/models/wood.png" width="48" alt="WOOD"> | Mỏ gỗ (`WOOD`) | Mỗi lệnh khai thác lấy 3 gỗ. | — | — | — | — |
 | <img src="images/models/meat.png" width="48" alt="MEAT"> | Mỏ thịt (`MEAT`) | Mỗi lệnh khai thác lấy 3 thịt. | — | — | — | — |
-| <img src="images/models/projectile.png" width="48" alt="PROJECTILE"> | Đạn (`PROJECTILE`) | Bay theo đường thẳng tới ô đích; sát thương theo quân bắn. | — | — | — | — |
+| <img src="images/models/sulfur.png" width="48" alt="SULFUR"> | Mỏ lưu huỳnh (`SULFUR`) | Mỗi lệnh khai thác lấy 3 lưu huỳnh; dùng để chế tạo địa lôi. | — | — | — | — |
+| <img src="images/models/projectile.png" width="48" alt="PROJECTILE"> | Mũi tên (`PROJECTILE`) | Bay theo đường thẳng tới ô đích; sát thương theo quân bắn. | — | — | — | — |
 <!-- model-table:end -->
 
 ### Bản đồ và hệ tọa độ
@@ -347,18 +354,19 @@ Bản đồ 50×50 có 10 đội, HQ đặt ở góc và dọc mép bản đồ.
 
 ![Màn trận đấu](images/ui-arena.png)
 
-1. **Bản đồ:** lăn chuột để phóng to, kéo để di chuyển.
+1. **Bản đồ:** lăn chuột để phóng to, kéo để di chuyển; rê chuột lên đối tượng để xem tên, ID và HP.
 2. **Phóng to:** nút −/+ và **Vừa khung**.
-3. **Trận đấu:** trạng thái, lượt cập nhật, đội thắng và nhịp mô phỏng.
-4. **Lực lượng:** quân và kho gỗ, thịt của đội mình; bấm bot trên bản đồ để xem hàng chờ lệnh.
-5. **Nhật ký lệnh:** lệnh vừa chạy, lọc theo đội mình hoặc chỉ lỗi.
+3. **Thông tin trận** (nút góc trên bên trái): trạng thái, mã trận, mã ghép Desktop, tốc độ, lượt cập nhật, đội thắng và nhịp mô phỏng.
+4. **Nhật ký lệnh** (nút góc trên bên trái): lệnh vừa chạy của đội mình, lọc chỉ lỗi.
+5. **Tài nguyên:** gỗ, thịt và lưu huỳnh của đội mình.
+6. **Lực lượng:** số quân trên giới hạn và số quân từng loại; bấm bot trên bản đồ để xem hàng chờ lệnh.
 
 - [x] Mở bản đồ và xem trạng thái kết nối.
 - [x] Xem vị trí, tên, loại quân và HP của từng quân.
 - [x] Xem nhà chính của 10 đội và điểm sinh lực còn lại.
 - [x] Xem điểm tài nguyên cùng số lượng còn lại.
-- [x] Xem số gỗ và thịt hiện có của đội mình trong mục Lực lượng.
-- [x] Không nhận được kho gỗ và thịt của đội khác, kể cả đồng minh.
+- [x] Xem số gỗ, thịt và lưu huỳnh hiện có của đội mình trong mục Tài nguyên.
+- [x] Không nhận được kho tài nguyên của đội khác, kể cả đồng minh.
 - [x] Bấm vào quân, HQ hoặc công trình của đội mình để xem hàng chờ lệnh và xóa toàn bộ lệnh đang chờ.
 - [x] Xem lệnh bị từ chối màu cam trong nhật ký lệnh, kèm lý do và số lệnh bị bỏ theo.
 - [x] Xem BARRACKS, TOWER và WALL trên bản đồ.
