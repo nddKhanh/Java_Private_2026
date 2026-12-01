@@ -3,6 +3,18 @@
 Ghi các thay đổi đã hoàn thành theo kết quả cuối cùng.
 Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay đổi.
 
+## 2026-12-01 — Khung Kết quả chạy dưới bản đồ
+
+### Added
+
+- Ô "Xóa code trong main sau khi chạy": sau mỗi lần chạy thành công, Desktop làm trống hàm `main` và lưu bản vừa chạy ở `target/last-run/Main.java`.
+
+### Changed
+
+- Kết quả chạy hiện ở khung cố định dưới bản đồ và tự cập nhật khi bấm Chạy; bỏ nút Kết quả chạy.
+- Nút và bảng Hướng dẫn chuyển sang góc trên bên phải.
+- Bật Desktop lần thứ hai chỉ báo cổng đang bận thay vì in lỗi Java.
+
 ## 2026-12-01 — Tên loại viết thường trong ví dụ
 
 ### Changed

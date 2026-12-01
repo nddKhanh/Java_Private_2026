@@ -184,6 +184,8 @@ public record TutorialScenario(
     /**
      * mode "code": the match waits until the player runs code; "continue": until the player presses Continue.
      * view is the part of the map that is open; guide names the calls of the in-match guide the step uses;
+     * checks names what the page confirms before it lets the player continue, such as "desktop" for Desktop running;
+     * ui names page controls to make blink, such as "run-code" for the Run button;
      * activate turns enemy groups on; done is null for a step that ends as soon as the player continues.
      */
     public record Step(
@@ -197,6 +199,8 @@ public record TutorialScenario(
             Cell arrow,
             List<String> highlight,
             List<String> guide,
+            List<String> checks,
+            List<String> ui,
             List<String> activate,
             Grant grant,
             TutorialCondition done
@@ -204,6 +208,8 @@ public record TutorialScenario(
         public Step {
             highlight = highlight == null ? List.of() : List.copyOf(highlight);
             guide = guide == null ? List.of() : List.copyOf(guide);
+            checks = checks == null ? List.of() : List.copyOf(checks);
+            ui = ui == null ? List.of() : List.copyOf(ui);
             activate = activate == null ? List.of() : List.copyOf(activate);
             mode = mode == null ? "code" : mode;
         }

@@ -26,8 +26,14 @@ public final class LocalRunner implements AutoCloseable {
     private final BotProcessRunner processRunner = new BotProcessRunner();
     private final AtomicBoolean running = new AtomicBoolean();
 
-    /** What the web sends: where the server is, which match, the player's session token and the project folder. */
-    public record Request(String serverUrl, String matchId, String token, String projectDirectory) {
+    /**
+     * What the web sends: where the server is, which match, the player's session token and the project folder;
+     * clearMain empties the body of main after a successful run, so the next run does not queue the same commands.
+     */
+    public record Request(String serverUrl, String matchId, String token, String projectDirectory, boolean clearMain) {
+        public Request(String serverUrl, String matchId, String token, String projectDirectory) {
+            this(serverUrl, matchId, token, projectDirectory, false);
+        }
     }
 
     /** ok is false for a compile error, a failed run or a refused request; output is shown to the player. */
@@ -46,7 +52,14 @@ public final class LocalRunner implements AutoCloseable {
         if (!running.compareAndSet(false, true)) {
             return new Outcome(false, "Lần chạy trước chưa xong, chờ một lát rồi bấm lại.");
         }
-        try (BotCompilation compilation = compiler.compile(CLASS_NAME, Files.readString(source, StandardCharsets.UTF_8))) {
+        String code;
+        try {
+            code = Files.readString(source, StandardCharsets.UTF_8);
+        } catch (IOException exception) {
+            running.set(false);
+            return new Outcome(false, "Không đọc được " + source + ": " + messageOf(exception));
+        }
+        try (BotCompilation compilation = compiler.compile(CLASS_NAME, code)) {
             if (!compilation.successful()) {
                 return new Outcome(false, compilationOutput(compilation));
             }
@@ -55,7 +68,11 @@ public final class LocalRunner implements AutoCloseable {
                     request.token().trim(), TIMEOUT, MAX_HEAP_MEGABYTES, MAX_OUTPUT_BYTES
             ));
             BotRunResult result = bot.completion().get(TIMEOUT.toSeconds() + 10, TimeUnit.SECONDS);
-            return new Outcome(result.successful(), runOutput(result));
+            String output = runOutput(result);
+            if (result.successful() && request.clearMain()) {
+                output += System.lineSeparator() + clearMain(source, code);
+            }
+            return new Outcome(result.successful(), output);
         } catch (IOException | ExecutionException | TimeoutException exception) {
             return new Outcome(false, "Không chạy được bot: " + messageOf(exception));
         } catch (InterruptedException exception) {
@@ -63,6 +80,31 @@ public final class LocalRunner implements AutoCloseable {
             return new Outcome(false, "Lần chạy bị ngắt.");
         } finally {
             running.set(false);
+        }
+    }
+
+    /**
+     * Empties main in the saved file, keeping a copy of the code that ran in target/last-run of the project;
+     * a file the player changed during the run is left alone.
+     */
+    private static String clearMain(Path source, String ran) {
+        try {
+            if (!Files.readString(source, StandardCharsets.UTF_8).equals(ran)) {
+                return "Main.java đã đổi trong lúc chạy nên không được xóa.";
+            }
+            String cleared = MainBodyCleaner.clear(ran).orElse(null);
+            if (cleared == null) {
+                return "Không tìm thấy hàm main nên Main.java giữ nguyên.";
+            }
+            // source is <project>/src/main/java/Main.java.
+            Path project = source.getParent().getParent().getParent().getParent();
+            Path backup = project.resolve(Path.of("target", "last-run", CLASS_NAME + ".java"));
+            Files.createDirectories(backup.getParent());
+            Files.writeString(backup, ran, StandardCharsets.UTF_8);
+            Files.writeString(source, cleared, StandardCharsets.UTF_8);
+            return "Đã xóa code trong main; bản vừa chạy lưu ở target/last-run/Main.java.";
+        } catch (IOException exception) {
+            return "Không xóa được code trong main: " + messageOf(exception);
         }
     }
 

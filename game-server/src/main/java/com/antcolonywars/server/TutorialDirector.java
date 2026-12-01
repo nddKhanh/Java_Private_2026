@@ -75,8 +75,27 @@ final class TutorialDirector {
         TutorialScenario.Step step = scenario.steps().get(stepIndex);
         return new View(
                 stepIndex + 1, scenario.steps().size(), step.id(), step.title(), step.message(), step.example(),
-                hint, step.mode(), !running, finished, step.view(), step.arrow(), step.highlight(), step.guide()
+                hint, step.mode(), !running, finished, step.view(), step.arrow(), step.highlight(), step.guide(),
+                step.checks(), step.ui()
         );
+    }
+
+    /** Units, buildings, headquarters and resources outside the open area, which the player must not see yet. */
+    synchronized Set<String> closedIds(MatchState state) {
+        TutorialScenario.Area view = current().view();
+        Set<String> closed = new HashSet<>();
+        if (view == null) {
+            return closed;
+        }
+        state.units().stream().filter(unit -> !view.contains(unit.position().x(), unit.position().y()))
+                .forEach(unit -> closed.add(unit.id()));
+        state.buildings().stream().filter(building -> !view.contains(building.position().x(), building.position().y()))
+                .forEach(building -> closed.add(building.id()));
+        state.headquarters().stream().filter(hq -> !view.contains(hq.position().x(), hq.position().y()))
+                .forEach(hq -> closed.add(hq.id()));
+        state.resourceNodes().stream().filter(node -> !view.contains(node.position().x(), node.position().y()))
+                .forEach(node -> closed.add(node.id()));
+        return closed;
     }
 
     /** The player queued commands: a step that waits for code starts running. */
@@ -401,7 +420,8 @@ final class TutorialDirector {
     /**
      * What the player's screen shows: step number out of the total, the step's text and example code,
      * the hint when the match stopped short of the goal, whether the match waits for the player,
-     * where the open map, the arrow and the highlighted targets are, and the guide entries to point at.
+     * where the open map, the arrow and the highlighted targets are, the guide entries to point at,
+     * what the page checks before Continue and which page controls blink.
      */
     public record View(
             int step,
@@ -417,7 +437,9 @@ final class TutorialDirector {
             TutorialScenario.Area view,
             TutorialScenario.Cell arrow,
             List<String> highlight,
-            List<String> guide
+            List<String> guide,
+            List<String> checks,
+            List<String> ui
     ) {
     }
 

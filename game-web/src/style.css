@@ -96,21 +96,35 @@ footer { padding-top: 18px; color: #475569; font-size: 12px; text-align: center;
 .floating-panel { max-height: 52vh; overflow: auto; padding: 14px; background: rgba(11,17,32,.96); }
 .run-button { border-color: var(--accent); color: var(--text-strong); }
 .run-button:disabled { opacity: .6; cursor: progress; }
-.run-panel { width: min(520px, calc(100vw - 24px)); }
+.board-column { display: grid; gap: 14px; min-width: 0; }
+.console-panel { padding: 12px 16px 14px; }
+.console-head { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-bottom: 8px; }
+.console-head .panel-label { margin: 0; }
+.console-head .run-status { flex: 1 1 220px; margin: 0; }
+.console-head .run-folder { display: flex; gap: 8px; align-items: center; margin: 0; color: var(--subtle); font-size: 12px; white-space: nowrap; }
+.console-head .run-folder { flex: 1 1 260px; }
+.console-head .run-folder input { width: 100%; padding: 5px 8px; font-size: 12px; }
+.run-output.empty-output { color: var(--subtle); }
+.console-head .run-clear { display: flex; gap: 6px; align-items: center; margin: 0; color: var(--muted); font-size: 12px; white-space: nowrap; cursor: pointer; }
+.console-head .run-clear input { width: auto; margin: 0; accent-color: var(--accent); }
 .run-folder { display: grid; gap: 4px; color: var(--subtle); font-size: 12px; font-weight: 700; }
 .run-folder input { font-family: var(--font-mono); font-size: 12px; }
 .run-status { margin: 10px 0 6px; color: var(--muted); font-size: 13px; }
 .run-status.ok { color: #86efac; }
 .run-status.error { color: #fca5a5; }
-.run-output { margin: 0; max-height: 34vh; overflow: auto; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: #050913; color: var(--text); font-family: var(--font-mono); font-size: 12px; white-space: pre-wrap; }
+.run-output { margin: 0; min-height: 72px; max-height: 26vh; overflow: auto; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: #050913; color: var(--text); font-family: var(--font-mono); font-size: 12px; white-space: pre-wrap; }
 .run-output.error { border-color: rgba(248,113,113,.6); color: #fecaca; }
 .side-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .unit-count { color: var(--text-strong); font-family: var(--font-mono); font-size: 13px; font-weight: 700; }
 .entity-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(51,65,85,.55); font-size: 13px; }
 .entity-row:last-child { border-bottom: 0; }
 .forces-subhead { margin: 14px 0 2px; }
-.guide-panel { position: fixed; top: 58px; left: 12px; bottom: 12px; width: min(440px, calc(100vw - 24px)); max-height: none; padding: 16px 18px; }
-body.guide-open:has(#arena:not(.hidden)) #app { width: auto; max-width: none; margin: 0; padding-left: calc(min(440px, 100vw - 24px) + 36px); }
+#toggle-guide { position: fixed; top: 12px; right: 12px; z-index: 50; }
+.guide-panel { position: fixed; top: 58px; right: 12px; left: auto; bottom: 12px; width: min(440px, calc(100vw - 24px)); max-height: none; padding: 16px 18px; }
+body.guide-open:has(#arena:not(.hidden)) #app { width: auto; max-width: none; margin: 0; padding-right: calc(min(440px, 100vw - 24px) + 36px); }
+/* With both side columns open the middle is narrow, so the stock and forces go under the board. */
+body.guide-open.tutorial-open .workspace { grid-template-columns: minmax(0, 1fr); }
+body.tutorial-open:has(#arena:not(.hidden)) #app { width: auto; max-width: none; margin: 0; padding-left: calc(min(400px, 100vw - 24px) + 36px); }
 .guide-panel .muted-copy { margin: 0 0 4px; font-size: 14px; line-height: 1.55; }
 .guide-panel code { font-family: var(--font); font-size: 15px; font-weight: 700; color: #f3e3b3; }
 .guide-nav { position: sticky; top: -16px; z-index: 1; display: flex; flex-wrap: wrap; gap: 6px; margin: 0 -18px 4px; padding: 10px 18px; background: rgba(11,17,32,.98); border-bottom: 1px solid var(--border); }
@@ -189,3 +203,38 @@ body.guide-open:has(#arena:not(.hidden)) #app { width: auto; max-width: none; ma
 .command-log li.selectable { cursor: pointer; } .command-log li.selectable:hover { background: rgba(51,65,85,.7); }
 .command-log li.selectable:focus-visible { outline: 2px solid var(--info); outline-offset: 1px; }
 .command-log li.selected { background: rgba(250,204,21,.12); box-shadow: inset 0 0 0 1px rgba(250,204,21,.45); }
+/* Tutorial: a floating card over the board; the board dims while the match waits for the player. */
+.tutorial-card { position: fixed; z-index: 40; top: calc(20px + var(--tools-height, 38px)); left: 12px; bottom: 12px; width: min(400px, calc(100vw - 24px)); overflow-y: auto; border: 2px solid var(--accent); padding: 14px 16px 12px; font-size: 14px; color: var(--text); background: rgba(11,18,33,.97); box-shadow: 0 0 0 4px rgba(251,191,36,.1), 0 24px 60px rgba(0,0,0,.45); }
+.tutorial-state { display: inline-block; margin: 0 0 10px !important; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 800; }
+.tutorial-state.waiting { color: #fde68a; background: rgba(120,53,15,.55); }
+.tutorial-state.running { color: #86efac; background: rgba(20,83,45,.55); }
+.tutorial-card h3 { margin: 0 0 4px; color: var(--text-strong); font-size: 18px; }
+.tutorial-card p { margin: 0 0 8px; line-height: 1.45; }
+.tutorial-progress { margin: 0 0 4px; color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+.tutorial-hint { border-left: 3px solid var(--warning); border-radius: 6px; padding: 8px 10px; color: #fed7aa; background: rgba(124,45,18,.35); }
+.tutorial-code { position: relative; margin: 0 0 8px; }
+.tutorial-code pre { margin: 0; border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; overflow-x: auto; background: #020617; font-family: var(--font-mono); font-size: 13px; line-height: 1.5; }
+.tutorial-code button { position: absolute; top: 8px; right: 8px; padding: 4px 9px; font-size: 12px; }
+.tutorial-guide { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+.tutorial-guide small { color: var(--muted); }
+.tutorial-guide-link { border: 1px solid rgba(96,165,250,.5); padding: 5px 10px; color: #bfdbfe; background: rgba(30,58,138,.35); font-size: 12px; font-weight: 700; }
+.tutorial-guide-link:hover { background: rgba(30,58,138,.6); }
+.tutorial-actions { position: sticky; bottom: -12px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; margin: 0 -16px -12px; padding: 8px 16px 12px; background: rgba(11,18,33,.97); }
+.tutorial-next { margin: 0 !important; color: var(--accent); font-weight: 700; }
+.tutorial-card ol { margin: 0 0 8px; padding-left: 20px; line-height: 1.45; } .tutorial-card li + li { margin-top: 4px; }
+.tutorial-card li .tutorial-code { margin: 6px 0 2px; }
+.tutorial-code.marked pre { padding-top: 26px; }
+.tutorial-code .code-context { color: #64748b; }
+.tutorial-code .code-write { display: inline-block; min-width: 100%; margin: 0 -12px; padding: 0 12px; border-left: 3px solid var(--accent); color: #fef3c7; background: rgba(251,191,36,.16); font-weight: 700; }
+.tutorial-file { border: 1px solid rgba(125,211,252,.45); border-radius: 6px; padding: 0 6px; color: #7dd3fc; background: rgba(12,74,110,.45); font-weight: 700; white-space: nowrap; }
+.tutorial-file::before { content: "📄 "; } .tutorial-file.folder::before { content: "📁 "; }
+.tutorial-card p code, .tutorial-card li > code { border-radius: 5px; padding: 1px 5px; color: #fde68a; background: rgba(30,41,59,.9); font-family: var(--font-mono); font-size: 12.5px; }
+.tutorial-check { border-radius: 8px; padding: 6px 10px; color: var(--muted); background: rgba(30,41,59,.6); font-weight: 700; }
+.tutorial-check.ok { color: var(--success); } .tutorial-check.error { color: var(--danger); }
+.tutorial-card button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+.tutorial-pulse { animation: tutorial-pulse 1.1s ease-in-out infinite; }
+@keyframes tutorial-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(251,191,36,.9); } 50% { box-shadow: 0 0 0 7px rgba(251,191,36,0); } }
+.guide-row.guide-flash { animation: guide-flash 1.6s ease-out 2; border-radius: 10px; }
+.tutorial-mode .status-row:has(#speed-select), .tutorial-mode .status-row:has(#match-code), .tutorial-mode #vision-view { display: none; }
+.hero-copy .start-tutorial { margin-top: 18px; }
+@keyframes guide-flash { 0%, 100% { background: transparent; } 30% { background: rgba(251,191,36,.25); box-shadow: 0 0 0 2px var(--accent); } }
