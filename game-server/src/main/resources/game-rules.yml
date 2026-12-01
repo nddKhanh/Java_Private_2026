@@ -5,7 +5,7 @@ game:
   profile:
     rules:
       # Rules version stored with every saved match.
-      version: r10-3
+      version: r10-4
       # Living units one team may own at the same time; ten teams share one map.
       max-units-per-team: 30
 
@@ -127,7 +127,8 @@ game:
       # Neutral bosses: they chase and hit units only, never buildings or headquarters.
       boss:
         # A unit within this many cells of a boss (in any direction) makes it chase and attack.
-        aggro-range: 3
+        # Kept at the RANGED range so archers cannot hit a boss without waking it; SIEGE still outranges it.
+        aggro-range: 4
         # Simulation ticks between two actions of a boss; 4 is half the walking speed of a worker.
         ticks-per-action: 4
 

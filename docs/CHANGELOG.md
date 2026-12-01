@@ -3,7 +3,11 @@
 Ghi các thay đổi đã hoàn thành theo kết quả cuối cùng.
 Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay đổi.
 
-## 2026-12-01 — Người xem đóng tab giữa nhịp
+## 2026-12-01 — Tầm phát hiện của boss, người xem đóng tab giữa nhịp
+
+### Changed
+
+- Boss phát hiện quân trong 4 ô, bằng tầm cung, nên cung không còn bắn được boss đứng yên; xe nỏ tầm 6 vẫn bắn từ ngoài tầm đó.
 
 ### Fixed
 
