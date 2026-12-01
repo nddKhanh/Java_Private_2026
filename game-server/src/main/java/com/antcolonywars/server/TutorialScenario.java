@@ -154,8 +154,10 @@ public record TutorialScenario(
     /**
      * assault: walks toward the player's nearest unit, building or headquarters and attacks it;
      * guard: stays and attacks whatever comes in range. active: acts from the start.
+     * maxKills: once the group has killed this many of the player's units it stops attacking and stands still,
+     * so it never wipes out the player's army; 0 has no limit.
      */
-    public record Group(String behavior, boolean active) {
+    public record Group(String behavior, boolean active, int maxKills) {
         public boolean assault() {
             return "assault".equals(behavior);
         }
@@ -203,7 +205,9 @@ public record TutorialScenario(
             List<String> ui,
             List<String> activate,
             Grant grant,
-            TutorialCondition done
+            TutorialCondition done,
+            /** Goes on to the next step once the player stops while every target still to destroy is in the dark. */
+            boolean hiddenNext
     ) {
         public Step {
             highlight = highlight == null ? List.of() : List.copyOf(highlight);

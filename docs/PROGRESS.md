@@ -1,5 +1,14 @@
 # Tiến độ dự án
 
+## 2026-12-02 — Màn hướng dẫn cho người mới (B-08)
+
+- **Trạng thái:** `IMPLEMENTED`, test server, SDK, Desktop và web đạt.
+- **Đã đạt:** Màn 17 bước chơi trên một máy, không cần tài khoản: lời dẫn, code mẫu, mục tiêu đọc từ bản đồ, gợi ý chỉ chỗ địch còn sót, thử lại bước và đợt địch do kịch bản điều khiển.
+- **Đã đạt:** SDK nhận hướng bằng chữ, `Main.java` mẫu import sẵn thư viện thường dùng, khung Kết quả chạy ghi từng lệnh kèm tên quân.
+- **Bằng chứng:** `TutorialPlaythroughTest` cho máy tự chơi hết màn; `npm test` và `tsc` đạt.
+- **Chưa kiểm chứng:** Chạy thật code mẫu qua Desktop từ bước 13 trở đi; bước truy lùng địch trong bóng tối chưa có test riêng.
+- **Tiếp theo:** Đóng gói zip kèm JRE và `scripts/start-tutorial.ps1` (BACKLOG C).
+
 ## 2026-12-01 — Chạy code từ web qua Desktop chạy ngầm
 
 - **Trạng thái:** `VERIFIED` bằng `mvnw install`, test web, production build và Edge headless trên server thật.

@@ -353,7 +353,7 @@ Một người vừa học vừa làm 15–20 giờ mỗi tuần nên dự kiế
 8. R6 đã thêm 10 đội chia 2 phe, hai match, tối đa 50 đơn vị mỗi đội, 5 account/team và load gate tick/reconnect.
 9. Chỉ thiết kế editor web nếu luồng IDE và Desktop chạy ngầm không đáp ứng; compiler service và sandbox phải tách khỏi game server.
 10. Nếu cần client simulation, thực hiện theo tài liệu migration dự phòng sau khi snapshot, command log và deterministic core đã được kiểm chứng.
-11. Bổ sung pixel art, animation, tutorial, replay và cân bằng.
+11. Bổ sung pixel art, animation, replay và cân bằng; màn hướng dẫn đã có, còn đóng gói zip kèm JRE.
 
 Tinh thần của MVP là chứng minh chu trình **Java program → WebSocket → server xử lý → state đổi → Phaser hiển thị → trận kết thúc** với số thành phần ít nhất có thể.
 SPAWN phải chỉ rõ hoặc suy ra nguồn sản xuất hợp lệ: HQ chỉ tạo WORKER, BARRACKS chỉ tạo MELEE, RANGED và SIEGE.

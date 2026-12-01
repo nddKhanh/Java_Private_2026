@@ -25,7 +25,7 @@ public record TutorialCondition(
         Boolean winner,
         List<TutorialCondition> any
 ) {
-    /** Living units of the player of one type, or of any type when type is empty. */
+    /** Living units of the player of the listed types, such as "MELEE,RANGED", or of any type when type is empty. */
     public record UnitCount(String type, int min) {
     }
 
@@ -91,7 +91,7 @@ public record TutorialCondition(
     static List<Unit> playerUnits(MatchState state, String teamId, String type) {
         return state.units().stream()
                 .filter(unit -> unit.hp() > 0 && unit.teamId().equals(teamId))
-                .filter(unit -> type == null || type.isBlank() || unit.type().equals(type))
+                .filter(unit -> type == null || type.isBlank() || List.of(type.split(",")).contains(unit.type()))
                 .toList();
     }
 

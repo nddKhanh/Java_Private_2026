@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { areaCamera, screenAt } from '../src/boardStatus.ts';
-import { exampleHtml, inlineCode, messageHtml, sameArea, tutorialCardHtml } from '../src/tutorial.ts';
+import { exampleHtml, inlineCode, messageHtml, newGuideKeys, sameArea, tutorialCardHtml } from '../src/tutorial.ts';
 
 const frame = { originX: 40, originY: 40, cellSize: 20 };
 const guide = new Map([['spawn-worker', 'bot.spawn(id, "worker", hướng);']]);
@@ -88,7 +88,8 @@ test('numbered lines of a message become a list', () => {
 test('a line that is only code becomes a copyable block under its list item', () => {
   const html = messageHtml('1. Bật Desktop:\n`.\\scripts\\start-desktop.ps1`\n2. Mở `Main.java`.');
 
-  assert.match(html, /<li>Bật Desktop:<div class="tutorial-code"><pre><code>\.\\scripts\\start-desktop\.ps1<\/code>/);
+  assert.match(html, /<li>Bật Desktop:<div class="tutorial-code"><div class="tutorial-code-bar">/);
+  assert.match(html, /<pre class="tutorial-code-body"><code>\.\\scripts\\start-desktop\.ps1<\/code>/);
   assert.match(html, /data-copy="\.\\scripts\\start-desktop\.ps1"/);
   assert.match(html, /<li>Mở <code>Main\.java<\/code>\.<\/li>/);
 });
@@ -108,11 +109,24 @@ test('marked example lines stand out and are the only ones copied', () => {
   assert.match(html, /Chép các dòng tô sáng/);
 });
 
+test('marks in two places, imports and main, copy the whole file', () => {
+  const html = exampleHtml('+import java.util.List;\npublic final class Main {\n+    bot.go("up");\n}');
+
+  assert.match(html, /Chép cả tệp/);
+  assert.match(html, /data-copy="import java\.util\.List;\npublic final class Main \{\n    bot\.go/);
+});
+
 test('an example without marks is copied whole', () => {
   const html = exampleHtml('bot.go(1);\nbot.mine();');
 
   assert.match(html, /data-copy="bot\.go\(1\);\nbot\.mine\(\);"/);
   assert.doesNotMatch(html, /code-write/);
+});
+
+test('only calls no earlier step showed get an introduction, each once', () => {
+  assert.deepEqual(newGuideKeys(['select', 'spawn-worker', 'select'], new Set()), ['select', 'spawn-worker']);
+  assert.deepEqual(newGuideKeys(['go', 'mine-wood'], new Set(['go'])), ['mine-wood']);
+  assert.deepEqual(newGuideKeys(['hit'], new Set(['hit'])), []);
 });
 
 test('step text is escaped', () => {

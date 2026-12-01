@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import {
-  addEntries, commandLabel, eventEntry, filterEntries, keepsEvent, iconSvg, kindOf, LOG_ICONS, MAX_LOG_ENTRIES, rejectionEntry,
+  eventLine, hasPending, isPlayerCommand, rejectionLine, addEntries, commandLabel, eventEntry, filterEntries, keepsEvent, iconSvg, kindOf, LOG_ICONS, MAX_LOG_ENTRIES, rejectionEntry,
   selectableSubject,
 } from '../src/commandLog.ts';
 
@@ -81,4 +81,31 @@ test('the log is drawn from the shared module and escapes every server string', 
   assert.match(main, /escapeHtml\(entry\.title\)/);
   assert.match(main, /escapeHtml\(entry\.detail\)/);
   assert.match(main, /escapeHtml\(team\.displayName\)/);
+});
+
+const kinds = { w1: 'WORKER', m1: 'MELEE', 'boss-1': 'BOSS' };
+const kindById = (id) => kinds[id];
+
+test('a failed command becomes one console line with the bot, the reason and what was dropped', () => {
+  const line = rejectionLine({
+    batchId: 'b1', commandId: 'c1', subjectId: 'w1', action: 'BUILD', error: 'INSUFFICIENT_RESOURCES',
+    errorMessage: 'Đội không đủ tài nguyên.', droppedCount: 2,
+  }, kindById);
+
+  assert.equal(line, '✗ Xây · Thợ (w1): Đội không đủ tài nguyên (bỏ 2 lệnh sau)');
+});
+
+test('a command that ran becomes a success line; tick events are not commands', () => {
+  assert.equal(eventLine({ sequence: 1, revision: 1, commandId: 'c1', action: 'ATTACK', actorTeamId: 'TEAM_1',
+    unitId: 'm1', targetId: 'boss-1' }, kindById), '✓ Tấn công · Kiếm sĩ (m1) → Trùm hang (boss-1)');
+  assert.equal(eventLine({ sequence: 2, revision: 1, commandId: 'c2', action: 'MOVE', actorTeamId: 'TEAM_1',
+    unitId: 'x9' }, kindById), '✓ Đi · x9');
+  assert.equal(isPlayerCommand('MOVE'), true);
+  assert.equal(isPlayerCommand('TICK'), false);
+});
+
+test('pending commands are any queue with something left', () => {
+  assert.equal(hasPending({ w1: [], hq: [{}] }), true);
+  assert.equal(hasPending({ w1: [] }), false);
+  assert.equal(hasPending(undefined), false);
 });

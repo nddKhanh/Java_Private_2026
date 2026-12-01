@@ -69,8 +69,9 @@ public final class LocalRunner implements AutoCloseable {
             ));
             BotRunResult result = bot.completion().get(TIMEOUT.toSeconds() + 10, TimeUnit.SECONDS);
             String output = runOutput(result);
-            if (result.successful() && request.clearMain()) {
-                output += System.lineSeparator() + clearMain(source, code);
+            String cleared = result.successful() && request.clearMain() ? clearMain(source, code) : "";
+            if (!cleared.isEmpty()) {
+                output = output.isEmpty() ? cleared : output + System.lineSeparator() + cleared;
             }
             return new Outcome(result.successful(), output);
         } catch (IOException | ExecutionException | TimeoutException exception) {
@@ -85,7 +86,7 @@ public final class LocalRunner implements AutoCloseable {
 
     /**
      * Empties main in the saved file, keeping a copy of the code that ran in target/last-run of the project;
-     * a file the player changed during the run is left alone.
+     * a file the player changed during the run is left alone. Returns a message only when main was not emptied.
      */
     private static String clearMain(Path source, String ran) {
         try {
@@ -102,7 +103,7 @@ public final class LocalRunner implements AutoCloseable {
             Files.createDirectories(backup.getParent());
             Files.writeString(backup, ran, StandardCharsets.UTF_8);
             Files.writeString(source, cleared, StandardCharsets.UTF_8);
-            return "Đã xóa code trong main; bản vừa chạy lưu ở target/last-run/Main.java.";
+            return "";
         } catch (IOException exception) {
             return "Không xóa được code trong main: " + messageOf(exception);
         }
@@ -133,14 +134,24 @@ public final class LocalRunner implements AutoCloseable {
 
     private static String runOutput(BotRunResult result) {
         StringBuilder output = new StringBuilder();
-        append(output, result.standardOutput());
+        append(output, withoutRunnerStatus(result.standardOutput()));
         append(output, result.standardError());
         if (result.timedOut()) {
             append(output, "Bot chạy quá " + TIMEOUT.toSeconds() + " giây và đã bị dừng.");
-        } else if (output.isEmpty()) {
-            output.append(result.successful() ? "Đã gửi lệnh." : "Bot dừng với mã lỗi " + result.exitCode() + ".");
+        } else if (output.isEmpty() && !result.successful()) {
+            output.append("Bot dừng với mã lỗi ").append(result.exitCode()).append('.');
         }
         return output.toString();
+    }
+
+    /** The player's own output without the runner's connected and queued lines; the page reports each command. */
+    static String withoutRunnerStatus(String text) {
+        if (text == null) {
+            return "";
+        }
+        return text.lines()
+                .filter(line -> !line.startsWith("Đã kết nối. Đang chạy ") && !line.startsWith("Đã xếp "))
+                .collect(Collectors.joining(System.lineSeparator()));
     }
 
     private static void append(StringBuilder output, String text) {

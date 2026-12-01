@@ -108,12 +108,20 @@ Sau đó mở terminal thứ ba và để nó chạy suốt trận:
 ```
 
 1. Mở `student-bot-template` bằng IntelliJ với JDK 21, sửa `src/main/java/Main.java` rồi lưu.
+   Tệp mẫu đã import sẵn `java.util.*`, `java.util.stream.*`, `com.antcolonywars.core.*` và `GameState`.
 2. Trên trang trận đấu của chính máy này, bấm **Chạy**.
-3. Bảng **Kết quả chạy** hiện lỗi biên dịch, output Java, số lệnh đã xếp và các lệnh bị từ chối ngay khi gửi.
+3. Khung **Kết quả chạy** dưới bản đồ hiện lỗi biên dịch, output Java và mỗi lệnh một dòng ✓ hoặc ✗ kèm tên quân, ví dụ `Kiếm sĩ (m1)`.
 4. Quan sát Phaser cập nhật theo từng nhịp; bấm vào bot để xem hàng chờ của nó.
 
-Project ở thư mục khác thì nhập đường dẫn vào ô **Thư mục project**; trình duyệt nhớ giá trị này trên máy đó.
-API ngắn gồm `select`, `go`, `hit`, `mine`, `build`, `spawn`, `stay` và `state`.
+**⚙ Cài đặt** của khung có ô **Thư mục project** cho project ở thư mục khác, tùy chọn xóa code trong `main` sau khi chạy và tùy chọn đặt khung lên trên bản đồ; trình duyệt nhớ các lựa chọn này trên máy đó.
+API ngắn gồm `select`, `go`, `hit`, `mine`, `build`, `spawn`, `stay` và `state`; hướng viết bằng chữ như `"right"` hoặc bằng số.
+
+## Màn hướng dẫn
+
+Bật server, web và Desktop như trên rồi bấm **Chơi màn hướng dẫn** ở sảnh; không cần tài khoản.
+`POST /api/tutorial` tạo một trận hướng dẫn riêng trong bộ nhớ server cho trình duyệt đó; tải lại trang thì tiếp tục đúng trận.
+Màn có 17 bước, kịch bản (bản đồ, luật ghi đè, nhóm địch, lời dẫn, code mẫu, điều kiện xong) nằm ở `game-server/src/main/resources/tutorial/tutorial.json`; sửa tệp này thì khởi động lại server.
+Phần bản đồ chưa mở là đá trong trạng thái trận và không được gửi về người chơi.
 `spawn(id, type, dir)` dùng HQ hoặc BARRACKS đã chọn làm nguồn sản xuất.
 API đầy đủ phải truyền `sourceId`; overload cũ không có nguồn sẽ báo lỗi tại client trước khi gửi request.
 Desktop chỉ gửi batch sau khi chương trình kết thúc bình thường.

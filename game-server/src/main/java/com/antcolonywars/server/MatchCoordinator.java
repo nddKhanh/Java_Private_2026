@@ -160,6 +160,20 @@ public final class MatchCoordinator {
         return ticks;
     }
 
+    /** Price of every unit a team can train and every building it can build, under this match's rules. */
+    public Map<String, com.antcolonywars.core.Cost> costs() {
+        Map<String, com.antcolonywars.core.Cost> costs = new java.util.LinkedHashMap<>();
+        for (com.antcolonywars.core.UnitType type : com.antcolonywars.core.UnitType.values()) {
+            if (type != com.antcolonywars.core.UnitType.BOSS) {
+                costs.put(type.name(), setup.rules().unitCost(type));
+            }
+        }
+        for (com.antcolonywars.core.BuildingType type : com.antcolonywars.core.BuildingType.values()) {
+            costs.put(type.name(), setup.rules().buildingCost(type));
+        }
+        return costs;
+    }
+
     public int maxBatchCommands() {
         return setup.rules().commands().maxPerBatch();
     }

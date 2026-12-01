@@ -97,7 +97,7 @@ class TutorialDirectorTest {
         send(walk.toArray(ActionCommand[]::new));
         runUntilWaiting();
 
-        assertTrue(director.view().finished());
+        assertEquals("build-barracks", director.view().id());
         assertTrue(coordinator.paused());
     }
 

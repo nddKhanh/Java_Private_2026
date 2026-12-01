@@ -26,6 +26,7 @@ public class TutorialService {
     private final MatchRegistry matchRegistry;
     private final TutorialScenario scenario;
     private final RuleSet rules;
+    private final GameProfileProperties.Vision vision;
     private final SecureRandom random = new SecureRandom();
     private final Map<String, TutorialDirector> directors = new LinkedHashMap<>();
 
@@ -33,6 +34,7 @@ public class TutorialService {
         this.matchRegistry = matchRegistry;
         this.scenario = TutorialScenario.load(objectMapper);
         this.rules = scenario.ruleSet(objectMapper, profile.rules(), profile.limits().tickMillis());
+        this.vision = profile.rules() == null ? null : profile.rules().vision();
     }
 
     /** Continues the tutorial the browser already has, or starts a new one when there is none or restart is set. */
@@ -50,7 +52,7 @@ public class TutorialService {
         String newMatchId = MATCH_PREFIX + randomText(6);
         String newToken = randomText(24);
         MatchCoordinator coordinator = matchRegistry.registerTransient(scenario.setup(newMatchId, rules));
-        directors.put(newMatchId, new TutorialDirector(scenario, coordinator, newToken));
+        directors.put(newMatchId, new TutorialDirector(scenario, coordinator, newToken, vision));
         return new Started(newMatchId, newToken, false);
     }
 
