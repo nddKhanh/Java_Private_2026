@@ -30,6 +30,8 @@ import java.util.regex.Pattern;
 @Component
 public final class MapScriptParser {
     private static final Pattern MAP_PATTERN = Pattern.compile("(\\d+)[xX](\\d+)");
+    /** Largest side of a map script; 100×100 leaves room for ten teams of three players. */
+    private static final int MAX_SIZE = 100;
     private static final List<String> COLORS = List.of(
             "#2563eb", "#dc2626", "#16a34a", "#ca8a04", "#c026d3",
             "#06b6d4", "#ea580c", "#0d9488", "#7f1d1d", "#1e3a8a"
@@ -59,8 +61,8 @@ public final class MapScriptParser {
         int size = Integer.parseInt(matcher.group(1));
         int teamCount = value(script.teams());
         int accountsPerTeam = value(script.accountsPerTeam());
-        if (size < 6 || size > 50) {
-            throw invalid("Map size must be between 6x6 and 50x50");
+        if (size < 6 || size > MAX_SIZE) {
+            throw invalid("Map size must be between 6x6 and " + MAX_SIZE + "x" + MAX_SIZE);
         }
         if (teamCount < 2 || teamCount > 10) {
             throw invalid("teams must be between 2 and 10");

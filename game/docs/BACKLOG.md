@@ -33,6 +33,19 @@ Mục nào xong thì xóa hẳn khỏi file, không ghi lại diễn biến.
 
 ## C. Quyết định còn mở — cần chủ dự án chốt trước khi làm
 
+### B-11. Tấn công tự chọn mục tiêu
+
+- **Mục tiêu:** `bot.hit()` không cần hướng; bot tự đánh địch gần nhất trong tầm, ưu tiên quân rồi mới tới công trình; không có ai thì đứng yên, lệnh không bị từ chối.
+- **Nâng cao:** `bot.hit(hướng)` giữ như hiện tại; `bot.hit(x, y)` đánh đúng ô chỉ định thay vì tự chọn.
+- **Đường đạn:** bắn được chéo hoặc lệch theo đường Bresenham sẵn có; đạn dừng ở ô đầu tiên trên đường có vật cản.
+- **Khả thi:** được; chọn mục tiêu và giao thức thêm tọa độ đích là thay đổi nhỏ ở engine, SDK và Desktop.
+- **Cần chốt:** tầm đo theo hình vuông, hình thoi hay hình tròn; vật cản là ô cấm và công trình hay cả quân đồng minh; khi đứng yên vì không có ai thì có tính thời gian hồi đòn không.
+
+### B-10. Đuốc và vùng tối
+
+- **Ý tưởng:** mọi quân cầm đuốc, đuốc thợ soi xa hơn đuốc lính; ngoài tầm đuốc chỉ còn địa hình và công trình nhìn thấy lần cuối, không hiện quân.
+- **Cần chốt:** bán kính từng loại, công trình và nhà chính có soi sáng không, khán giả thấy toàn bản đồ hay không.
+
 ### B-07. Viết code trong trình soạn thảo bất kỳ
 
 - **Hiện trạng:** người chơi phải dùng ô soạn thảo của Desktop Code Studio, hoặc project IntelliJ mẫu chạy `Submit.main()`.
