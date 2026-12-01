@@ -241,7 +241,8 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                     spawnSource(request, teamId, state),
                     requireText(request.unitId()),
                     requireText(request.displayName()),
-                    request.unitType() == null || request.unitType().isBlank() ? "WORKER" : request.unitType(),
+                    request.unitType() == null || request.unitType().isBlank()
+                            ? "WORKER" : request.unitType().toUpperCase(java.util.Locale.ROOT),
                     Direction.valueOf(requireText(request.direction()))
             );
         }
@@ -258,7 +259,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             case "HARVEST" -> new HarvestCommand(request.commandId(), teamId, unitId);
             case "BUILD" -> new BuildCommand(
                     request.commandId(), teamId, unitId, requireText(request.buildingId()),
-                    BuildingType.valueOf(requireText(request.buildingType())),
+                    BuildingType.valueOf(requireText(request.buildingType()).toUpperCase(java.util.Locale.ROOT)),
                     Direction.valueOf(requireText(request.direction()))
             );
             default -> throw new IllegalArgumentException("Unknown action");

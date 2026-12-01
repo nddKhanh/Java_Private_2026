@@ -167,6 +167,7 @@ Các hướng của `go` là `1` lên, `2` phải, `3` xuống và `4` trái.
 API ngắn còn có `hit`, `mine`, `build`, `spawn` và `state`.
 `bot.hit()` tự đánh địch gần nhất trong tầm, `bot.hit(hướng)` đánh theo hướng, `bot.hit(x, y)` đánh đối tượng ở ô `(x, y)`.
 Để tạo quân, chọn HQ hoặc BARRACKS trước rồi gọi `bot.spawn(id, type, dir)`.
+Tên loại quân và công trình viết thường, ví dụ `"worker"`, `"barracks"`; viết hoa cũng được.
 HQ chỉ tạo WORKER; BARRACKS chỉ tạo MELEE, RANGED hoặc SIEGE; TOWER và WALL không thể tạo quân.
 Hai overload `spawn` cũ không có `sourceId` đã deprecated và báo lỗi ngay tại client; dùng overload đầy đủ có ID HQ/BARRACKS.
 
@@ -207,11 +208,11 @@ Mỗi dòng là một ví dụ riêng; cần chọn đúng bot bằng `bot.selec
 | Tự tấn công | `bot.hit();` | Bắn địch gần nhất trong tầm, ưu tiên quân; không có ai thì đứng yên một nhịp. |
 | Tấn công theo hướng | `bot.hit(2);` | Quét sang phải đến hết tầm; mục tiêu đầu tiên trên đường bắn nhận projectile. |
 | Tấn công một ô | `bot.hit(12, 7);` | Bắn đối tượng ở ô `(12, 7)`; ô trống hoặc ngoài tầm thì bị từ chối. |
-| Tạo quân | `bot.spawn("ranged-blue-1", "RANGED", 3);` | Chọn HQ hoặc BARRACKS trước; HQ chỉ tạo `WORKER`, BARRACKS tạo `MELEE`, `RANGED`, `SIEGE` sau khi xây xong; vùng xuất quân phải trống và không có quặng, trừ khi tạo WORKER. |
+| Tạo quân | `bot.spawn("r1", "ranged", 3);` | Chọn HQ hoặc BARRACKS trước; HQ chỉ tạo `WORKER`, BARRACKS tạo `MELEE`, `RANGED`, `SIEGE` sau khi xây xong; vùng xuất quân phải trống và không có quặng, trừ khi tạo WORKER. |
 | Khai thác | `bot.mine();` | Chỉ WORKER; đứng tại điểm tài nguyên còn trữ lượng; nhận gỗ, thịt hoặc lưu huỳnh theo loại điểm. |
-| Xây doanh trại | `bot.build("barracks-blue", "BARRACKS", 2);` | Chỉ WORKER xây được công trình; ô bên phải trống; giá và thời gian xây xem bảng model. |
-| Xây tháp | `bot.build("tower-blue", "TOWER", 3);` | Ô bên dưới trống. |
-| Xây tường | `bot.build("wall-blue", "WALL", 4);` | Ô bên trái trống. |
+| Xây doanh trại | `bot.build("bk1", "barracks", 2);` | Chỉ WORKER xây được công trình; ô bên phải trống; giá và thời gian xây xem bảng model. |
+| Xây tháp | `bot.build("tw1", "tower", 3);` | Ô bên dưới trống. |
+| Xây tường | `bot.build("wl1", "wall", 4);` | Ô bên trái trống. |
 
 Không xây được công trình lên điểm tài nguyên.
 Sau khi tạo quân mới, gọi `bot.select("ranged-blue-1");` để điều khiển quân đó.
