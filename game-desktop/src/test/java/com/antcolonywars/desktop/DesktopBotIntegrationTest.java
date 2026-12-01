@@ -11,6 +11,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.annotation.DirtiesContext;
 
+import java.nio.file.Path;
 import java.time.Duration;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -195,81 +196,24 @@ class DesktopBotIntegrationTest {
     }
 
     @Test
-    void intellijSubmissionReceivesVietnameseServerErrorLog() throws Exception {
-        try (StudentSubmissionServer submissions = new StudentSubmissionServer(
-                ignored -> java.util.concurrent.CompletableFuture.completedFuture(
-                        new StudentSubmissionResult(
-                                false,
-                                "Lệnh 1 — worker-blue — di chuyển phải: Ô đích đang bị chiếm."
-                        )
-                ),
-                0
-        )) {
-            submissions.start();
-            String body = """
-                    {"className":"Main","source":"class Main {}","pairingKey":"123456","username":"student","password":"secret","batchMode":"ATOMIC"}
-                    """;
-            HttpResponse<String> response = HttpClient.newHttpClient().send(
-                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + submissions.port() + "/submit"))
-                            .header("Content-Type", "application/json")
-                            .POST(HttpRequest.BodyPublishers.ofString(body))
-                            .build(),
-                    HttpResponse.BodyHandlers.ofString()
-            );
-
-            assertEquals(422, response.statusCode());
-            assertTrue(response.body().contains("Lệnh 1 — worker-blue — di chuyển phải"));
-            assertTrue(response.body().contains("Ô đích đang bị chiếm"));
-        }
-    }
-
-    @Test
-    void oneIntellijSubmissionRunsThroughDesktopAndReturnsServerResult() throws Exception {
-        try (StudentSubmissionServer submissions = new StudentSubmissionServer(submission ->
-                java.util.concurrent.CompletableFuture.supplyAsync(() -> {
-                    BotCompiler compiler = new BotCompiler();
-                    try (BotCompilation compilation = compiler.compile(submission.className(), submission.source());
-                         BotProcessRunner runner = new BotProcessRunner()) {
-                        if (!compilation.successful()) {
-                            return new StudentSubmissionResult(false, "Biên dịch thất bại.");
-                        }
-                        BotRunResult result = runner.start(request(
-                                compilation, "blue-token", Duration.ofSeconds(10)
-                        )).completion().get(15, TimeUnit.SECONDS);
-                        String output = result.standardOutput() + result.standardError();
-                        return new StudentSubmissionResult(result.successful(), output);
-                    } catch (Exception exception) {
-                        return new StudentSubmissionResult(false, exception.getMessage());
+    void webRunCompilesTheSavedMainAndMovesTheWorker() throws Exception {
+        Path project = savedProject("""
+                import com.antcolonywars.sdk.Bot;
+                public final class Main {
+                    public static void main(Bot bot) {
+                        bot.select("worker-blue");
+                        bot.go(2);
                     }
-                }), 0)) {
-            submissions.start();
-            String source = """
-                    import com.antcolonywars.sdk.Bot;
-                    public final class Main {
-                        public static void main(Bot bot) {
-                            bot.select("worker-blue");
-                            bot.go(2);
-                        }
-                    }
-                    """;
-            String body = new ObjectMapper().writeValueAsString(Map.of(
-                    "className", "Main",
-                    "source", source,
-                    "pairingKey", "123456",
-                    "username", "student",
-                    "password", "secret"
-            ));
+                }
+                """);
+        try (LocalRunner runner = new LocalRunner(); LocalRunServer server = new LocalRunServer(runner::run, 0)) {
+            server.start();
 
-            HttpResponse<String> response = HttpClient.newHttpClient().send(
-                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + submissions.port() + "/submit"))
-                            .header("Content-Type", "application/json")
-                            .POST(HttpRequest.BodyPublishers.ofString(body))
-                            .build(),
-                    HttpResponse.BodyHandlers.ofString()
-            );
+            HttpResponse<String> response = postRun(server, "http://192.168.1.20:5173", project);
 
             assertEquals(200, response.statusCode());
-            assertTrue(response.body().contains("Đã xếp 1 lệnh vào hàng chờ"), response.body());
+            assertEquals("http://192.168.1.20:5173", response.headers().firstValue("Access-Control-Allow-Origin").orElse(""));
+            assertTrue(new ObjectMapper().readTree(response.body()).path("ok").asBoolean(), response.body());
             try (GameClient observer = GameClient.connect(serverUrl(), "blue-token")) {
                 assertEquals(2, awaitRevision(observer, 1).snapshot().units().stream()
                         .filter(unit -> unit.id().equals("worker-blue"))
@@ -279,31 +223,52 @@ class DesktopBotIntegrationTest {
     }
 
     @Test
-    void intellijSubmissionWithoutAccountIsRejectedBeforeRunning() throws Exception {
-        java.util.concurrent.atomic.AtomicBoolean handled = new java.util.concurrent.atomic.AtomicBoolean();
-        try (StudentSubmissionServer submissions = new StudentSubmissionServer(submission -> {
-            handled.set(true);
-            return java.util.concurrent.CompletableFuture.completedFuture(
-                    new StudentSubmissionResult(true, "unexpected")
-            );
-        }, 0)) {
-            submissions.start();
-            String body = """
-                    {"className":"Main","source":"class Main {}","pairingKey":"123456","username":"student","password":"","batchMode":"ATOMIC"}
-                    """;
+    void webRunReturnsCompileErrorsAndRefusesPagesOutsideTheLocalNetwork() throws Exception {
+        Path project = savedProject("public final class Main { void broken( }");
+        try (LocalRunner runner = new LocalRunner(); LocalRunServer server = new LocalRunServer(runner::run, 0)) {
+            server.start();
 
-            HttpResponse<String> response = HttpClient.newHttpClient().send(
-                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + submissions.port() + "/submit"))
-                            .header("Content-Type", "application/json")
-                            .POST(HttpRequest.BodyPublishers.ofString(body))
+            HttpResponse<String> broken = postRun(server, "http://127.0.0.1:5173", project);
+            HttpResponse<String> foreign = postRun(server, "https://example.com", project);
+            HttpResponse<String> preflight = HttpClient.newHttpClient().send(
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + server.port() + "/run"))
+                            .header("Origin", "http://localhost:5173")
+                            .method("OPTIONS", HttpRequest.BodyPublishers.noBody())
                             .build(),
                     HttpResponse.BodyHandlers.ofString()
             );
 
-            assertEquals(400, response.statusCode());
-            assertTrue(response.body().contains("PASSWORD"));
-            assertFalse(handled.get());
+            var result = new ObjectMapper().readTree(broken.body());
+            assertFalse(result.path("ok").asBoolean());
+            assertTrue(result.path("output").asText().contains("Main.java"), broken.body());
+            assertEquals(403, foreign.statusCode());
+            assertEquals("true", preflight.headers().firstValue("Access-Control-Allow-Private-Network").orElse(""));
         }
+    }
+
+    private Path savedProject(String mainSource) throws Exception {
+        Path project = java.nio.file.Files.createTempDirectory("acw-project-");
+        Path source = project.resolve(Path.of("src", "main", "java", "Main.java"));
+        java.nio.file.Files.createDirectories(source.getParent());
+        java.nio.file.Files.writeString(source, mainSource);
+        return project;
+    }
+
+    private HttpResponse<String> postRun(LocalRunServer server, String origin, Path project) throws Exception {
+        String body = new ObjectMapper().writeValueAsString(Map.of(
+                "serverUrl", serverUrl(),
+                "matchId", "match-default",
+                "token", "blue-token",
+                "projectDirectory", project.toString()
+        ));
+        return HttpClient.newHttpClient().send(
+                HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + server.port() + "/run"))
+                        .header("Content-Type", "application/json")
+                        .header("Origin", origin)
+                        .POST(HttpRequest.BodyPublishers.ofString(body))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString()
+        );
     }
 
     /** Queued commands run one per tick after the bot process ends, so observers wait for their revision. */

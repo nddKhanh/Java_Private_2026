@@ -27,18 +27,18 @@ Mỗi phe chỉ nhận quân, boss, mũi tên, HQ và công trình của phe kh�
 Bán kính nằm ở khối `vision` của `game-rules.yml`, đo theo hình tròn từ ô gần nhất của nguồn sáng; `STATE_UPDATED` gửi kèm `vision` để viewer phủ tối, khán giả nhận state đầy đủ.
 Địa lôi tốn gỗ và lưu huỳnh, bị ẩn khỏi state gửi cho phe địch, nổ khi có quân bất kỳ bước lên và gây sát thương cho mọi unit, công trình và HQ trong 3×3 ô.
 Boss thuộc đội trung lập `NEUTRAL`, server tự điều khiển: đuổi và đánh quân trong 3 ô, cứ 2 nhịp hành động một lần, không đánh công trình hay HQ, hết mục tiêu thì về ô canh.
-Web viewer có đăng ký/đăng nhập, tạo/tìm trận, phòng chờ theo đội có mã trận và mã ghép Desktop, cột tài nguyên và lực lượng, hàng chờ lệnh, cùng hai bảng thông tin trận và nhật ký lệnh mở từ góc màn hình.
+Web viewer có đăng ký/đăng nhập, tạo/tìm trận, phòng chờ theo đội có mã trận, cột tài nguyên và lực lượng, hàng chờ lệnh, nút **Chạy** cùng các bảng kết quả chạy, thông tin trận và nhật ký lệnh mở từ góc màn hình.
 Bản đồ vẽ như hang đá có đuốc, dùng model SVG và font Be Vietnam Pro lưu trong `game-web`, hiện tọa độ, thanh máu theo `maxHp` server gửi, đèn trạng thái bot, quân lướt theo nhịp trận, hiệu ứng trúng đòn, bị phá và mìn nổ, và phóng to/kéo được.
 Khi chạy `start-web.ps1`, viewer mở trên mọi địa chỉ mạng để các máy cùng Wi-Fi truy cập bằng IPv4 của máy chủ.
 
-Desktop Code Studio dùng JavaFX để viết, biên dịch và chạy source Java local trong JVM con, sau đó tái sử dụng `GameClient` để điều khiển server.
+Desktop là tiến trình chạy ngầm không có giao diện, biên dịch và chạy source Java local trong JVM con rồi tái sử dụng `GameClient` để điều khiển server.
 
 ```text
-JavaFX editor → Java Compiler API → child JVM → GameBot/GameClient → WebSocket → server → Phaser
+Main.java đã lưu → nút Chạy trên web → POST 127.0.0.1:17321/run → Java Compiler API → child JVM → GameClient → WebSocket → server → Phaser
 ```
 
-Người học cũng có thể mở `student-bot-template` trong IntelliJ, viết `Main.main(Bot)` rồi chạy `Submit`.
-`Submit` đọc pairing key cùng tài khoản từ `.env` và gửi source qua HTTP loopback tới Desktop để tự pair, nhận token điều khiển của tài khoản, compile và chạy.
+Trang web gửi cho Desktop địa chỉ WebSocket, mã trận, session token của tài khoản đang đăng nhập và thư mục project; Desktop đọc `src/main/java/Main.java` trong thư mục đó và trả `{ ok, output }`.
+Desktop chỉ nhận yêu cầu có `Origin` là máy đó hoặc địa chỉ mạng nội bộ, trả `Access-Control-Allow-Private-Network` cho preflight của Chrome và Edge, chạy một lần mỗi lúc và dừng JVM con sau 30 giây.
 Game server chỉ nhận batch command, không nhận source hoặc class Java.
 
 Mỗi lần Run gom các hành động thành một batch rồi nối vào cuối hàng chờ của từng bot; server xác nhận ngay khi đã xếp lệnh.
@@ -82,9 +82,9 @@ Ví dụ: `http://192.168.1.23:5173/`.
 
 Đăng ký bằng username/password trên web.
 Sau khi đăng nhập, chọn **Tạo trận** để nhập JSON map script hoặc **Tìm trận** để nhập mã trận.
-Phòng chờ hiển thị mã trận, pairing key, slot tài khoản của từng đội, ghế khán giả và nút bắt đầu dành cho chủ phòng.
+Phòng chờ hiển thị mã trận, slot tài khoản của từng đội, ghế khán giả và nút bắt đầu dành cho chủ phòng.
 Người mới vào ngồi ghế khán giả rồi bấm vào một ô trống để vào đội; ghế khán giả không giới hạn số người.
-Trước khi bắt đầu có thể đổi đội hoặc ra ghế khán giả, và mỗi lần đổi chỗ thì Desktop phải Pair lại.
+Trước khi bắt đầu có thể đổi đội hoặc ra ghế khán giả.
 Khi trận đã chạy, mọi vị trí được giữ cố định để không ai đổi đội mà xem được hàng chờ lệnh của đội khác.
 
 Terminal thứ ba chạy một bot mẫu:
@@ -96,45 +96,27 @@ Terminal thứ ba chạy một bot mẫu:
 
 Viewer phải cập nhật vị trí, revision và command log mà không cần refresh.
 
-## Chạy Desktop Code Studio
+## Chạy Desktop
 
-Desktop Code Studio là cửa sổ để nhập, biên dịch và chạy chương trình Java điều khiển quân.
-Trang bản đồ chỉ hiển thị trận đấu, không có ô nhập chương trình Java.
+Desktop biên dịch và chạy chương trình Java điều khiển quân trên máy người chơi; người chơi viết code trong IDE và bấm **Chạy** trên trang trận đấu.
 Khởi động server và Phaser viewer như phần trên.
-Sau đó mở terminal thứ ba:
+Sau đó mở terminal thứ ba và để nó chạy suốt trận:
 
 ```powershell
 .\scripts\start-desktop.ps1
 ```
 
-Trong ứng dụng:
+1. Mở `student-bot-template` bằng IntelliJ với JDK 21, sửa `src/main/java/Main.java` rồi lưu.
+2. Trên trang trận đấu của chính máy này, bấm **Chạy**.
+3. Bảng **Kết quả chạy** hiện lỗi biên dịch, output Java, số lệnh đã xếp và các lệnh bị từ chối ngay khi gửi.
+4. Quan sát Phaser cập nhật theo từng nhịp; bấm vào bot để xem hàng chờ của nó.
 
-1. Với phòng tạo từ web, nhập pairing key sáu ký tự đang hiển thị trong phòng chờ cùng username và mật khẩu của tài khoản đã vào đội, rồi nhấn **Pair**.
-2. Chờ ứng dụng tự điền Server, Match code và Token điều khiển của tài khoản.
-3. Nếu không dùng pairing, vẫn có thể nhập thủ công WebSocket URL, mã phòng và session token của thành viên trận.
-4. Giữ Bot class là `Main` và source mẫu mặc định.
-5. Nhấn **Compile**; trạng thái phải chuyển thành Compiled.
-6. Nhấn **Run**; console báo số lệnh đã xếp vào hàng chờ và các lệnh bị từ chối ngay khi gửi.
-7. Quan sát Phaser cập nhật theo từng nhịp; bấm vào bot để xem hàng chờ của nó.
-
-Có thể dùng `Ctrl+B` để Compile, `Ctrl+R` để Run và `Ctrl+K` để Stop.
-
-Để dùng IntelliJ thay cho editor tích hợp:
-
-1. Mở `student-bot-template` bằng IntelliJ với JDK 21.
-2. Sao chép `.env.example` thành `.env`, rồi điền `MATCH_KEY`, `USERNAME` và `PASSWORD`.
-3. Sửa `src/main/java/Main.java`.
-4. Chạy `Submit.main()` trong khi Desktop đang mở và xem toàn bộ kết quả trong console IntelliJ.
-
+Project ở thư mục khác thì nhập đường dẫn vào ô **Thư mục project**; trình duyệt nhớ giá trị này trên máy đó.
 API ngắn gồm `select`, `go`, `hit`, `mine`, `build`, `spawn`, `stay` và `state`.
 `spawn(id, type, dir)` dùng HQ hoặc BARRACKS đã chọn làm nguồn sản xuất.
 API đầy đủ phải truyền `sourceId`; overload cũ không có nguồn sẽ báo lỗi tại client trước khi gửi request.
-Desktop chỉ gửi batch sau khi chương trình kết thúc bình thường và trả log biên dịch, Java hoặc kết quả xếp hàng chờ về console IntelliJ.
-Lệnh lỗi khi tới lượt chạy hiện trong nhật ký lệnh trên viewer.
-
-Nếu sửa source sau khi compile, ứng dụng bắt buộc compile lại trước khi Run.
-Nút Stop kết thúc ngay JVM con đang chạy và bỏ batch chưa gửi.
-Lệnh đã vào hàng chờ vẫn chạy sau khi dừng chương trình; dùng nút xóa hàng chờ trên viewer để hủy.
+Desktop chỉ gửi batch sau khi chương trình kết thúc bình thường.
+Lệnh lỗi khi tới lượt chạy hiện trong nhật ký lệnh trên viewer; lệnh đã vào hàng chờ được hủy bằng nút xóa hàng chờ trên viewer.
 
 ## Account và lobby team
 
@@ -142,11 +124,8 @@ REST API hỗ trợ đăng ký qua `POST /api/accounts`, đăng nhập qua `POST
 Web viewer gọi trực tiếp các API này; display name mặc định bằng username nên form đăng ký chỉ cần username/password.
 Lobby động dùng `POST /api/lobbies`, `POST /api/lobbies/join`, `GET /api/lobbies/{matchCode}`, `POST /api/lobbies/{matchCode}/seat` và `POST /api/lobbies/{matchCode}/start`.
 `seat` nhận `teamId` của đội muốn ngồi, hoặc `null` để ra ghế khán giả.
-Desktop pairing dùng `GET /api/desktop/pairing/{key}` để tìm server và nhận WebSocket URL, match code cùng trạng thái.
-Sau đó Desktop đăng nhập và gọi `POST /api/desktop/pairing/{key}/control` để nhận token điều khiển cho đội của tài khoản; tài khoản chưa vào trận nhận lỗi `NOT_IN_MATCH`, tài khoản đang ở ghế khán giả nhận lỗi `NO_TEAM_SEAT`.
-Token điều khiển chỉ dùng được trong trận đó và được thay mới ở mỗi lần Pair.
 Mật khẩu được lưu bằng BCrypt; session token trả về cho client chỉ được lưu dưới dạng SHA-256 trong database.
-Sau khi join team, dùng session token ở trường Token của Desktop Code Studio hoặc tham số thứ hai của `GameClient.connect`/`GameBots.connect`.
+Sau khi join team, dùng session token làm tham số thứ hai của `GameClient.connect`/`GameBots.connect`.
 Tối đa 5 account có thể join cùng team và dùng chung unit cùng state server-authoritative; account thứ 6 nhận lỗi `TEAM_FULL`.
 Các demo token `blue-token` và `red-token` vẫn hoạt động cho kịch bản local cũ.
 
@@ -241,8 +220,8 @@ Không dùng các token này cho môi trường public hoặc production.
 - Account, lobby membership, session, snapshot và event history được lưu bằng H2/Flyway; file database mặc định nằm trong `game-server/data/`.
 - Hai match được route độc lập theo `matchId`; reconnect nhận snapshot authoritative mới nhất.
 - Chưa có danh sách phòng công khai, matchmaking tự động, email verification, quên mật khẩu, backup hoặc database production.
-- Desktop Code Studio chỉ biên dịch và chạy source trên máy local; source/class không được gửi lên server.
-- JVM con có heap 64 MB, timeout cấu hình được và output giới hạn 64 KiB mỗi stream.
+- Desktop chỉ biên dịch và chạy source trên máy local; source/class không được gửi lên server.
+- JVM con có heap 64 MB, timeout 30 giây và output giới hạn 64 KiB mỗi stream.
 - Các giới hạn process không phải sandbox an toàn cho code không tin cậy.
 - Chỉ chạy source do chính người dùng tin cậy; code từ bên ngoài cần cô lập bằng hệ điều hành hoặc container.
 - Server-authoritative là kiến trúc chính.
@@ -253,10 +232,10 @@ Không dùng các token này cho môi trường public hoặc production.
 - `game-core`: state, rules, snapshot và replay thuần Java.
 - `game-server`: Spring Boot WebSocket, profile và xử lý command tuần tự.
 - `game-client-java`: SDK Java 21 có timeout và error code.
-- `student-bot-template`: project IntelliJ tối thiểu có `.env`, `Main.main(Bot)` và lớp gửi source tới Desktop.
+- `student-bot-template`: project IntelliJ tối thiểu có `Main.main(Bot)`; Desktop đọc tệp này khi người chơi bấm **Chạy**.
 - `game-demo-bots`: BlueBot, RedBot và WinningScenario.
 - `game-runner`: entry point tối thiểu chạy `BotProgram` trong JVM con.
-- `game-desktop`: JavaFX editor, compiler diagnostics và process control.
+- `game-desktop`: tiến trình chạy ngầm nhận lệnh chạy từ web qua loopback, compiler diagnostics và process control.
 - `game-web`: Phaser viewer đọc snapshot WebSocket.
 - `scripts`: lệnh chạy server, viewer, desktop, demo, đóng gói và toàn bộ test.
 

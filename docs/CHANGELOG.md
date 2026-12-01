@@ -3,6 +3,25 @@
 Ghi các thay đổi đã hoàn thành theo kết quả cuối cùng.
 Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay đổi.
 
+## 2026-12-01 — Viết code trong IDE, bấm Chạy trên web
+
+### Added
+
+- Nút **Chạy** và bảng **Kết quả chạy** trên trang trận đấu: Desktop biên dịch và chạy `Main.java` đã lưu bằng phiên đăng nhập web, lỗi và output hiện ngay trên web.
+- Ô **Thư mục project** để chạy project nằm ở thư mục khác; trình duyệt nhớ đường dẫn.
+
+### Changed
+
+- Desktop thành tiến trình chạy ngầm không có giao diện, nghe tại `127.0.0.1:17321` và chỉ nhận yêu cầu từ trang trên máy đó hoặc trong mạng nội bộ.
+
+### Removed
+
+- Giao diện JavaFX Desktop Code Studio, mã ghép Desktop, tự tìm server trong LAN, token điều khiển riêng, `Submit.java` và `.env` của project mẫu.
+
+### Verified
+
+- `.\mvnw.cmd install`, `npm test`, `npm run build` pass; trên Edge, bấm **Chạy** xếp đúng lệnh lên server thật và lỗi biên dịch hiện trong bảng **Kết quả chạy**.
+
 ## 2026-12-01 — Tấn công tự chọn mục tiêu
 
 ### Added

@@ -46,7 +46,7 @@ Cấu trúc dự kiến bổ sung cho track desktop:
 
 ```text
 ant-colony-wars/
-├── game-desktop/   # JavaFX editor, compiler orchestration và process control
+├── game-desktop/   # Tiến trình chạy ngầm nhận lệnh chạy từ web, compiler orchestration và process control
 └── game-runner/    # Entry point cho JVM con chạy bot đã biên dịch
 ```
 
@@ -584,7 +584,7 @@ Người dùng xác nhận trực tiếp Compile → Run, console bot hoàn tấ
 
 ## R7 — Editor Java trên web, chỉ khi desktop không đáp ứng
 
-- Desktop Code Studio là trải nghiệm mặc định để viết và chạy Java local.
+- Viết code trong IDE, bấm **Chạy** trên web và để Desktop chạy ngầm biên dịch, chạy local là trải nghiệm mặc định.
 - Chỉ bắt đầu editor web khi có yêu cầu sản phẩm mà desktop không đáp ứng.
 - Compiler service phải tách khỏi game server.
 - Code không tin cậy chạy trong sandbox cô lập với giới hạn CPU, RAM, thời gian, output, filesystem và network.

@@ -2,7 +2,7 @@ package com.antcolonywars.desktop;
 
 import java.util.Objects;
 
-/** One line of the Code Studio console and the color it is shown in. */
+/** One line of Desktop output and the color its level is shown in. */
 public record ConsoleLine(Level level, String text) {
     public enum Level {
         /** Compile error or exception: red. */

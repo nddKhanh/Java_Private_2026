@@ -58,7 +58,7 @@ app.innerHTML = `
     </header>
     <main>
       <section id="auth" class="auth-layout">
-        <div class="hero-copy"><p class="eyebrow">SẢNH NGƯỜI CHƠI</p><h2>Đăng nhập để tạo hoặc tìm trận</h2><p>Mỗi tài khoản giữ một vị trí trong đội. Sau khi vào phòng, nhập mã ghép Desktop cùng tài khoản này trong Desktop Code Studio để điều khiển quân.</p></div>
+        <div class="hero-copy"><p class="eyebrow">SẢNH NGƯỜI CHƠI</p><h2>Đăng nhập để tạo hoặc tìm trận</h2><p>Mỗi tài khoản giữ một vị trí trong đội. Khi trận chạy, viết Main.java trong IDE, lưu rồi bấm Chạy để Desktop trên máy này gửi lệnh cho đội của bạn.</p></div>
         <div class="auth-grid">
           <form id="login-form" class="card form-stack"><div><p class="panel-label">ĐÃ CÓ TÀI KHOẢN</p><h3>Đăng nhập</h3></div><label>Tên đăng nhập<input name="username" autocomplete="username" required minlength="3" maxlength="32"></label><label>Mật khẩu<input name="password" type="password" autocomplete="current-password" required maxlength="72"></label><button type="submit">Đăng nhập</button><p class="form-message" data-message="login"></p></form>
           <form id="register-form" class="card form-stack"><div><p class="panel-label">NGƯỜI CHƠI MỚI</p><h3>Đăng ký</h3></div><label>Tên đăng nhập<input name="username" autocomplete="username" required minlength="3" maxlength="32"></label><label>Mật khẩu<input name="password" type="password" autocomplete="new-password" required maxlength="72"></label><button type="submit">Tạo tài khoản</button><p class="form-message" data-message="register"></p></form>
@@ -75,9 +75,9 @@ app.innerHTML = `
 
       <section id="find-panel" class="card find-panel hidden"><div class="section-heading"><div><p class="eyebrow">TÌM TRẬN</p><h2>Nhập mã để tham gia</h2></div><button class="quiet-button back-dashboard" type="button">Quay lại</button></div><form id="find-form" class="form-stack narrow-form"><label>Mã trận<input name="matchCode" autocomplete="off" maxlength="6" placeholder="ABC234" required></label><button type="submit">Vào phòng chờ</button><p class="form-message" data-message="find"></p></form></section>
 
-      <section id="waiting-room" class="hidden"><div class="section-heading"><div><p class="eyebrow">PHÒNG CHỜ</p><h2>Phòng <span id="waiting-code">—</span></h2><p id="waiting-status" class="muted-copy">Đang chờ chủ phòng bắt đầu.</p><div class="code-boxes"><div class="pairing-key"><span>MÃ TRẬN</span><strong id="waiting-match-code">—</strong><small>Người chơi khác nhập mã này ở Tìm trận để vào phòng.</small></div><div class="pairing-key"><span>MÃ GHÉP DESKTOP</span><strong id="pairing-key">—</strong><small>Nhập mã này cùng tài khoản của bạn trong Desktop Code Studio.</small></div></div></div><button id="leave-waiting" class="quiet-button" type="button">Về sảnh</button></div><div id="team-grid" class="team-grid"></div><section class="card spectator-box"><div class="spectator-head"><p class="panel-label">GHẾ KHÁN GIẢ <span id="spectator-count"></span></p><button id="to-spectator" class="quiet-button hidden" type="button">Ra ghế khán giả</button></div><p id="spectator-list" class="muted-copy">Chưa có ai.</p></section><div class="waiting-actions"><button id="start-game" class="hidden" type="button">Bắt đầu trận đấu</button><button id="open-game" class="hidden" type="button">Mở bản đồ trận đấu</button><p class="form-message" data-message="waiting"></p></div></section>
+      <section id="waiting-room" class="hidden"><div class="section-heading"><div><p class="eyebrow">PHÒNG CHỜ</p><h2>Phòng <span id="waiting-code">—</span></h2><p id="waiting-status" class="muted-copy">Đang chờ chủ phòng bắt đầu.</p><div class="code-boxes"><div class="code-box"><span>MÃ TRẬN</span><strong id="waiting-match-code">—</strong><small>Người chơi khác nhập mã này ở Tìm trận để vào phòng.</small></div></div></div><button id="leave-waiting" class="quiet-button" type="button">Về sảnh</button></div><div id="team-grid" class="team-grid"></div><section class="card spectator-box"><div class="spectator-head"><p class="panel-label">GHẾ KHÁN GIẢ <span id="spectator-count"></span></p><button id="to-spectator" class="quiet-button hidden" type="button">Ra ghế khán giả</button></div><p id="spectator-list" class="muted-copy">Chưa có ai.</p></section><div class="waiting-actions"><button id="start-game" class="hidden" type="button">Bắt đầu trận đấu</button><button id="open-game" class="hidden" type="button">Mở bản đồ trận đấu</button><p class="form-message" data-message="waiting"></p></div></section>
 
-      <section id="arena" class="arena hidden"><div class="board-tools"><div class="tool-buttons"><button id="toggle-match" class="tool-button" type="button" aria-expanded="false" aria-controls="match-panel">Thông tin trận</button><button id="toggle-log" class="tool-button" type="button" aria-expanded="false" aria-controls="log-panel">Nhật ký lệnh <span id="log-count" class="log-count"></span></button><button id="toggle-guide" class="tool-button" type="button" aria-expanded="false" aria-controls="guide-panel">Hướng dẫn</button><label id="vision-view" class="tool-button vision-view hidden" title="Xem bản đồ như một đội nhìn thấy">Tầm nhìn<select id="vision-select"></select></label></div><section id="match-panel" class="panel floating-panel match-panel hidden"><p class="panel-label">TRẬN ĐẤU</p><div class="status-row"><span>Trạng thái</span><strong id="match-status">Đang chờ</strong></div><div class="status-row"><span>Mã trận</span><strong id="match-code" class="code-value">—</strong></div><div class="status-row"><span>Mã ghép Desktop</span><strong id="match-pairing" class="code-value">—</strong></div><div class="status-row"><span>Tốc độ</span><select id="speed-select" class="speed-select" title="Chỉ chủ phòng đổi được tốc độ" disabled>${[1, 2, 3, 4, 5, 6, 7, 8].map((speed) => `<option value="${speed}">${speed} lệnh/giây</option>`).join('')}</select></div><div class="status-row"><span>Lượt cập nhật</span><strong id="revision">—</strong></div><div class="status-row"><span>Đội thắng</span><strong id="winner">—</strong></div><div class="status-row"><span>Nhịp mô phỏng</span><strong id="tick">—</strong></div></section><section id="log-panel" class="panel floating-panel log-panel hidden"><div class="log-head"><p class="panel-label">NHẬT KÝ LỆNH</p></div><div class="log-filters" role="group" aria-label="Lọc nhật ký"><label class="filter-chip"><input id="log-errors" type="checkbox">Chỉ lỗi</label></div><ol id="command-log" class="command-log"><li class="empty">Chưa có lệnh nào chạy.</li></ol></section><section id="guide-panel" class="panel floating-panel guide-panel hidden"><p class="panel-label">HƯỚNG DẪN LỆNH</p><p class="muted-copy">Viết trong <code>Main.main(Bot bot)</code>; chọn bot bằng <code>bot.select(...)</code> rồi gọi lệnh.</p><div id="guide-list"></div></section></div><div class="arena-heading"><div><p class="eyebrow">TRẬN TRỰC TIẾP</p><h2 id="arena-title">match-default</h2></div><button id="change-match" class="quiet-button" type="button">Về sảnh</button></div><div class="workspace"><section class="board-card" aria-label="Bản đồ trận đấu"><div id="game"></div><div class="zoom-controls" role="group" aria-label="Phóng to bản đồ"><button id="zoom-out" class="zoom-button" type="button" title="Thu nhỏ (-)" aria-label="Thu nhỏ">−</button><span id="zoom-level" class="zoom-level">100%</span><button id="zoom-in" class="zoom-button" type="button" title="Phóng to (+)" aria-label="Phóng to">+</button><button id="zoom-reset" class="zoom-button zoom-fit" type="button" title="Xem toàn bản đồ (0)">Vừa khung</button></div><p class="zoom-hint">Lăn chuột để phóng to · kéo để di chuyển bản đồ</p><div id="result-banner" class="result-banner hidden"></div></section><aside class="sidebar"><section class="panel"><p class="panel-label">TÀI NGUYÊN</p><div id="resources" class="resources empty">Chưa có dữ liệu trận.</div></section><section class="panel"><div class="side-head"><p id="side-label" class="panel-label">LỰC LƯỢNG</p><span id="unit-count" class="unit-count"></span></div><div id="forces" class="forces empty">Chưa có dữ liệu trận.</div><div id="queue-panel" class="queue-panel hidden"></div></section></aside></div></section>
+      <section id="arena" class="arena hidden"><div class="board-tools"><div class="tool-buttons"><button id="run-code" class="tool-button run-button hidden" type="button" title="Biên dịch và chạy Main.java đã lưu bằng Desktop trên máy này">▶ Chạy</button><button id="toggle-run" class="tool-button hidden" type="button" aria-expanded="false" aria-controls="run-panel">Kết quả chạy</button><button id="toggle-match" class="tool-button" type="button" aria-expanded="false" aria-controls="match-panel">Thông tin trận</button><button id="toggle-log" class="tool-button" type="button" aria-expanded="false" aria-controls="log-panel">Nhật ký lệnh <span id="log-count" class="log-count"></span></button><button id="toggle-guide" class="tool-button" type="button" aria-expanded="false" aria-controls="guide-panel">Hướng dẫn</button><label id="vision-view" class="tool-button vision-view hidden" title="Xem bản đồ như một đội nhìn thấy">Tầm nhìn<select id="vision-select"></select></label></div><section id="run-panel" class="panel floating-panel run-panel hidden"><p class="panel-label">KẾT QUẢ CHẠY</p><label class="run-folder">Thư mục project<input id="project-folder" type="text" spellcheck="false" placeholder="Mặc định: student-bot-template"></label><p id="run-status" class="run-status">Lưu Main.java rồi bấm Chạy.</p><pre id="run-output" class="run-output hidden"></pre></section><section id="match-panel" class="panel floating-panel match-panel hidden"><p class="panel-label">TRẬN ĐẤU</p><div class="status-row"><span>Trạng thái</span><strong id="match-status">Đang chờ</strong></div><div class="status-row"><span>Mã trận</span><strong id="match-code" class="code-value">—</strong></div><div class="status-row"><span>Tốc độ</span><select id="speed-select" class="speed-select" title="Chỉ chủ phòng đổi được tốc độ" disabled>${[1, 2, 3, 4, 5, 6, 7, 8].map((speed) => `<option value="${speed}">${speed} lệnh/giây</option>`).join('')}</select></div><div class="status-row"><span>Lượt cập nhật</span><strong id="revision">—</strong></div><div class="status-row"><span>Đội thắng</span><strong id="winner">—</strong></div><div class="status-row"><span>Nhịp mô phỏng</span><strong id="tick">—</strong></div></section><section id="log-panel" class="panel floating-panel log-panel hidden"><div class="log-head"><p class="panel-label">NHẬT KÝ LỆNH</p></div><div class="log-filters" role="group" aria-label="Lọc nhật ký"><label class="filter-chip"><input id="log-errors" type="checkbox">Chỉ lỗi</label></div><ol id="command-log" class="command-log"><li class="empty">Chưa có lệnh nào chạy.</li></ol></section><section id="guide-panel" class="panel floating-panel guide-panel hidden"><p class="panel-label">HƯỚNG DẪN LỆNH</p><p class="muted-copy">Viết trong <code>Main.main(Bot bot)</code>; chọn bot bằng <code>bot.select(...)</code> rồi gọi lệnh.</p><div id="guide-list"></div></section></div><div class="arena-heading"><div><p class="eyebrow">TRẬN TRỰC TIẾP</p><h2 id="arena-title">match-default</h2></div><button id="change-match" class="quiet-button" type="button">Về sảnh</button></div><div class="workspace"><section class="board-card" aria-label="Bản đồ trận đấu"><div id="game"></div><div class="zoom-controls" role="group" aria-label="Phóng to bản đồ"><button id="zoom-out" class="zoom-button" type="button" title="Thu nhỏ (-)" aria-label="Thu nhỏ">−</button><span id="zoom-level" class="zoom-level">100%</span><button id="zoom-in" class="zoom-button" type="button" title="Phóng to (+)" aria-label="Phóng to">+</button><button id="zoom-reset" class="zoom-button zoom-fit" type="button" title="Xem toàn bản đồ (0)">Vừa khung</button></div><p class="zoom-hint">Lăn chuột để phóng to · kéo để di chuyển bản đồ</p><div id="result-banner" class="result-banner hidden"></div></section><aside class="sidebar"><section class="panel"><p class="panel-label">TÀI NGUYÊN</p><div id="resources" class="resources empty">Chưa có dữ liệu trận.</div></section><section class="panel"><div class="side-head"><p id="side-label" class="panel-label">LỰC LƯỢNG</p><span id="unit-count" class="unit-count"></span></div><div id="forces" class="forces empty">Chưa có dữ liệu trận.</div><div id="queue-panel" class="queue-panel hidden"></div></section></aside></div></section>
     </main>
     <footer>Trạng thái trận đấu được xác nhận bởi Java server.</footer>
   </div>`;
@@ -85,6 +85,9 @@ app.innerHTML = `
 const lanHost = window.location.hostname || 'localhost';
 const socketProtocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
 const httpProtocol = window.location.protocol === 'https:' ? 'https' : 'http';
+/** Desktop listens only on this machine; the page talks to it directly. */
+const DESKTOP_URL = 'http://127.0.0.1:17321';
+const PROJECT_FOLDER_KEY = 'acw-project-folder';
 const socketBase = import.meta.env.VITE_GAME_WS_URL ?? `${socketProtocol}://${lanHost}:8080/game`;
 const httpBase = import.meta.env.VITE_GAME_HTTP_URL ?? `${httpProtocol}://${lanHost}:8080`;
 let battleScene = new BattleScene();
@@ -105,6 +108,9 @@ let currentAccount: Account | null = null;
 let currentLobby: LobbyView | null = null;
 let lobbyPoll: number | null = null;
 let viewerTeamId: string | null = null;
+/** Match and token of the open arena, sent to Desktop when the player presses Chạy. */
+let arenaMatchId = '';
+let arenaToken = '';
 /** Last state message, so a spectator can switch whose torchlight the board shows. */
 let latestMessage: StateUpdatedMessage | null = null;
 /** Team whose torchlight a spectator watches; empty shows the whole map. */
@@ -150,6 +156,13 @@ function bindForms(): void {
   document.querySelector('#zoom-reset')?.addEventListener('click', () => battleScene.resetZoom());
   bindToggle('#toggle-match', '#match-panel');
   bindToggle('#toggle-log', '#log-panel');
+  bindToggle('#toggle-run', '#run-panel');
+  const folder = document.querySelector<HTMLInputElement>('#project-folder');
+  if (folder) {
+    folder.value = window.localStorage.getItem(PROJECT_FOLDER_KEY) ?? '';
+    folder.addEventListener('change', () => window.localStorage.setItem(PROJECT_FOLDER_KEY, folder.value.trim()));
+  }
+  document.querySelector('#run-code')?.addEventListener('click', () => void runCode());
   bindToggle('#toggle-guide', '#guide-panel', 'guide-open');
   renderGuide(PALETTE.info);
   document.querySelector<HTMLSelectElement>('#vision-select')?.addEventListener('change', (event) => {
@@ -378,7 +391,6 @@ async function changeSpeed(speed: number): Promise<void> {
 function renderLobby(lobby: LobbyView): void {
   setText('#waiting-code', lobby.matchCode);
   setText('#waiting-match-code', lobby.matchCode);
-  setText('#pairing-key', lobby.pairingKey);
   const waiting = lobby.status === 'WAITING';
   const ownTeam = lobby.teams.find((team) => team.members.some((member) => member.accountId === lobby.currentAccountId));
   const status = !waiting ? 'Trận đã bắt đầu, các vị trí đã được giữ cố định.'
@@ -424,13 +436,14 @@ async function loadMatches(): Promise<void> {
 }
 
 function startMatch(matchId: string, token: string): void {
+  arenaMatchId = matchId;
+  arenaToken = token;
   stopLobbyPoll();
   gameSocket?.disconnect();
   game?.destroy(true);
   setText('#arena-title', matchId);
   const lobby = currentLobby?.matchCode === matchId ? currentLobby : null;
   setText('#match-code', matchId);
-  setText('#match-pairing', lobby?.pairingKey ?? '—');
   const speedSelect = document.querySelector<HTMLSelectElement>('#speed-select');
   if (speedSelect) {
     speedSelect.disabled = !lobby?.owner;
@@ -494,6 +507,54 @@ function resetArena(): void {
   setText('#log-count', '');
 }
 
+/**
+ * Asks Desktop on this machine to compile and run the saved Main.java with this page's session;
+ * the source never leaves the machine and errors show in the run panel.
+ */
+async function runCode(): Promise<void> {
+  const button = document.querySelector<HTMLButtonElement>('#run-code');
+  const panel = document.querySelector<HTMLElement>('#run-panel');
+  const output = document.querySelector<HTMLElement>('#run-output');
+  const status = document.querySelector<HTMLElement>('#run-status');
+  if (!button || !panel || !output || !status) return;
+  button.disabled = true;
+  status.className = 'run-status';
+  status.textContent = 'Đang biên dịch và chạy…';
+  output.classList.add('hidden');
+  try {
+    const response = await fetch(`${DESKTOP_URL}/run`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        serverUrl: socketBase,
+        matchId: arenaMatchId,
+        token: arenaToken,
+        projectDirectory: document.querySelector<HTMLInputElement>('#project-folder')?.value.trim() ?? '',
+      }),
+    });
+    const result = await response.json() as { ok: boolean; output: string };
+    status.classList.add(result.ok ? 'ok' : 'error');
+    status.textContent = result.ok ? 'Đã gửi lệnh.' : 'Có lỗi, xem chi tiết bên dưới.';
+    output.textContent = result.output;
+    output.classList.toggle('hidden', !result.output);
+    output.classList.toggle('error', !result.ok);
+    if (!result.ok) openPanel('#toggle-run', panel);
+  } catch {
+    status.classList.add('error');
+    status.textContent = 'Không kết nối được Desktop. Chạy .\\scripts\\start-desktop.ps1 trên máy này rồi bấm lại.';
+    openPanel('#toggle-run', panel);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function openPanel(buttonSelector: string, panel: HTMLElement): void {
+  panel.classList.remove('hidden');
+  const button = document.querySelector<HTMLButtonElement>(buttonSelector);
+  button?.setAttribute('aria-expanded', 'true');
+  button?.classList.add('active');
+}
+
 /** Players see their faction's torchlight; a spectator sees everything unless a team is picked. */
 function drawBoard(message: StateUpdatedMessage): void {
   const team = viewerTeamId ?? spectatorView;
@@ -542,6 +603,8 @@ function receiveState(message: StateUpdatedMessage): void {
   // The server knows which team this connection plays for; the forces and queue panels follow it.
   viewerTeamId = message.viewerTeamId ?? null;
   latestMessage = message;
+  document.querySelector('#run-code')?.classList.toggle('hidden', viewerTeamId === null);
+  document.querySelector('#toggle-run')?.classList.toggle('hidden', viewerTeamId === null);
   updateVisionSelect(message);
   drawBoard(message);
   const newRejections = (message.rejections ?? []).filter((rejection) => !seenRejections.has(rejection.commandId));
