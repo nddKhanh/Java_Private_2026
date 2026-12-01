@@ -46,26 +46,39 @@ class TutorialDirectorTest {
     }
 
     @Test
+    void theSetupStepWaitsForContinueAndIgnoresCode() {
+        assertEquals("setup", director.view().id());
+        assertFalse(director.onBatch());
+        assertTrue(director.onContinue());
+        assertEquals(2, director.view().step());
+        assertTrue(director.view().waiting());
+    }
+
+    @Test
     void startsPausedWithTheHeadquartersAloneAndTheRestOfTheMapClosed() {
         MatchState state = coordinator.state();
 
         assertTrue(coordinator.paused());
         assertTrue(director.view().waiting());
         assertEquals(1, director.view().step());
+        assertEquals(List.of("desktop"), director.view().checks());
         assertTrue(state.units().stream().noneMatch(unit -> unit.teamId().equals(PLAYER)));
         assertEquals(Terrain.GROUND, Terrain.at(state.terrain(), new Position(6, 20)));
         assertEquals(Terrain.BLOCKED, Terrain.at(state.terrain(), new Position(9, 17)));
+        assertTrue(director.closedIds(state).containsAll(List.of("wood-1", "enemy-hq")));
+        assertFalse(director.closedIds(state).contains("hq"));
     }
 
     @Test
     void reachesTheGoalsByWhatHappensEvenOnARoundaboutPath() {
+        director.onContinue();
         send(new SpawnCommand(id(), PLAYER, "hq", "w1", "w1", "WORKER", Direction.RIGHT));
         runUntilWaiting();
-        assertEquals(2, director.view().step());
+        assertEquals(3, director.view().step());
 
         send(new BuildCommand(id(), PLAYER, "w1", "bk1", BuildingType.BARRACKS, Direction.DOWN));
         runUntilWaiting();
-        assertEquals(3, director.view().step());
+        assertEquals(4, director.view().step());
         assertEquals(Terrain.GROUND, Terrain.at(coordinator.state().terrain(), new Position(9, 17)));
 
         // Down and back up before heading for the wood: a longer walk still counts.
@@ -90,18 +103,20 @@ class TutorialDirectorTest {
 
     @Test
     void stopsWithTheHintWhenEverythingIsIdleShortOfTheGoal() {
+        director.onContinue();
         send(new SpawnCommand(id(), PLAYER, "hq", "w1", "w1", "WORKER", Direction.RIGHT));
         runUntilWaiting();
         send(move(Direction.UP));
         runUntilWaiting();
 
-        assertEquals(2, director.view().step());
+        assertEquals(3, director.view().step());
         assertNotNull(director.view().hint());
         assertTrue(coordinator.paused());
     }
 
     @Test
     void retryGoesBackToTheStartOfTheStep() {
+        director.onContinue();
         send(new SpawnCommand(id(), PLAYER, "hq", "w1", "w1", "WORKER", Direction.RIGHT));
         runUntilWaiting();
         Position start = worker().position();
@@ -117,6 +132,7 @@ class TutorialDirectorTest {
 
     @Test
     void closedCellsAreRockSoUnitsCannotLeaveTheOpenArea() {
+        director.onContinue();
         send(new SpawnCommand(id(), PLAYER, "hq", "w1", "w1", "WORKER", Direction.RIGHT));
         runUntilWaiting();
         send(move(Direction.RIGHT), move(Direction.RIGHT), move(Direction.RIGHT));

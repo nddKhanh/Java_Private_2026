@@ -449,6 +449,9 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                             && !factionOf(state, building.teamId()).equals(viewerFaction))
                     .forEach(mine -> hidden.add(mine.id()));
         }
+        // The tutorial keeps what lies outside its open area off the player's screen.
+        Set<String> closed = tutorial(state.matchId()).map(director -> director.closedIds(state)).orElse(Set.of());
+        hidden.addAll(closed);
         List<GameEvent> visibleEvents = events.stream()
                 .filter(event -> !hidden.contains(event.unitId())
                         && (event.targetId() == null || !hidden.contains(event.targetId())))
@@ -462,6 +465,15 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             for (int index = buildings.size() - 1; index >= 0; index--) {
                 if (hidden.contains(buildings.get(index).path("id").asText())) {
                     buildings.remove(index);
+                }
+            }
+        }
+        for (String list : List.of("units", "headquarters", "resourceNodes")) {
+            if (!closed.isEmpty() && payload.path("state").path(list) instanceof com.fasterxml.jackson.databind.node.ArrayNode items) {
+                for (int index = items.size() - 1; index >= 0; index--) {
+                    if (closed.contains(items.get(index).path("id").asText())) {
+                        items.remove(index);
+                    }
                 }
             }
         }

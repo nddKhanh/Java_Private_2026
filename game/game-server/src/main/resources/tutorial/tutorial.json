@@ -119,11 +119,30 @@
   "bosses": [],
   "steps": [
     {
+      "id": "setup",
+      "title": "Chuẩn bị",
+      "message": "Trong màn này bạn điều khiển quân bằng một chương trình Java nhỏ. Trước khi chơi, làm ba việc:\n1. Bật Desktop: mở PowerShell trong thư mục game, chạy lệnh dưới đây và để cửa sổ đó mở suốt lúc chơi. Desktop biên dịch và chạy code của bạn trên chính máy này.\n`.\\scripts\\start-desktop.ps1`\n2. Mở thư mục {student-bot-template} bằng IntelliJ (hoặc trình soạn thảo bất kỳ), rồi mở tệp {src/main/java/Main.java}. Mọi lệnh bạn viết nằm trong hàm `main(Bot bot)`.\n3. Viết code xong thì lưu tệp, sau đó bấm nút ▶ Chạy ở góc trên bên trái màn hình này. Lỗi biên dịch và dòng in ra hiện trong khung Kết quả chạy ngay dưới bản đồ.",
+      "mode": "continue",
+      "view": {
+        "x": 2,
+        "y": 17,
+        "w": 6,
+        "h": 6
+      },
+      "checks": [
+        "desktop"
+      ],
+      "ui": [
+        "run-code",
+        "run-panel"
+      ]
+    },
+    {
       "id": "spawn-worker",
       "title": "Thợ đầu tiên",
-      "message": "Đây là nhà chính của bạn, id là \"hq\". Nhà chính chỉ tạo được thợ. Chọn nhà chính rồi tạo một thợ ở ô bên phải.",
-      "example": "bot.select(\"hq\");\nbot.spawn(\"w1\", \"worker\", 2);",
-      "hint": "Nhà chính chưa tạo được thợ. Kiểm tra id \"hq\", loại \"worker\" và ô bên cạnh còn trống.",
+      "message": "Lần chạy đầu tiên. Đây là nhà chính của bạn, id là `\"hq\"`; nhà chính chỉ tạo được thợ. Trong {Main.java}, viết các dòng tô sáng vào trong hàm `main` (xóa các dòng cũ trong hàm đó), lưu tệp rồi bấm ▶ Chạy. Khung Kết quả chạy dưới bản đồ sẽ in \"Xin chào\" và nhà chính tạo một thợ có id `\"w1\"` ở ô bên phải.",
+      "example": "import com.antcolonywars.sdk.Bot;\n\npublic final class Main {\n    public static void main(Bot bot) {\n+        System.out.println(\"Xin chào\");\n+        bot.select(\"hq\");\n+        bot.spawn(\"w1\", \"worker\", 2);\n    }\n}",
+      "hint": "Nhà chính chưa tạo được thợ. Xem lỗi ở khung Kết quả chạy dưới bản đồ; kiểm tra đã lưu {Main.java}, id `\"hq\"` và loại `\"worker\"`.",
       "mode": "code",
       "view": {
         "x": 2,
@@ -138,6 +157,9 @@
         "select",
         "spawn-worker"
       ],
+      "ui": [
+        "run-code"
+      ],
       "done": {
         "unitCount": {
           "type": "WORKER",
@@ -148,9 +170,9 @@
     {
       "id": "build-without-wood",
       "title": "Xây doanh trại",
-      "message": "Muốn có quân chiến đấu, đội cần một doanh trại (BARRACKS). Chọn thợ vừa tạo và cho nó xây doanh trại ở ô bên dưới.",
+      "message": "Code vừa chạy vẫn còn trong {Main.java}: nếu bấm ▶ Chạy lần nữa, nhà chính sẽ tạo thợ thêm một lần. Bật ô \"Xóa code trong main sau khi chạy\" ở khung Kết quả chạy để Desktop tự làm trống hàm `main` sau mỗi lần chạy thành công; bản vừa chạy vẫn được lưu ở {target/last-run/Main.java}.\nGiờ tới việc chính: muốn có quân chiến đấu, đội cần một doanh trại (`\"barracks\"`). Chọn thợ `\"w1\"` vừa tạo và cho nó xây doanh trại ở ô bên dưới.",
       "example": "bot.select(\"w1\");\nbot.build(\"bk1\", \"barracks\", 3);",
-      "hint": "Thợ chưa nhận lệnh xây. Chọn đúng id của thợ rồi gọi build.",
+      "hint": "Thợ chưa nhận lệnh xây. Chọn đúng id của thợ bằng `bot.select` rồi gọi `bot.build`.",
       "mode": "code",
       "view": {
         "x": 2,
@@ -160,6 +182,9 @@
       },
       "guide": [
         "build-barracks"
+      ],
+      "ui": [
+        "clear-main-option"
       ],
       "done": {
         "rejected": {
@@ -171,7 +196,7 @@
     {
       "id": "harvest-wood",
       "title": "Đi lấy gỗ",
-      "message": "Lệnh xây bị từ chối vì đội chưa có gỗ: doanh trại cần 150 gỗ. Bản đồ vừa mở rộng và lộ ra mỏ gỗ. Đưa thợ đứng lên mỏ rồi khai thác cho đủ 150 gỗ. Chỉ thợ mới đứng được trên ô quặng.",
+      "message": "Lệnh xây bị từ chối vì đội chưa có gỗ: doanh trại cần 150 gỗ. Bản đồ vừa mở rộng và lộ ra mỏ gỗ. Đưa thợ đứng lên mỏ bằng `bot.go` rồi khai thác bằng `bot.mine` cho đủ 150 gỗ. Chỉ thợ mới đứng được trên ô quặng.",
       "example": "bot.select(\"w1\");\nfor (int i = 0; i < 3; i++) bot.go(1);\nfor (int i = 0; i < 3; i++) bot.go(2);\nfor (int i = 0; i < 6; i++) bot.mine();",
       "hint": "Chưa đủ 150 gỗ. Thợ phải đứng đúng trên ô mỏ gỗ mới khai thác được.",
       "mode": "code",
