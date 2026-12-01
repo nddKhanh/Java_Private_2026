@@ -22,6 +22,7 @@ HQ chỉ sản xuất WORKER; BARRACKS sản xuất MELEE, RANGED và SIEGE.
 Projectile giữ tọa độ đích lúc khai hỏa, đi từng ô ngang hoặc dọc theo đường thẳng, bị công trình và ô cấm chặn, bay qua sông và cầu, không đuổi theo mục tiêu.
 TOWER tự bắn mục tiêu địch gần nhất trong phạm vi 5 ô, bỏ qua cầu và địa lôi.
 Map script khai `terrain` (`.` đất, `#` ô cấm, `~` sông) và `bosses`; quân chỉ đi trên đất hoặc cầu, cầu chỉ xây trên sông, công trình khác chỉ xây trên đất.
+Chỉ WORKER đứng được trên ô quặng; quân khác, boss và công trình không đè lên quặng, lệnh đi hoặc tạo quân vào đó bị từ chối với `RESOURCE_BLOCKED`.
 Chỉ WORKER tấn công được cầu, của đội nào cũng được; cầu về 0 HP thì quân đứng trên đó chết đuối.
 Mỗi phe chỉ nhận quân, boss, mũi tên, HQ và công trình của phe khác nằm trong ánh đuốc của mình; mỏ ngoài vùng sáng vẫn có vị trí nhưng không có `amount`.
 Bán kính nằm ở khối `vision` của `game-rules.yml`, đo theo hình tròn từ ô gần nhất của nguồn sáng; `STATE_UPDATED` gửi kèm `vision` để viewer phủ tối, khán giả nhận state đầy đủ.

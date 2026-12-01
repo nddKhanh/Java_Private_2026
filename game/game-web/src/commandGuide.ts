@@ -59,6 +59,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
         details: [
           DIRECTION,
           'Mỗi ô chỉ có tối đa một quân; không đi vào ô cấm, sông chưa có cầu, hay ô đã có quân, nhà chính hoặc công trình.',
+          'Chỉ Thợ đứng được trên ô quặng; quân khác phải đi vòng.',
           'Xe nỏ và boss đi chậm hơn các quân khác.',
           'Bước lên địa lôi thì mìn nổ.',
         ],

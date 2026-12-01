@@ -13,7 +13,7 @@ Ant Colony Wars là game chiến thuật 2D trong đó chương trình Java gử
 - Mỗi unit, HQ và công trình có hàng chờ lệnh riêng trên server; bot chạy lệnh kế tiếp khi xong lệnh trước.
 - Mỗi lệnh mất số nhịp theo luật: quân đi nhanh chậm khác nhau, có thời gian hồi giữa hai đòn, khai thác, xây và luyện quân đều mất thời gian.
 - Công trình đang xây hiện dạng mờ, nhận đòn nhưng chưa hoạt động; thợ bận tới khi xây xong.
-- Mỗi ô chỉ chứa tối đa một quân; xe nỏ gây gấp đôi sát thương lên công trình và nhà chính.
+- Mỗi ô chỉ chứa tối đa một quân; chỉ thợ đứng được trên ô quặng, quân khác và công trình không đè lên quặng; xe nỏ gây gấp đôi sát thương lên công trình và nhà chính.
 - Chủ phòng chỉnh tốc độ trận từ 1 đến 8 nhịp mỗi giây, mặc định 4 nhịp mỗi giây (250 ms một nhịp).
 - Mỗi lần Run chỉ nối lệnh vào cuối hàng chờ; lệnh lỗi khi tới lượt sẽ bỏ các lệnh còn lại của đúng bot đó trong đúng lần gửi đó.
 - Bấm vào bot của đội mình trên viewer để xem hàng chờ và xóa toàn bộ lệnh đang chờ; lệnh bị từ chối hiện màu cam trong nhật ký.

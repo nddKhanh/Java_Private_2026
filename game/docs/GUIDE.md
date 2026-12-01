@@ -202,12 +202,12 @@ Mỗi dòng là một ví dụ riêng; cần chọn đúng bot bằng `bot.selec
 | Muốn thực hiện | Lệnh trong `Main.main` | Điều kiện hoặc kết quả |
 |---|---|---|
 | Chọn bot | `bot.select("worker-blue");` | Quân, HQ hoặc công trình thuộc đội đang điều khiển. |
-| Đi một ô | `bot.go(2);` | Ô đích trống và nằm trong bản đồ. |
+| Đi một ô | `bot.go(2);` | Ô đích trống và nằm trong bản đồ; chỉ WORKER đứng được trên ô quặng. |
 | Đứng chờ | `bot.stay();` | Giữ nguyên vị trí một nhịp. |
 | Tự tấn công | `bot.hit();` | Bắn địch gần nhất trong tầm, ưu tiên quân; không có ai thì đứng yên một nhịp. |
 | Tấn công theo hướng | `bot.hit(2);` | Quét sang phải đến hết tầm; mục tiêu đầu tiên trên đường bắn nhận projectile. |
 | Tấn công một ô | `bot.hit(12, 7);` | Bắn đối tượng ở ô `(12, 7)`; ô trống hoặc ngoài tầm thì bị từ chối. |
-| Tạo quân | `bot.spawn("ranged-blue-1", "RANGED", 3);` | Chọn HQ hoặc BARRACKS trước; HQ chỉ tạo `WORKER`, BARRACKS tạo `MELEE`, `RANGED`, `SIEGE` sau khi xây xong; vùng xuất quân phải trống. |
+| Tạo quân | `bot.spawn("ranged-blue-1", "RANGED", 3);` | Chọn HQ hoặc BARRACKS trước; HQ chỉ tạo `WORKER`, BARRACKS tạo `MELEE`, `RANGED`, `SIEGE` sau khi xây xong; vùng xuất quân phải trống và không có quặng, trừ khi tạo WORKER. |
 | Khai thác | `bot.mine();` | Chỉ WORKER; đứng tại điểm tài nguyên còn trữ lượng; nhận gỗ, thịt hoặc lưu huỳnh theo loại điểm. |
 | Xây doanh trại | `bot.build("barracks-blue", "BARRACKS", 2);` | Chỉ WORKER xây được công trình; ô bên phải trống; giá và thời gian xây xem bảng model. |
 | Xây tháp | `bot.build("tower-blue", "TOWER", 3);` | Ô bên dưới trống. |
