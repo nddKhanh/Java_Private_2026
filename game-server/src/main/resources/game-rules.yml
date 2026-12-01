@@ -70,8 +70,8 @@ game:
           hp: 50
           damage: 12
           range: 6
-          meat-cost: 60
-          wood-cost: 100
+          meat-cost: 80
+          wood-cost: 150
           size: 2
           move-ticks: 4
           attack-ticks: 10
