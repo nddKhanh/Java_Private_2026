@@ -24,6 +24,7 @@ Mục nào xong thì xóa hẳn khỏi file, không ghi lại diễn biến.
   4. Đèn xanh và cam của bot trên bản đồ; phóng hai ngón trên màn hình cảm ứng.
 - **Nhật ký lệnh:** chỉ có các dòng từ lúc mở viewer, vì server chỉ gửi sự kiện mới.
 - **Hướng dẫn có hình, phần trang trí:**
+  - Chụp lại ảnh trong `GUIDE.md` khi giao diện ổn định: chưa có khung Kết quả chạy dưới bản đồ, bảng giá và màn hướng dẫn.
   - Ảnh Desktop có ô số đỏ như ảnh web, kèm ảnh console có màu.
   - Banner đầu `GUIDE.md` vẽ từ bộ model, biểu tượng nhỏ cho từng mục, hộp "Mẹo" và "Lưu ý", chú giải màu nhật ký; hiển thị đúng trên GitHub.
 - **Công cụ:**

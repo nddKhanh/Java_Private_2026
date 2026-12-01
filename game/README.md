@@ -119,7 +119,7 @@ README cấp gốc là điểm vào chính của dự án.
 Khi cập nhật README cấp gốc về cách dùng, chức năng, trạng thái hoặc quy trình, bắt buộc cập nhật đồng thời [`docs/GUIDE.md`](docs/GUIDE.md), [`docs/README.md`](docs/README.md) và [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
 Nếu thay đổi làm lệch phase, tiêu chí nghiệm thu hoặc giới hạn kiểm chứng, cập nhật thêm [`docs/roadmap.md`](docs/roadmap.md), [`docs/PROGRESS.md`](docs/PROGRESS.md) và [`plan.md`](plan.md).
 Mỗi thay đổi tài liệu phải giữ link, command, số test và trạng thái chức năng nhất quán giữa các file liên quan.
-Sau khi cập nhật, chạy `git diff --check` và ghi commit bằng tiếng Anh có trailer `Co-Authored-By`.
+Sau khi cập nhật, chạy `git diff --check` và ghi commit bằng tiếng Anh, không thêm trailer `Co-Authored-By`.
 
 ## Giới hạn hiện tại
 
