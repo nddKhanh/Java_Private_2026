@@ -31,6 +31,7 @@ export interface GuideSection {
 }
 
 const DIRECTION = 'Hướng: 1 lên, 2 phải, 3 xuống, 4 trái.';
+const RANGE = 'Tầm tính bằng số ô ngang cộng số ô dọc; cung thủ và xe nỏ bắn xa hơn, mỗi quân phải chờ một lúc giữa hai đòn.';
 const PLACE = 'Đặt ở ô kề bot theo hướng đã chọn; ô đó phải trống.';
 const TRAIN_TIME = 'Luyện mất một lúc; trong lúc đó nơi xuất quân không nhận lệnh khác.';
 const BUILD_TIME = 'Xây mất một lúc: công trình hiện mờ, chưa hoạt động, và thợ bận cho tới khi xong.';
@@ -65,16 +66,38 @@ export const GUIDE_SECTIONS: GuideSection[] = [
       },
       {
         icon: { action: 'attack' },
+        syntax: 'bot.hit();',
+        purpose: 'Tự tấn công địch gần nhất trong tầm, ưu tiên quân rồi mới tới công trình.',
+        condition: 'Bot là quân.',
+        details: [
+          RANGE,
+          'Không có địch trong tầm thì bot đứng yên một nhịp, lệnh không bị từ chối.',
+          'Đạn bay theo đường thẳng tới mục tiêu, kể cả chéo; trúng ô cấm hoặc công trình đầu tiên trên đường.',
+          'Boss cũng là mục tiêu; không tự đánh cầu.',
+        ],
+        example: 'bot.hit();',
+      },
+      {
+        icon: { action: 'attack' },
         syntax: 'bot.hit(hướng);',
         purpose: 'Tấn công đối tượng địch đầu tiên theo hướng.',
         condition: 'Bot là quân; có địch trong tầm trên đường thẳng theo hướng đó.',
         details: [
           DIRECTION,
-          'Cung thủ và xe nỏ bắn xa hơn các quân khác; mỗi quân phải chờ một lúc giữa hai đòn.',
-          'Đạn bay qua sông và cầu, bị ô cấm chặn.',
-          'Boss cũng là mục tiêu; Thợ đánh được cầu của bất kỳ đội nào.',
+          'Thợ đánh được cầu của bất kỳ đội nào.',
         ],
         example: 'bot.hit(4);',
+      },
+      {
+        icon: { action: 'attack' },
+        syntax: 'bot.hit(x, y);',
+        purpose: 'Tấn công đối tượng ở ô chỉ định.',
+        condition: 'Bot là quân; ô có địch hoặc cầu (với Thợ) và nằm trong tầm.',
+        details: [
+          RANGE,
+          'Đếm ô theo số cột phía trên và số hàng bên trái bản đồ.',
+        ],
+        example: 'bot.hit(12, 7);',
       },
       { icon: { action: 'wait' }, syntax: 'bot.stay();', purpose: 'Đứng yên một nhịp.' },
     ],

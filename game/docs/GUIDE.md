@@ -174,6 +174,7 @@ public final class Main {
 
 Các hướng của `go` là `1` lên, `2` phải, `3` xuống và `4` trái.
 API ngắn còn có `hit`, `mine`, `build`, `spawn` và `state`.
+`bot.hit()` tự đánh địch gần nhất trong tầm, `bot.hit(hướng)` đánh theo hướng, `bot.hit(x, y)` đánh đối tượng ở ô `(x, y)`.
 Để tạo quân, chọn HQ hoặc BARRACKS trước rồi gọi `bot.spawn(id, type, dir)`.
 HQ chỉ tạo WORKER; BARRACKS chỉ tạo MELEE, RANGED hoặc SIEGE; TOWER và WALL không thể tạo quân.
 API `BotProgram`/`GameBot` đầy đủ bên dưới vẫn được giữ để tương thích.
@@ -244,6 +245,8 @@ Mỗi dòng là một ví dụ riêng; cần đưa quân tới vị trí phù h�
 | Đi một ô | `bot.move(Direction.RIGHT);` | Ô đích trống và nằm trong bản đồ. |
 | Đứng chờ | `bot.waitTurn();` | Giữ nguyên vị trí. |
 | Tấn công | `bot.attack("ranged-blue-1", Direction.RIGHT);` | Quét sang phải đến hết tầm; mục tiêu đầu tiên trên đường bắn nhận projectile. |
+| Tự tấn công | `bot.attackNearest();` | Bắn địch gần nhất trong tầm, ưu tiên quân; không có ai thì đứng yên một nhịp. |
+| Tấn công một ô | `bot.attackAt(12, 7);` | Bắn đối tượng ở ô `(12, 7)`; ô trống hoặc ngoài tầm thì bị từ chối. |
 | Chờ đạn chạm mục tiêu | `bot.awaitSimulationIdle();` | Chờ toàn bộ projectile hiện tại kết thúc trước khi đọc HP hoặc winner. |
 | Tạo quân | `bot.spawn("barracks-blue", "ranged-blue-1", "Linh danh xa", UnitType.RANGED, Direction.DOWN);` | HQ chỉ tạo `WORKER`; BARRACKS tạo `MELEE`, `RANGED`, `SIEGE`, sau khi xây xong; vùng xuất quân phải trống; giá xem bảng model. |
 | Khai thác | `bot.harvest();` | Chỉ WORKER; đứng tại điểm tài nguyên còn trữ lượng; nhận gỗ, thịt hoặc lưu huỳnh theo loại điểm. |
@@ -405,6 +408,8 @@ Nút **Hướng dẫn** cạnh nhật ký lệnh liệt kê lệnh Java cho từ
 
 - [x] Tấn công quân đối phương trong tầm.
 - [x] Tấn công nhà chính đối phương trong tầm.
+- [x] Gọi `bot.hit()` để tự đánh địch gần nhất, ưu tiên quân; không có ai thì bot đứng yên một nhịp.
+- [x] Gọi `bot.hit(x, y)` để bắn chéo vào đối tượng ở ô chỉ định trong tầm.
 - [x] Nhìn thấy projectile di chuyển theo nhịp mô phỏng mặc định 250 ms.
 - [x] Làm giảm HP của mục tiêu.
 - [x] Hạ quân đối phương khi HP về 0.

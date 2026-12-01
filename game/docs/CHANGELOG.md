@@ -3,6 +3,18 @@
 Ghi các thay đổi đã hoàn thành theo kết quả cuối cùng.
 Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay đổi.
 
+## 2026-12-01 — Tấn công tự chọn mục tiêu
+
+### Added
+
+- `bot.hit()` tự đánh địch gần nhất trong tầm, ưu tiên quân rồi mới tới công trình; không có ai thì bot đứng yên một nhịp.
+- `bot.hit(x, y)` đánh đối tượng ở ô chỉ định, bắn được chéo; API đầy đủ có `attackNearest()` và `attackAt(x, y)`.
+- Bảng Hướng dẫn trong trận có thêm hai cách tấn công mới.
+
+### Verified
+
+- `.\mvnw.cmd install`, `npm test`, `npm run build` pass.
+
 ## 2026-12-01 — Đuốc và vùng tối
 
 ### Added
