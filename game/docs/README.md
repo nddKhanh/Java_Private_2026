@@ -18,10 +18,14 @@ Server là nguồn sự thật duy nhất cho movement, damage, HP và winner.
 Phaser chỉ render snapshot và không tự tính gameplay.
 Bot có thể spawn `WORKER`, `MELEE`, `RANGED`, `SIEGE`; lệnh attack nhận mã quân và hướng, rồi server chọn mục tiêu đầu tiên trong tầm trên đường bắn.
 HQ chỉ sản xuất WORKER; BARRACKS sản xuất MELEE, RANGED và SIEGE.
-Projectile giữ tọa độ đích lúc khai hỏa, đi từng ô ngang hoặc dọc theo đường thẳng, bị công trình chặn và không đuổi theo mục tiêu.
-TOWER tự bắn mục tiêu địch gần nhất trong phạm vi 5 ô.
-Web viewer có đăng ký/đăng nhập, tạo/tìm trận, phòng chờ theo đội, cùng bảng trạng thái revision, tick, lực lượng, hàng chờ lệnh, nhật ký lệnh và kết quả trận.
-Bản đồ dùng model SVG và font Be Vietnam Pro lưu trong `game-web`, hiện tọa độ, thanh máu theo `maxHp` server gửi, đèn trạng thái bot, quân và đạn trượt giữa các ô, hiệu ứng trúng đòn và bị phá, và phóng to/kéo được.
+Projectile giữ tọa độ đích lúc khai hỏa, đi từng ô ngang hoặc dọc theo đường thẳng, bị công trình và ô cấm chặn, bay qua sông và cầu, không đuổi theo mục tiêu.
+TOWER tự bắn mục tiêu địch gần nhất trong phạm vi 5 ô, bỏ qua cầu và địa lôi.
+Map script khai `terrain` (`.` đất, `#` ô cấm, `~` sông) và `bosses`; quân chỉ đi trên đất hoặc cầu, cầu chỉ xây trên sông, công trình khác chỉ xây trên đất.
+Chỉ WORKER tấn công được cầu, của đội nào cũng được; cầu về 0 HP thì quân đứng trên đó chết đuối.
+Địa lôi tốn gỗ và lưu huỳnh, bị ẩn khỏi state gửi cho phe địch, nổ khi có quân bất kỳ bước lên và gây sát thương cho mọi unit, công trình và HQ trong 3×3 ô.
+Boss thuộc đội trung lập `NEUTRAL`, server tự điều khiển: đuổi và đánh quân trong 3 ô, cứ 2 nhịp hành động một lần, không đánh công trình hay HQ, hết mục tiêu thì về ô canh.
+Web viewer có đăng ký/đăng nhập, tạo/tìm trận, phòng chờ theo đội có mã trận và mã ghép Desktop, cột tài nguyên và lực lượng, hàng chờ lệnh, cùng hai bảng thông tin trận và nhật ký lệnh mở từ góc màn hình.
+Bản đồ vẽ như hang đá có đuốc, dùng model SVG và font Be Vietnam Pro lưu trong `game-web`, hiện tọa độ, thanh máu theo `maxHp` server gửi, đèn trạng thái bot, quân lướt theo nhịp trận, hiệu ứng trúng đòn, bị phá và mìn nổ, và phóng to/kéo được.
 Khi chạy `start-web.ps1`, viewer mở trên mọi địa chỉ mạng để các máy cùng Wi-Fi truy cập bằng IPv4 của máy chủ.
 
 Desktop Code Studio dùng JavaFX để viết, biên dịch và chạy source Java local trong JVM con, sau đó tái sử dụng `GameClient` để điều khiển server.
@@ -194,7 +198,8 @@ Map, match list, team, faction, màu, token demo, unit, HQ, resource node, build
 Thông số cân bằng và giới hạn hàng chờ nằm riêng trong `game-server/src/main/resources/game-rules.yml`, mỗi biến có chú thích.
 Đổi giá trị thì tăng `version` trong file đó; trận đã lưu theo phiên bản cũ sẽ được tạo lại từ đầu.
 
-Profile mặc định dùng bản đồ 50×50, mỗi đội khởi đầu 100 gỗ và 100 thịt, và nhịp mô phỏng 250 ms (`limits.tick-millis`).
+Profile mặc định dùng bản đồ 50×50, mỗi đội khởi đầu 100 gỗ, 100 thịt và 0 lưu huỳnh, và nhịp mô phỏng mặc định 250 ms (`limits.tick-millis`).
+Chủ phòng đổi tốc độ trận đang chạy từ 1 đến 8 lệnh mỗi giây qua `POST /api/lobbies/{matchCode}/speed`; viewer có ô chọn tương ứng.
 Danh sách `headquarters` để trống thì HQ tự đặt: phe đầu ở mép trái, phe sau ở mép phải, đội đầu tiên của mỗi phe ở hai góc đối nhau và các đội còn lại cách đều dọc mép.
 Khối `starter-pack` khai báo quân, mỏ và công trình mà mỗi đội nhận quanh HQ.
 Mỏ và công trình đặt theo độ lệch so với HQ, tự đảo chiều ở nửa xa của bản đồ để hướng vào trong.

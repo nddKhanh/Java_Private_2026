@@ -3,6 +3,29 @@
 Ghi các thay đổi đã hoàn thành theo kết quả cuối cùng.
 Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay đổi.
 
+## 2026-12-01 — Hang đá: địa hình, cầu, địa lôi, boss và tốc độ trận
+
+### Added
+
+- Map script có `terrain` với ô cấm và sông, và `bosses` đặt boss trung lập 2×2 canh mỏ.
+- Công trình cầu xây trên sông và địa lôi ẩn với phe địch, nổ 3×3 ô.
+- Tài nguyên lưu huỳnh, dùng để chế tạo địa lôi.
+- Chủ phòng chỉnh tốc độ trận từ 1 đến 8 lệnh mỗi giây.
+- Phòng chờ và màn trận hiện mã trận cùng mã ghép Desktop.
+
+### Changed
+
+- Bản đồ vẽ như hang đá có đuốc, sông thấp hơn mặt đất, tường biên và tường đá ở ô cấm.
+- Xe nỏ nhìn từ trên xuống quay bốn hướng, người lật trái phải, quân lướt theo nhịp trận, đạn là mũi tên.
+- Gỗ, thịt và lưu huỳnh có model nằm trên mặt đất; tên đối tượng hiện bằng tiếng Việt kèm tiếng Anh.
+- Thông tin trận và nhật ký lệnh mở bằng nút ở góc màn hình; nhật ký chỉ giữ lệnh của đội mình.
+- Cột phải hiện tài nguyên và số quân từng loại trên giới hạn quân của đội.
+
+### Verified
+
+- `npm test`, `npm run build` và biên dịch Java pass; bot kiểm chạy trên trận thật đạt 16 mục về tốc độ, địa hình, cầu, lưu huỳnh và địa lôi.
+- Boss đuổi, đánh quân, bỏ qua HQ và về chỗ canh trên trận thật.
+
 ## 2026-11-30 — Đồ họa đợt 4: hướng dẫn có hình
 
 ### Added

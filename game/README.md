@@ -8,9 +8,11 @@ Ant Colony Wars là game chiến thuật 2D trong đó chương trình Java gử
 - Chức năng hiện có gồm MOVE, WAIT, ATTACK, SPAWN, HARVEST, BUILD và GET_STATE.
 - SPAWN hỗ trợ WORKER, MELEE, RANGED và SIEGE; ATTACK nhận mã quân cùng hướng và quét mục tiêu đầu tiên đến hết tầm đánh.
 - Server là nguồn sự thật duy nhất cho vị trí, HP, damage, resource, building, revision và winner.
-- Mỗi unit, HQ và công trình có hàng chờ lệnh riêng trên server; mỗi nhịp 250 ms mỗi bot chạy đúng một lệnh.
+- Mỗi unit, HQ và công trình có hàng chờ lệnh riêng trên server; mỗi nhịp mỗi bot chạy đúng một lệnh.
+- Chủ phòng chỉnh tốc độ trận từ 1 đến 8 lệnh mỗi giây cho mỗi bot, mặc định 4 lệnh mỗi giây (250 ms một nhịp).
 - Mỗi lần Run chỉ nối lệnh vào cuối hàng chờ; lệnh lỗi khi tới lượt sẽ bỏ các lệnh còn lại của đúng bot đó trong đúng lần gửi đó.
 - Bấm vào bot của đội mình trên viewer để xem hàng chờ và xóa toàn bộ lệnh đang chờ; lệnh bị từ chối hiện màu cam trong nhật ký.
+- Nhật ký lệnh của người chơi chỉ giữ lệnh của đội mình; khán giả thấy mọi đội.
 - R4.1 thêm footprint 2×2 cho SIEGE, projectile và nhịp mô phỏng mặc định 250 ms.
 - R5 thêm account, đăng nhập, lobby team, session token và H2/Flyway để phục hồi state cùng lịch sử trận sau khi khởi động lại.
 - R6 hoàn thiện 10 đội/2 phe, hai match độc lập, tối đa 5 account cùng đội và reconnect theo snapshot mới nhất.
@@ -20,8 +22,12 @@ Ant Colony Wars là game chiến thuật 2D trong đó chương trình Java gử
 - Desktop pairing nhận một key sáu ký tự cùng tài khoản để tự tìm server trong LAN, điền match code và nhận token điều khiển riêng của tài khoản.
 - P1 cho phép viết `Main.main(Bot)` trong project IntelliJ mẫu rồi chạy `Submit` để Desktop tự pair, compile, chạy source local và trả kết quả về console IntelliJ.
 - P2 bắt buộc nguồn sản xuất theo HQ/BARRACKS, cho công trình chặn và nhận damage, tower tự bắn tầm 5 và projectile khóa tọa độ đích theo Bresenham.
-- Tài nguyên gồm gỗ và thịt: quân tốn thịt, công trình tốn gỗ, SIEGE tốn cả hai; mỗi đội chỉ nhận kho của chính đội mình, kể cả với đồng minh.
-- HQ tự đặt ở góc và dọc mép bản đồ; mỗi đội nhận một quân thợ ở ô ngẫu nhiên sát HQ cùng mỏ gỗ và mỏ thịt.
+- Tài nguyên gồm gỗ, thịt và lưu huỳnh: quân tốn thịt, công trình tốn gỗ, SIEGE tốn cả thịt và gỗ, địa lôi tốn thêm lưu huỳnh; mỗi đội chỉ nhận kho của chính đội mình, kể cả với đồng minh.
+- HQ tự đặt ở góc và dọc mép bản đồ; mỗi đội nhận một quân thợ ở ô ngẫu nhiên sát HQ cùng mỏ gỗ, mỏ thịt và mỏ lưu huỳnh.
+- Map script khai địa hình theo lưới ký tự: ô cấm chặn mọi thứ, sông chặn quân và công trình nhưng để đạn bay qua.
+- Thợ xây cầu trên sông để quân đi qua; thợ của đội nào cũng phá được cầu, cầu sập thì quân trên cầu chết đuối.
+- Địa lôi ẩn với phe địch và nổ lên 3×3 ô khi có quân bất kỳ bước lên.
+- Boss trung lập 2×2 do map script đặt, canh mỏ: đuổi đánh quân trong 3 ô với nửa tốc độ, không đánh công trình, hết mục tiêu thì về chỗ canh.
 - Thông số cân bằng (HP, sát thương, tầm, giá, tháp, kinh tế) nằm trong `game-server/src/main/resources/game-rules.yml`.
 
 ## Kiến trúc
@@ -59,7 +65,7 @@ Mở ba cửa sổ PowerShell tại thư mục gốc, chạy mỗi lệnh dướ
 Máy chủ mở viewer tại `http://127.0.0.1:5173/`; các máy cùng Wi-Fi mở `http://IP_MAY_CHU:5173/`.
 Ví dụ: `http://192.168.1.23:5173/`.
 Token demo mặc định là `blue-token` và `red-token`.
-Profile mặc định có bản đồ 50×50, 10 đội thuộc 2 phe, mỗi đội khởi đầu 100 gỗ và 100 thịt, tối đa 50 đơn vị mỗi đội và tối đa 5 account cùng điều khiển một đội.
+Profile mặc định có bản đồ 50×50, 10 đội thuộc 2 phe, mỗi đội khởi đầu 100 gỗ, 100 thịt và 0 lưu huỳnh, tối đa 50 đơn vị mỗi đội và tối đa 5 account cùng điều khiển một đội.
 Hai match `match-default` và `match-training` được tạo từ cùng profile; Java client chọn match bằng overload `GameClient.connect(url, token, matchId)`.
 
 Trên web, đăng ký bằng username/password hoặc đăng nhập tài khoản đã có.
@@ -118,6 +124,6 @@ Sau khi cập nhật, chạy `git diff --check` và ghi commit bằng tiếng An
 - Chưa có xác minh email, quên mật khẩu, thu hồi mọi session hoặc giới hạn số account mỗi team.
 - Chưa có load test quy mô lớn hoặc kiểm thử trực quan projectile trên nhiều trình duyệt.
 - HQ chỉ sản xuất WORKER; BARRACKS sản xuất MELEE/RANGED/SIEGE; đạn xuyên đồng minh nhưng va chạm đối tượng địch, còn mỗi TOWER tự bắn tối đa một phát mỗi giây trong tầm 5.
-- Viewer vẽ từng loại unit và công trình bằng model SVG tự vẽ theo màu đội, có thanh máu `HP/maxHp`, đèn trạng thái bot, số tọa độ, phóng to bằng lăn chuột và kéo để di chuyển, quân và đạn trượt giữa các ô, hiệu ứng trúng đòn và bị phá; font và model nằm trong repo, không tải tài nguyên từ Internet.
+- Viewer vẽ bản đồ như hang đá có đuốc, sông thấp hơn mặt đất và tường biên, cùng model SVG tự vẽ theo màu đội cho mọi unit, công trình và tài nguyên; có thanh máu `HP/maxHp`, đèn trạng thái bot, số tọa độ, phóng to và kéo, quân lướt theo nhịp trận, xe nỏ quay bốn hướng, mũi tên bay theo hướng bắn, hiệu ứng trúng đòn, bị phá và mìn nổ; font và model nằm trong repo, không tải tài nguyên từ Internet.
 - Desktop Code Studio chỉ nên chạy source do người dùng tin cậy.
 - Hàng chờ lệnh chỉ nằm trong bộ nhớ server; khởi động lại server thì các lệnh đang chờ mất, state trận vẫn được phục hồi.
