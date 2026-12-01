@@ -45,16 +45,23 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
 
     private final MatchRegistry matchRegistry;
     private final ObjectMapper objectMapper;
+    /** Torchlight radii; null shows every connection the whole map. */
+    private final GameProfileProperties.Vision vision;
     private final Set<WebSocketSession> sessions = ConcurrentHashMap.newKeySet();
 
     @Autowired
-    public GameWebSocketHandler(MatchRegistry matchRegistry, ObjectMapper objectMapper) {
+    public GameWebSocketHandler(MatchRegistry matchRegistry, ObjectMapper objectMapper, GameProfileProperties profile) {
+        this(matchRegistry, objectMapper, profile.rules() == null ? null : profile.rules().vision());
+    }
+
+    GameWebSocketHandler(MatchRegistry matchRegistry, ObjectMapper objectMapper, GameProfileProperties.Vision vision) {
         this.matchRegistry = matchRegistry;
         this.objectMapper = objectMapper;
+        this.vision = vision;
     }
 
     GameWebSocketHandler(MatchCoordinator coordinator, ObjectMapper objectMapper) {
-        this(new MatchRegistry(coordinator), objectMapper);
+        this(new MatchRegistry(coordinator), objectMapper, (GameProfileProperties.Vision) null);
     }
 
     @Override
@@ -352,6 +359,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     /**
      * Every connection sees the stock, queues and failed commands of its own team only;
      * other teams, allies included, lose their stock, and players never see enemy mines.
+     * Players see other factions only inside their faction's torchlight; spectators see the whole map.
      */
     private void sendState(
             WebSocketSession session,
@@ -370,26 +378,40 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                 .map(RejectionMessage::onTurn)
                 .toList();
         MatchCoordinator coordinator = coordinator(session);
-        java.util.Set<String> hiddenMines = new java.util.HashSet<>();
+        java.util.Set<String> hidden = new java.util.HashSet<>();
+        java.util.Set<String> dimResources = java.util.Set.of();
+        MatchState visible = state;
+        if (viewerTeamId != null && vision != null) {
+            VisionFilter.View view = VisionFilter.apply(state, viewerTeamId, vision);
+            visible = view.state();
+            hidden.addAll(view.hiddenIds());
+            dimResources = view.dimResourceIds();
+        }
         if (viewerTeamId != null) {
             String viewerFaction = factionOf(state, viewerTeamId);
             state.buildings().stream()
                     .filter(building -> building.type() == BuildingType.MINE
                             && !factionOf(state, building.teamId()).equals(viewerFaction))
-                    .forEach(mine -> hiddenMines.add(mine.id()));
+                    .forEach(mine -> hidden.add(mine.id()));
         }
         List<GameEvent> visibleEvents = events.stream()
-                .filter(event -> event.targetId() == null || !hiddenMines.contains(event.targetId()))
+                .filter(event -> !hidden.contains(event.unitId())
+                        && (event.targetId() == null || !hidden.contains(event.targetId())))
                 .toList();
         ObjectNode payload = objectMapper.valueToTree(StateUpdatedMessage.from(
-                viewerTeamId, state, visibleEvents, queues, ownRejections, coordinator.speed(),
-                coordinator.maxUnitsPerTeam(), coordinator.moveTicks()
+                viewerTeamId, visible, visibleEvents, queues, ownRejections, coordinator.speed(),
+                coordinator.maxUnitsPerTeam(), coordinator.moveTicks(), vision
         ));
-        if (!hiddenMines.isEmpty() && payload.path("state").path("buildings") instanceof com.fasterxml.jackson.databind.node.ArrayNode buildings) {
+        if (!hidden.isEmpty() && payload.path("state").path("buildings") instanceof com.fasterxml.jackson.databind.node.ArrayNode buildings) {
             for (int index = buildings.size() - 1; index >= 0; index--) {
-                if (hiddenMines.contains(buildings.get(index).path("id").asText())) {
+                if (hidden.contains(buildings.get(index).path("id").asText())) {
                     buildings.remove(index);
                 }
+            }
+        }
+        for (JsonNode node : payload.path("state").path("resourceNodes")) {
+            if (node instanceof ObjectNode resource && dimResources.contains(resource.path("id").asText())) {
+                resource.remove("amount");
             }
         }
         for (JsonNode team : payload.path("state").path("teams")) {

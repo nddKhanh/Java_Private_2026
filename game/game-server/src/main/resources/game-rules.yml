@@ -5,7 +5,7 @@ game:
   profile:
     rules:
       # Rules version stored with every saved match.
-      version: r10-2
+      version: r10-3
       # Living units one team may own at the same time; ten teams share one map.
       max-units-per-team: 30
 
@@ -139,3 +139,15 @@ game:
         range: 5
         # Time between two shots of the same tower, rounded up to whole simulation ticks.
         cooldown-millis: 1000
+
+      # Torchlight: each team sees only cells lit by its faction, measured as a circle from the nearest cell of the source.
+      # Units, bosses, buildings and arrows of other factions outside the light are not sent to players; spectators see everything.
+      vision:
+        # Radius of every headquarters and building, finished or not.
+        buildings: 10
+        # Radius per unit type; bosses give no light.
+        units:
+          WORKER: 7
+          MELEE: 4
+          RANGED: 4
+          SIEGE: 8
