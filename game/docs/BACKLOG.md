@@ -31,18 +31,7 @@ Mục nào xong thì xóa hẳn khỏi file, không ghi lại diễn biến.
   - Kiểm chuyển động: `node scripts/check-viewer-animation.mjs <thư mục ảnh> <thư mục game>`, server dùng `GAME_DB_URL=jdbc:h2:mem:ant-colony-wars`.
   - Máy phát triển không có Chrome; các script dùng Edge headless qua DevTools Protocol.
 
-## C. Quyết định còn mở — cần chủ dự án chốt trước khi làm
-
-### B-07. Viết code trong trình soạn thảo bất kỳ
-
-- **Hiện trạng:** người chơi phải dùng ô soạn thảo của Desktop Code Studio, hoặc project IntelliJ mẫu chạy `Submit.main()`.
-- **Mục tiêu:** một file mẫu mà người chơi mở bằng IDE hay trình soạn thảo nào cũng chạy được.
-- **Hướng có thể chọn:**
-  - Desktop theo dõi một file người chơi chọn và nút Run luôn biên dịch bản đã lưu.
-  - File mẫu tự chứa một lớp nhỏ chỉ dùng thư viện chuẩn của JDK 21 để gửi lệnh tới Desktop qua loopback, chạy được bằng `java Main.java` hay nút Run của IDE bất kỳ.
-- **Cần chốt:** chọn hướng gửi code, file mẫu đặt ở đâu và có giữ project IntelliJ mẫu hiện tại không.
-
-## D. App hướng dẫn chạy local (B-08) — làm khi game thật hoàn thành
+## C. App hướng dẫn chạy local (B-08) — làm khi game thật hoàn thành
 
 Làm sau để không phải đồng bộ hai bản trong lúc luật và giao diện còn đổi.
 
@@ -50,8 +39,8 @@ Làm sau để không phải đồng bộ hai bản trong lúc luật và giao d
 - **Đã chốt:**
   - App tách riêng khỏi bản chơi thật; máy người chơi tự làm server, không cần máy chủ dự án.
   - Phát hành bằng file zip cho Windows, kèm JRE, không cần cài Java, Node hay Maven.
-  - Tái hiện gần nhất với game thật: viết code ở Desktop Code Studio hoặc IntelliJ, bản đồ và hướng dẫn hiện trên web.
-  - Bỏ mọi thông số kết nối (server, match code, token, pairing key, tài khoản); Desktop và `Submit` của IntelliJ tự tìm server local.
+  - Tái hiện gần nhất với game thật: viết code trong IDE, bấm **Chạy** trên web, bản đồ và hướng dẫn hiện trên web.
+  - Không có thông số kết nối nào phải nhập: web và Desktop chạy ngầm trên cùng máy, như bản chơi thật.
   - Chỉ tập trung vào trải nghiệm chơi; tài khoản, LAN và phòng chờ để cho bản chơi thật.
   - Mỗi bước kiểm lệnh người chơi gửi, hoặc kết quả sau lệnh, có khớp kỳ vọng không; server hay web kiểm đều được, chọn cách gọn nhất khi làm.
   - Các bước dự kiến: làm quen bản đồ, đi tới ô chỉ định, lấy gỗ và thịt, xây BARRACKS, xuất quân, tiêu diệt kẻ địch, phá HQ.
@@ -60,7 +49,7 @@ Làm sau để không phải đồng bộ hai bản trong lúc luật và giao d
   - Đối thủ: bot di chuyển theo kịch bản cố định khớp với bước hướng dẫn, hoặc không có bot, chỉ có công trình địch đứng yên.
 - **Đóng gói:** dựa trên `scripts/package-desktop.ps1` (`jpackage` app-image); server phục vụ luôn bản build web, JRE phải có `jdk.compiler` để biên dịch code người chơi.
 
-## E. Rủi ro triển khai — chỉ ưu tiên nếu chạy trên máy chung hoặc public
+## D. Rủi ro triển khai — chỉ ưu tiên nếu chạy trên máy chung hoặc public
 
 1. **Code Java của người chơi không được sandbox:** `BotProcessRunner` chỉ giới hạn heap, thời gian và output; tiến trình vẫn đọc/ghi file và gọi mạng theo tài khoản OS.
    Chấp nhận được khi mỗi người chỉ chạy code của chính mình trên máy riêng.

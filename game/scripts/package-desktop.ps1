@@ -55,12 +55,13 @@ try {
         "--type", "app-image",
         "--dest", $packageDirectory,
         "--input", $inputDirectory,
-        "--name", "AntColonyCodeStudio",
+        "--name", "AntColonyDesktop",
         "--main-jar", "game-desktop-0.1.0-SNAPSHOT.jar",
-        "--main-class", "com.antcolonywars.desktop.CodeStudioLauncher",
+        "--main-class", "com.antcolonywars.desktop.DesktopMain",
+        "--win-console",
         "--add-modules", "jdk.compiler,jdk.httpserver",
         "--jlink-options", "--strip-debug --no-man-pages --no-header-files",
-        "--description", "Local Java bot editor for Ant Colony Wars",
+        "--description", "Local Java bot runner for Ant Colony Wars",
         "--vendor", "Ant Colony Wars"
     )
     & $jpackage @arguments
@@ -68,8 +69,8 @@ try {
         exit $LASTEXITCODE
     }
 
-    $appImage = Join-Path $packageDirectory "AntColonyCodeStudio"
-    $launcher = Join-Path $appImage "AntColonyCodeStudio.exe"
+    $appImage = Join-Path $packageDirectory "AntColonyDesktop"
+    $launcher = Join-Path $appImage "AntColonyDesktop.exe"
     $childJava = Join-Path $appImage "runtime\bin\java.exe"
     if (-not (Test-Path -LiteralPath $launcher) -or -not (Test-Path -LiteralPath $childJava)) {
         throw "The app image is missing its launcher or child JVM executable."

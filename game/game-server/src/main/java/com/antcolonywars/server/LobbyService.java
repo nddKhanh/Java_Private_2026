@@ -21,7 +21,6 @@ import java.util.Optional;
 @Service
 public class LobbyService {
     private static final char[] CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".toCharArray();
-    private static final char[] PAIRING_KEY_ALPHABET = "23456789".toCharArray();
 
     private final JdbcTemplate jdbcTemplate;
     private final AccountService accountService;
@@ -65,13 +64,12 @@ public class LobbyService {
     public LobbyView create(String sessionToken, String mapScript) {
         AccountService.Account account = accountService.requireAccount(sessionToken);
         String matchCode = createUniqueCode();
-        String pairingKey = createUniquePairingKey();
         MapScriptParser.ParsedMap parsed = mapScriptParser.parse(matchCode, mapScript);
         MatchSetup setup = parsed.setup();
         jdbcTemplate.update(
-                "INSERT INTO game_lobby(match_code, pairing_key, owner_account_id, setup_json, map_script, status, accounts_per_team, created_at_ms) "
-                        + "VALUES (?, ?, ?, ?, ?, 'WAITING', ?, ?)",
-                matchCode, pairingKey, account.id(), writeSetup(setup), mapScript,
+                "INSERT INTO game_lobby(match_code, owner_account_id, setup_json, map_script, status, accounts_per_team, created_at_ms) "
+                        + "VALUES (?, ?, ?, ?, 'WAITING', ?, ?)",
+                matchCode, account.id(), writeSetup(setup), mapScript,
                 parsed.accountsPerTeam(), clock.millis()
         );
         for (Team team : setup.teams()) {
@@ -145,10 +143,8 @@ public class LobbyService {
                 throw new ApiException(HttpStatus.CONFLICT, "TEAM_FULL", "This team is already full");
             }
         }
-        // A Desktop paired for the old seat must pair again.
         jdbcTemplate.update(
-                "UPDATE game_lobby_member SET team_id = ?, joined_at_ms = ?, control_token_hash = NULL "
-                        + "WHERE match_code = ? AND account_id = ?",
+                "UPDATE game_lobby_member SET team_id = ?, joined_at_ms = ? WHERE match_code = ? AND account_id = ?",
                 target, clock.millis(), code, account.id()
         );
         return viewFor(account, code);
@@ -199,14 +195,7 @@ public class LobbyService {
         if (!code.matches("[A-Z2-9]{6}")) {
             return null;
         }
-        // Control needs a Desktop control token or the session of a seated member.
-        Optional<String> controlledTeam = jdbcTemplate.query(
-                "SELECT team_id FROM game_lobby_member WHERE match_code = ? AND control_token_hash = ? AND team_id IS NOT NULL",
-                (resultSet, rowNumber) -> resultSet.getString("team_id"), code, accountService.tokenHash(token.trim())
-        ).stream().findFirst();
-        if (controlledTeam.isPresent()) {
-            return controlledTeam.get();
-        }
+        // Control needs the session of a seated member.
         return accountService.findAccount(token)
                 .flatMap(account -> currentTeam(code, account.id()))
                 .flatMap(team -> team)
@@ -233,47 +222,6 @@ public class LobbyService {
         return count != null && count > 0;
     }
 
-    public PairingView pair(String pairingKey, String serverHost, int serverPort) {
-        LobbyRow lobby = lobbyByPairingKey(pairingKey);
-        String host = serverHost.contains(":") ? "[" + serverHost + "]" : serverHost;
-        return new PairingView(
-                "ws://" + host + ":" + serverPort + "/game",
-                lobby.matchCode(), lobby.status()
-        );
-    }
-
-    /** Issues a new control token for the caller's team; earlier tokens of this account stop working. */
-    @Transactional
-    public DesktopControl desktopControl(String sessionToken, String pairingKey) {
-        AccountService.Account account = accountService.requireAccount(sessionToken);
-        LobbyRow lobby = lobbyByPairingKey(pairingKey);
-        String teamId = currentTeam(lobby.matchCode(), account.id())
-                .orElseThrow(() -> new ApiException(
-                        HttpStatus.FORBIDDEN, "NOT_IN_MATCH", "Join the match before pairing Desktop"
-                ))
-                .orElseThrow(() -> new ApiException(
-                        HttpStatus.FORBIDDEN, "NO_TEAM_SEAT", "Pick a team slot before pairing Desktop"
-                ));
-        String controlToken = accountService.createToken();
-        jdbcTemplate.update(
-                "UPDATE game_lobby_member SET control_token_hash = ? WHERE match_code = ? AND account_id = ?",
-                accountService.tokenHash(controlToken), lobby.matchCode(), account.id()
-        );
-        return new DesktopControl(lobby.matchCode(), teamId, controlToken);
-    }
-
-    private LobbyRow lobbyByPairingKey(String pairingKey) {
-        String key = pairingKey == null ? "" : pairingKey.trim().toUpperCase(Locale.ROOT);
-        if (!key.matches("[A-Z2-9]{6}")) {
-            throw pairingNotFound();
-        }
-        return jdbcTemplate.query(
-                "SELECT match_code, pairing_key, owner_account_id, setup_json, status, accounts_per_team "
-                        + "FROM game_lobby WHERE pairing_key = ?",
-                (resultSet, rowNumber) -> lobbyRow(resultSet), key
-        ).stream().findFirst().orElseThrow(this::pairingNotFound);
-    }
-
     private LobbyView viewFor(AccountService.Account account, String matchCode) {
         LobbyRow lobby = requireLobby(matchCode);
         if (currentTeam(matchCode, account.id()).isEmpty()) {
@@ -291,7 +239,7 @@ public class LobbyService {
                 matchCode
         );
         return new LobbyView(
-                lobby.matchCode(), lobby.pairingKey(), lobby.status(), account.id(),
+                lobby.matchCode(), lobby.status(), account.id(),
                 lobby.ownerAccountId().equals(account.id()), teams, members(matchCode, null)
         );
     }
@@ -318,7 +266,7 @@ public class LobbyService {
 
     private LobbyRow lockLobby(String matchCode) {
         return jdbcTemplate.query(
-                "SELECT match_code, pairing_key, owner_account_id, setup_json, status, accounts_per_team FROM game_lobby "
+                "SELECT match_code, owner_account_id, setup_json, status, accounts_per_team FROM game_lobby "
                         + "WHERE match_code = ? FOR UPDATE",
                 (resultSet, rowNumber) -> lobbyRow(resultSet), matchCode
         ).stream().findFirst().orElseThrow(() -> notFound());
@@ -326,7 +274,7 @@ public class LobbyService {
 
     private LobbyRow requireLobby(String matchCode) {
         return jdbcTemplate.query(
-                "SELECT match_code, pairing_key, owner_account_id, setup_json, status, accounts_per_team "
+                "SELECT match_code, owner_account_id, setup_json, status, accounts_per_team "
                         + "FROM game_lobby WHERE match_code = ?",
                 (resultSet, rowNumber) -> lobbyRow(resultSet), matchCode
         ).stream().findFirst().orElseThrow(() -> notFound());
@@ -334,7 +282,7 @@ public class LobbyService {
 
     private LobbyRow lobbyRow(java.sql.ResultSet resultSet) throws java.sql.SQLException {
         return new LobbyRow(
-                resultSet.getString("match_code"), resultSet.getString("pairing_key"),
+                resultSet.getString("match_code"),
                 resultSet.getString("owner_account_id"),
                 resultSet.getString("setup_json"), resultSet.getString("status"),
                 resultSet.getInt("accounts_per_team")
@@ -343,10 +291,6 @@ public class LobbyService {
 
     private ApiException notFound() {
         return new ApiException(HttpStatus.NOT_FOUND, "MATCH_NOT_FOUND", "Match code was not found");
-    }
-
-    private ApiException pairingNotFound() {
-        return new ApiException(HttpStatus.NOT_FOUND, "PAIRING_KEY_NOT_FOUND", "Pairing key was not found");
     }
 
     private String normalizeCode(String matchCode) {
@@ -370,24 +314,8 @@ public class LobbyService {
         throw new IllegalStateException("Could not allocate a unique match code");
     }
 
-    private String createUniquePairingKey() {
-        for (int attempt = 0; attempt < 20; attempt++) {
-            String key = createCode(6, PAIRING_KEY_ALPHABET);
-            Integer count = jdbcTemplate.queryForObject(
-                    "SELECT COUNT(*) FROM game_lobby WHERE pairing_key = ?", Integer.class, key
-            );
-            if (count != null && count == 0) {
-                return key;
-            }
-        }
-        throw new IllegalStateException("Could not allocate a unique pairing key");
-    }
-
     private String createCode(int length) {
-        return createCode(length, CODE_ALPHABET);
-    }
-
-    private String createCode(int length, char[] alphabet) {
+        char[] alphabet = CODE_ALPHABET;
         StringBuilder result = new StringBuilder(length);
         for (int index = 0; index < length; index++) {
             result.append(alphabet[secureRandom.nextInt(alphabet.length)]);
@@ -434,7 +362,7 @@ public class LobbyService {
     }
 
     private record LobbyRow(
-            String matchCode, String pairingKey, String ownerAccountId, String setupJson,
+            String matchCode, String ownerAccountId, String setupJson,
             String status, int accountsPerTeam
     ) {
     }
@@ -448,14 +376,9 @@ public class LobbyService {
     }
 
     public record LobbyView(
-            String matchCode, String pairingKey, String status, String currentAccountId,
+            String matchCode, String status, String currentAccountId,
             boolean owner, List<TeamView> teams, List<MemberView> spectators
     ) {
     }
 
-    public record PairingView(String serverUrl, String matchCode, String status) {
-    }
-
-    public record DesktopControl(String matchCode, String teamId, String controlToken) {
-    }
 }

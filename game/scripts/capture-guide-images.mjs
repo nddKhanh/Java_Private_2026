@@ -126,7 +126,7 @@ try {
   await evaluate(`document.querySelector('#show-find').click(); true`);
   await evaluate(`(() => { const form = document.querySelector('#find-form'); form.matchCode.value = ${JSON.stringify(small)}; form.requestSubmit(); return true; })()`);
   await waitFor(`document.querySelector('.player-slot.open') !== null`);
-  await mark([['.code-boxes .pairing-key:first-child', 1], ['.code-boxes .pairing-key:last-child', 2], ['.lobby-team', 3], ['.player-slot.open', 4], ['.spectator-box', 5], ['#start-game', 6]]);
+  await mark([['.code-boxes .code-box', 1], ['.lobby-team', 2], ['.player-slot.open', 3], ['.spectator-box', 4], ['#start-game', 5]]);
   await shot('ui-waiting-room.png', '#waiting-room');
 
   await evaluate(`document.querySelectorAll('.guide-mark').forEach((node) => node.remove()); document.querySelector('#start-game').click(); true`);
@@ -135,7 +135,7 @@ try {
   // The match info and the log are closed by default and open in the page corner, so the shot covers the page.
   await evaluate(`document.querySelector('#toggle-match').click(); document.querySelector('#toggle-log').click(); true`);
   await sleep(300);
-  await mark([['.board-card', 1], ['.zoom-controls', 2], ['#match-panel', 3], ['#log-panel', 4], ['#resources', 5], ['#forces', 6]]);
+  await mark([['.board-card', 1], ['.zoom-controls', 2], ['#match-panel', 3], ['#log-panel', 4], ['#resources', 5], ['#forces', 6], ['#run-code', 7]]);
   await shot('ui-arena.png');
 
   // Sample boards drawn by the showcase page.

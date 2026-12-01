@@ -17,12 +17,12 @@
 | Giao tiếp online | WebSocket + JSON | Java client gửi lệnh; server phát kết quả và state |
 | Lưu trữ | H2 + Flyway | Account, session, lobby membership, match snapshot và event history |
 | Xác thực | BCrypt + session token | REST đăng ký/đăng nhập/join team; demo token giữ cho local flow |
-| Desktop Code Studio | Java 21 + JavaFX + Java Compiler API | Editor, biên dịch local, child JVM runner và pairing LAN bằng key |
+| Desktop | Java 21 + Java Compiler API + JDK HTTP server | Tiến trình chạy ngầm nhận lệnh chạy từ web qua loopback, biên dịch local và child JVM runner |
 
 MVP không nhận source code Java rồi biên dịch trên server.
 Người chơi viết và chạy chương trình Java trên máy local bằng một thư viện client được cung cấp sẵn.
 Cách này cho phép dùng biến, `if`, `for`, hàm và class Java thật mà không cần compiler service hoặc sandbox trong MVP.
-Sau MVP, Desktop Code Studio cung cấp trải nghiệm này trong một ứng dụng desktop mà không thay đổi quyền quyết định gameplay của server.
+Sau MVP, người chơi viết code trong IDE, bấm **Chạy** trên web và Desktop chạy ngầm trên cùng máy biên dịch, chạy code đó mà không thay đổi quyền quyết định gameplay của server.
 
 ## 2. Định nghĩa MVP
 
@@ -112,16 +112,18 @@ Mỗi lời gọi hành động gửi đúng một command và chờ `COMMAND_RE
 Vòng `for` tự nhiên tạo nhiều command có thứ tự mà không cần phân tích source code.
 Server áp dụng cùng luật cho mọi command, bất kể command được viết trực tiếp hay sinh ra từ vòng lặp.
 
-### 3.1. Desktop Code Studio sau MVP
+### 3.1. Desktop chạy ngầm sau MVP
 
-Desktop Code Studio là ứng dụng JavaFX để người học viết source Java, biên dịch local, chạy bot và xem log mà không phải tự cấu hình một project Maven riêng.
+Người học viết `public static void main(Bot bot)` trong `student-bot-template/src/main/java/Main.java` bằng IntelliJ hoặc trình soạn thảo bất kỳ, lưu tệp rồi bấm **Chạy** trên trang trận đấu.
+Desktop là tiến trình không giao diện, nghe tại `127.0.0.1:17321`; trang web gọi thẳng tới nó kèm địa chỉ server, mã trận, session token của tài khoản đang đăng nhập và thư mục project.
 Ứng dụng không dịch cú pháp Java thành MOVE/ATTACK bằng regex hoặc AST.
 Source được biên dịch và thực thi như Java thật, sau đó gọi `game-client-java` để gửi command tới server.
 
 ```text
-JavaFX editor
+Main.java đã lưu
+    → nút Chạy trên web
+    → Desktop (127.0.0.1)
     → Java Compiler API
-    → class files trong thư mục tạm
     → child JVM runner
     → game-client-java
     → WebSocket server
@@ -129,27 +131,11 @@ JavaFX editor
     → Phaser viewer
 ```
 
-Code người dùng triển khai một hợp đồng nhỏ để desktop kiểm soát vòng đời chạy:
-
-```java
-public final class MyBot implements BotProgram {
-    @Override
-    public void run(GameBot bot) throws Exception {
-        for (int i = 0; i < 3; i++) {
-            bot.move(Direction.RIGHT);
-        }
-    }
-}
-```
-
-`game-desktop` chịu trách nhiệm UI, cấu hình kết nối, biên dịch và điều phối process.
+`game-desktop` nhận yêu cầu chạy, biên dịch và điều phối process; lỗi biên dịch và output trả về bảng **Kết quả chạy** trên web.
 `game-runner` là entry point tối thiểu chạy class đã biên dịch trong một JVM con và kết nối bằng `game-client-java`.
-URL server, token điều khiển và unit ID do desktop truyền vào runner; người dùng không cần ghi credential trong source.
-Với lobby động, server cấp một pairing key để Desktop tự tìm endpoint LAN, điền match code và cấp token điều khiển cho tài khoản đã vào đội.
+Người chơi không đăng nhập hay nhập mã ở Desktop: session token đi kèm mỗi lần bấm **Chạy**, nên lệnh luôn thuộc đội của tài khoản trên web.
+Desktop chỉ nhận yêu cầu từ trang mở trên máy đó hoặc trong mạng nội bộ và chỉ đọc tệp trên đĩa, không nhận source qua mạng.
 Source code và class file chỉ tồn tại local, không được upload lên game server.
-
-Project `student-bot-template` cho phép người học viết `public static void main(Bot bot)` trong IntelliJ.
-Lớp `Submit` đọc pairing key và tài khoản từ `.env`, sau đó gửi source qua HTTP loopback tới Desktop để tự pair, compile và chạy.
 API nhập môn gồm `select`, `go`, `hit`, `mine`, `build`, `spawn`, `stay` và `state`.
 
 JVM con phải có classpath giới hạn, working directory tạm, giới hạn heap, timeout, giới hạn output và thao tác dừng rõ ràng.
@@ -353,7 +339,7 @@ Một người vừa học vừa làm 15–20 giờ mỗi tuần nên dự kiế
 
 - Người chơi đăng ký/đăng nhập bằng username/password trước khi tạo hoặc tìm trận.
 - Trận tùy chỉnh được mô tả bằng JSON map script với kích thước vuông, HQ, số đội, capacity tài khoản/đội, mỏ gỗ/thịt và lính bổ sung; gói khởi tạo đội đặt sẵn quanh mỗi HQ.
-- Server sinh mã trận và pairing key, giữ phòng chờ trong H2 và chỉ đăng ký match vào simulation khi chủ phòng bắt đầu.
+- Server sinh mã trận, giữ phòng chờ trong H2 và chỉ đăng ký match vào simulation khi chủ phòng bắt đầu.
 - Tham gia trận chỉ cần mã trận; người vào ngồi ghế khán giả rồi chọn ô trống, kiểm tra capacity được thực hiện transactionally trên server.
 - Vị trí đổi tự do trước khi bắt đầu và được giữ cố định khi trận đã chạy, để không ai đổi đội mà xem được hàng chờ lệnh của đội khác.
 
@@ -365,7 +351,7 @@ Một người vừa học vừa làm 15–20 giờ mỗi tuần nên dự kiế
 6. R4.1 đã bổ sung footprint 2×2 cho SIEGE, projectile và simulation tick cấu hình được.
 7. R5 đã bổ sung account, lobby membership, session token, H2/Flyway và restart recovery.
 8. R6 đã thêm 10 đội chia 2 phe, hai match, tối đa 50 đơn vị mỗi đội, 5 account/team và load gate tick/reconnect.
-9. Chỉ thiết kế editor web nếu Desktop Code Studio không đáp ứng; compiler service và sandbox phải tách khỏi game server.
+9. Chỉ thiết kế editor web nếu luồng IDE và Desktop chạy ngầm không đáp ứng; compiler service và sandbox phải tách khỏi game server.
 10. Nếu cần client simulation, thực hiện theo tài liệu migration dự phòng sau khi snapshot, command log và deterministic core đã được kiểm chứng.
 11. Bổ sung pixel art, animation, tutorial, replay và cân bằng.
 
