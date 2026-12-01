@@ -8,7 +8,7 @@ test('small cells reveal ID and HP labels on hover instead of covering neighbour
   assert.match(source, /const compact = cellOnScreen < 28;/);
   assert.match(source, /label\.setVisible\(!view\.compact \|\| view\.hovered\)/);
   assert.match(source, /target\.on\('pointerover', \(\) => \{\s+view\.hovered = true;/);
-  assert.match(source, /`\$\{entityName\(item\.kind\)\} · \$\{item\.id\} · \$\{Math\.max\(0, item\.hp\)\}\/\$\{item\.maxHp\} HP`/);
+  assert.match(source, /`\$\{entityName\(item\.kind\)\} · \$\{item\.id\} · \$\{Math\.max\(0, item\.hp\)\}\/\$\{item\.maxHp\} HP\$\{building\}`/);
 });
 
 test('every entity is drawn from the bundled models, never from a network URL', () => {

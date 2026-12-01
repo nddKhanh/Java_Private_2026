@@ -3,6 +3,23 @@
 Ghi các thay đổi đã hoàn thành theo kết quả cuối cùng.
 Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay đổi.
 
+## 2026-12-01 — Cân bằng: thời gian hành động, xây dựng và số liệu mới
+
+### Added
+
+- Mỗi lệnh mất số nhịp theo loại: đi, hồi giữa hai đòn, khai thác, xây và luyện quân.
+- Công trình bắt đầu là giàn giáo mờ, chưa hoạt động cho tới khi xây xong; thợ bận suốt lúc xây.
+- Xe nỏ gây gấp đôi sát thương lên công trình và nhà chính.
+
+### Changed
+
+- Bảng số mới trong `game-rules.yml`: máu, sát thương, tầm, giá, thời gian của mọi quân và công trình; vốn đầu 200 gỗ, 200 thịt; khai thác 8 mỗi lần; mỏ quanh HQ lớn hơn.
+- Tốc độ trận tính bằng số nhịp mỗi giây.
+
+### Verified
+
+- `.\mvnw.cmd install` và `npm test`, `npm run build` pass; trên trận thật Thợ đi 4 ô mất khoảng 1,8 giây, trại lính xây xong sau khoảng 10 giây và quân xuất ngay sau đó, kho trừ đúng giá.
+
 ## 2026-12-01 — Bảng hướng dẫn lệnh và công trình trong Lực lượng
 
 ### Added

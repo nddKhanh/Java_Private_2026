@@ -33,20 +33,6 @@ Mục nào xong thì xóa hẳn khỏi file, không ghi lại diễn biến.
 
 ## C. Quyết định còn mở — cần chủ dự án chốt trước khi làm
 
-### B-01. Cân bằng chiến đấu
-
-- **Giá trị còn là số thử nghiệm:** mọi thông số nằm trong `game-server/src/main/resources/game-rules.yml`, nhưng HQ chỉ có 3 HP, mọi quân 3 HP, mọi công trình 5 HP; SIEGE chỉ hơn 1 sát thương, RANGED chỉ hơn 1 tầm.
-  Cần chốt bảng HP, sát thương, tầm cho từng loại quân, HP từng loại công trình và HP của HQ.
-
-### B-02. Cân bằng kinh tế
-
-- **Giá quá rẻ so với vốn đầu:** 100 gỗ và 100 thịt khởi đầu trong khi quân tốn 1–3 thịt, công trình tốn 1–3 gỗ, nên khai thác gần như không cần.
-  Cần chốt lại vốn khởi đầu hoặc bảng giá.
-- **Khai thác:** 3 đơn vị mỗi lệnh, phải đứng đúng trên mỏ, không giới hạn số lần mỗi giây.
-  Cần chốt lượng khai thác và có cần hồi chiêu khai thác không.
-- **Giới hạn quân:** 50 quân × 10 đội trên bản đồ 50×50 dễ kín chỗ.
-  Cần chốt giới hạn quân mỗi đội cho bản đồ này.
-
 ### B-07. Viết code trong trình soạn thảo bất kỳ
 
 - **Hiện trạng:** người chơi phải dùng ô soạn thảo của Desktop Code Studio, hoặc project IntelliJ mẫu chạy `Submit.main()`.

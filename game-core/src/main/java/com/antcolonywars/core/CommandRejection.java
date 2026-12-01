@@ -27,6 +27,7 @@ public record CommandRejection(
             case HarvestCommand ignored -> "HARVEST";
             case BuildCommand ignored -> "BUILD";
             case TickCommand ignored -> "TICK";
+            case CompleteCommand ignored -> "COMPLETE";
             case InvalidActionCommand ignored -> "INVALID";
         };
     }

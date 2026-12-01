@@ -49,7 +49,7 @@ MVP chỉ gồm một lát cắt dọc có thể chơi và kiểm thử trực t
 - 10 đội, 5 tài khoản mỗi đội hoặc lobby.
 - Database, đăng ký, đăng nhập và phục hồi sau khi restart.
 - Đạn bay, animation chiến đấu, fog of war hoặc tìm đường.
-- Mỗi bot chạy một lệnh mỗi nhịp 250 ms; lệnh khác nằm trong hàng chờ riêng của bot.
+- Mỗi bot chạy lệnh kế tiếp khi xong lệnh trước, mỗi lệnh mất số nhịp theo luật; lệnh khác nằm trong hàng chờ riêng của bot.
 - Editor Java trên trình duyệt.
 - Upload, biên dịch hoặc chạy source code không tin cậy trên server.
 - Matchmaking, xếp hạng, replay, pixel art hoàn chỉnh hoặc cân bằng game.

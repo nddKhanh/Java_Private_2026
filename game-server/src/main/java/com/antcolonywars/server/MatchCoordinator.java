@@ -114,6 +114,14 @@ public final class MatchCoordinator {
         return setup.rules().maxUnitsPerTeam();
     }
 
+    /** Ticks one step takes for each unit type; the boss acts every ticksPerAction ticks. */
+    public Map<String, Integer> moveTicks() {
+        Map<String, Integer> ticks = new java.util.HashMap<>();
+        setup.rules().units().forEach((type, stats) -> ticks.put(type.name(), stats.moveTicks()));
+        ticks.put(com.antcolonywars.core.UnitType.BOSS.name(), setup.rules().boss().ticksPerAction());
+        return ticks;
+    }
+
     public int maxBatchCommands() {
         return setup.rules().commands().maxPerBatch();
     }

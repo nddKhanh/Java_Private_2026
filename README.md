@@ -8,8 +8,11 @@ Ant Colony Wars là game chiến thuật 2D trong đó chương trình Java gử
 - Chức năng hiện có gồm MOVE, WAIT, ATTACK, SPAWN, HARVEST, BUILD và GET_STATE.
 - SPAWN hỗ trợ WORKER, MELEE, RANGED và SIEGE; ATTACK nhận mã quân cùng hướng và quét mục tiêu đầu tiên đến hết tầm đánh.
 - Server là nguồn sự thật duy nhất cho vị trí, HP, damage, resource, building, revision và winner.
-- Mỗi unit, HQ và công trình có hàng chờ lệnh riêng trên server; mỗi nhịp mỗi bot chạy đúng một lệnh.
-- Chủ phòng chỉnh tốc độ trận từ 1 đến 8 lệnh mỗi giây cho mỗi bot, mặc định 4 lệnh mỗi giây (250 ms một nhịp).
+- Mỗi unit, HQ và công trình có hàng chờ lệnh riêng trên server; bot chạy lệnh kế tiếp khi xong lệnh trước.
+- Mỗi lệnh mất số nhịp theo luật: quân đi nhanh chậm khác nhau, có thời gian hồi giữa hai đòn, khai thác, xây và luyện quân đều mất thời gian.
+- Công trình đang xây hiện dạng mờ, nhận đòn nhưng chưa hoạt động; thợ bận tới khi xây xong.
+- Mỗi ô chỉ chứa tối đa một quân; xe nỏ gây gấp đôi sát thương lên công trình và nhà chính.
+- Chủ phòng chỉnh tốc độ trận từ 1 đến 8 nhịp mỗi giây, mặc định 4 nhịp mỗi giây (250 ms một nhịp).
 - Mỗi lần Run chỉ nối lệnh vào cuối hàng chờ; lệnh lỗi khi tới lượt sẽ bỏ các lệnh còn lại của đúng bot đó trong đúng lần gửi đó.
 - Bấm vào bot của đội mình trên viewer để xem hàng chờ và xóa toàn bộ lệnh đang chờ; lệnh bị từ chối hiện màu cam trong nhật ký.
 - Nhật ký lệnh của người chơi chỉ giữ lệnh của đội mình; khán giả thấy mọi đội.
@@ -65,7 +68,7 @@ Mở ba cửa sổ PowerShell tại thư mục gốc, chạy mỗi lệnh dướ
 Máy chủ mở viewer tại `http://127.0.0.1:5173/`; các máy cùng Wi-Fi mở `http://IP_MAY_CHU:5173/`.
 Ví dụ: `http://192.168.1.23:5173/`.
 Token demo mặc định là `blue-token` và `red-token`.
-Profile mặc định có bản đồ 50×50, 10 đội thuộc 2 phe, mỗi đội khởi đầu 100 gỗ, 100 thịt và 0 lưu huỳnh, tối đa 50 đơn vị mỗi đội và tối đa 5 account cùng điều khiển một đội.
+Profile mặc định có bản đồ 50×50, 10 đội thuộc 2 phe, mỗi đội khởi đầu 200 gỗ, 200 thịt và 0 lưu huỳnh, tối đa 30 đơn vị mỗi đội và tối đa 5 account cùng điều khiển một đội.
 Hai match `match-default` và `match-training` được tạo từ cùng profile; Java client chọn match bằng overload `GameClient.connect(url, token, matchId)`.
 
 Trên web, đăng ký bằng username/password hoặc đăng nhập tài khoản đã có.
