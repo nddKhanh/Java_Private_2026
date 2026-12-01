@@ -38,6 +38,14 @@ public record StarterPack(List<PackResource> resources, List<PackBuilding> build
         setup.resourceNodes().forEach(node -> occupied.add(node.position()));
         setup.buildings().forEach(building -> occupied.add(building.position()));
         setup.units().forEach(unit -> occupied.addAll(cells(unit.position(), unit.width())));
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                Position cell = new Position(x, y);
+                if (!Terrain.isGround(setup.terrain(), cell)) {
+                    occupied.add(cell);
+                }
+            }
+        }
 
         for (Headquarters hq : setup.headquarters()) {
             Team team = setup.teams().stream().filter(item -> item.id().equals(hq.teamId())).findFirst()
@@ -88,7 +96,7 @@ public record StarterPack(List<PackResource> resources, List<PackBuilding> build
                 setup.setupId(), setup.matchId(), width, height, rules, setup.teams(),
                 concat(placedUnits, setup.units()), setup.headquarters(),
                 concat(placedResources, setup.resourceNodes()),
-                concat(placedBuildings, setup.buildings())
+                concat(placedBuildings, setup.buildings()), setup.terrain()
         );
     }
 
@@ -140,7 +148,7 @@ public record StarterPack(List<PackResource> resources, List<PackBuilding> build
                     + position);
         }
         if (!occupied.add(position)) {
-            throw new IllegalArgumentException("Starter pack of team " + team.id() + " overlaps another object at "
+            throw new IllegalArgumentException("Starter pack of team " + team.id() + " overlaps another object or non-ground terrain at "
                     + position);
         }
     }

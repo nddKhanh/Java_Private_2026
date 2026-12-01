@@ -12,8 +12,10 @@ public record Unit(
         Direction facing,
         int width,
         int height,
-        int maxHp
+        int maxHp,
+        Position home
 ) {
+    /** home is the cell a boss guards and walks back to; null for every other unit. */
     public Unit {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(displayName, "displayName");
@@ -30,6 +32,21 @@ public record Unit(
         if (width < 1 || height < 1) {
             throw new IllegalArgumentException("Unit footprint must be positive");
         }
+    }
+
+    public Unit(
+            String id,
+            String displayName,
+            String teamId,
+            String type,
+            Position position,
+            int hp,
+            Direction facing,
+            int width,
+            int height,
+            int maxHp
+    ) {
+        this(id, displayName, teamId, type, position, hp, facing, width, height, maxHp, null);
     }
 
     /** A newly spawned unit at full health: its max HP is the HP it starts with. */
@@ -64,11 +81,12 @@ public record Unit(
     }
 
     public Unit moveTo(Position nextPosition, Direction nextFacing) {
-        return new Unit(id, displayName, teamId, type, nextPosition, hp, nextFacing, width, height, maxHp);
+        return new Unit(id, displayName, teamId, type, nextPosition, hp, nextFacing, width, height, maxHp, home);
     }
 
     public Unit takeDamage(int damage) {
-        return new Unit(id, displayName, teamId, type, position, Math.max(0, hp - damage), facing, width, height, maxHp);
+        return new Unit(id, displayName, teamId, type, position, Math.max(0, hp - damage), facing, width, height, maxHp,
+                home);
     }
 
     private static int defaultSize(String type) {

@@ -25,12 +25,25 @@ export const PALETTE = {
 
 /** Battlefield colors used only by the Phaser board. */
 export const BOARD = {
-  frame: '#151d18',
-  groundLight: '#223127',
-  groundDark: '#1d2a22',
-  gridMinor: '#2f4035',
-  gridMajor: '#56695b',
-  coordinate: '#8a9a8f',
+  groundLight: '#2a2520',
+  groundDark: '#1b1815',
+  pebble: '#3d362e',
+  crack: '#110f0d',
+  gridMinor: '#3a332b',
+  gridMajor: '#5a4e40',
+  coordinate: '#8a8073',
+  water: '#1c4466',
+  waterDeep: '#0b1f33',
+  waterLight: '#3b6f99',
+  bankFace: '#2b2016',
+  bankLine: '#3d2e20',
+  rockSpeck: '#1c2638',
+  wallFace: '#3a3732',
+  wallLine: '#24221f',
+  rim: '#6b6459',
+  light: '#ffb347',
+  flame: '#ffd27a',
+  explosion: '#f97316',
 } as const;
 
 /** Converts `#rrggbb` to the number Phaser expects. */

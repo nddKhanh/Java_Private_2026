@@ -43,7 +43,7 @@ public final class GameEngine {
             return applyBuild(state, actor, build, rules);
         }
         if (action instanceof MoveCommand move) {
-            return applyMove(state, actor, move);
+            return applyMove(state, actor, move, rules);
         }
         if (action instanceof WaitCommand wait) {
             return accept(state, state.units(), state.retiredUnitIds(), state.headquarters(), state.status(),
@@ -95,7 +95,11 @@ public final class GameEngine {
         if (!withinBounds(state, destinationCells)) {
             return ApplyResult.failure(state, ErrorCode.OUT_OF_BOUNDS);
         }
-        if (isOccupied(state, destinationCells, null)) {
+        if (!walkable(state, destinationCells)) {
+            return ApplyResult.failure(state, ErrorCode.TERRAIN_BLOCKED);
+        }
+        if (isOccupied(state, destinationCells, null) || destinationCells.stream()
+                .anyMatch(cell -> buildingAt(state.buildings(), cell, BuildingType.MINE) != null)) {
             return ApplyResult.failure(state, ErrorCode.CELL_OCCUPIED);
         }
 
@@ -145,7 +149,12 @@ public final class GameEngine {
         );
         List<Position> destinationCells = List.of(destination);
         if (!withinBounds(state, destinationCells) || isOccupied(state, destinationCells, actor.id())
+                || findBuildingAt(state.buildings(), destination) != null
                 || state.resourceNodes().stream().anyMatch(node -> node.position().equals(destination))) {
+            return ApplyResult.failure(state, ErrorCode.INVALID_BUILD_POSITION);
+        }
+        char terrain = Terrain.at(state.terrain(), destination);
+        if (command.buildingType() == BuildingType.BRIDGE ? terrain != Terrain.RIVER : terrain != Terrain.GROUND) {
             return ApplyResult.failure(state, ErrorCode.INVALID_BUILD_POSITION);
         }
         Building building = new Building(
@@ -159,11 +168,14 @@ public final class GameEngine {
                 state.resourceNodes(), buildings, teams, state.projectiles(), state.winnerTeamId(), command, building.id());
     }
 
-    private ApplyResult applyMove(MatchState state, Unit actor, MoveCommand command) {
+    private ApplyResult applyMove(MatchState state, Unit actor, MoveCommand command, RuleSet rules) {
         Position destination = actor.position().move(command.direction());
         List<Position> destinationCells = cells(destination, actor.width(), actor.height());
         if (!withinBounds(state, destinationCells)) {
             return ApplyResult.failure(state, ErrorCode.OUT_OF_BOUNDS);
+        }
+        if (!walkable(state, destinationCells)) {
+            return ApplyResult.failure(state, ErrorCode.TERRAIN_BLOCKED);
         }
         if (isOccupied(state, destinationCells, actor.id())) {
             return ApplyResult.failure(state, ErrorCode.CELL_OCCUPIED);
@@ -187,9 +199,18 @@ public final class GameEngine {
         } else {
             units = replaceUnit(units, moved);
         }
-        return accept(state, units, retiredUnitIds, state.headquarters(), state.status(),
-                state.resourceNodes(), state.buildings(), state.teams(), projectiles,
-                state.winnerTeamId(), command, null);
+        Impact impact = new Impact(state, units, retiredUnitIds, state.buildings(), state.headquarters());
+        String explodedMineId = null;
+        for (Position cell : destinationCells) {
+            Building mine = buildingAt(impact.buildings, cell, BuildingType.MINE);
+            if (mine != null) {
+                impact.explode(mine, rules.building(BuildingType.MINE).damage());
+                explodedMineId = mine.id();
+            }
+        }
+        return accept(state, impact.units, impact.retiredUnitIds, impact.headquarters, impact.status,
+                state.resourceNodes(), impact.buildings, state.teams(), projectiles,
+                impact.winnerTeamId, command, explodedMineId);
     }
 
     private ApplyResult applyAttack(MatchState state, Unit actor, AttackCommand command, RuleSet rules) {
@@ -228,13 +249,24 @@ public final class GameEngine {
                         distanceInDirection(cells(actor), List.of(headquarters.position()), direction)
                 )));
         state.buildings().stream()
-                .filter(building -> building.hp() > 0)
+                .filter(building -> building.hp() > 0 && building.type() != BuildingType.MINE
+                        && building.type() != BuildingType.BRIDGE)
                 .forEach(building -> targets.add(new AttackTarget(
                         building.id(), building.teamId(), List.of(building.position()),
                         distanceInDirection(cells(actor), List.of(building.position()), direction)
                 )));
-        return targets.stream()
-                .filter(target -> !sameFaction(state, actor.teamId(), target.teamId()))
+        List<AttackTarget> bridges = new ArrayList<>();
+        if (UnitType.WORKER.name().equals(actor.type())) {
+            state.buildings().stream()
+                    .filter(building -> building.hp() > 0 && building.type() == BuildingType.BRIDGE)
+                    .forEach(bridge -> bridges.add(new AttackTarget(
+                            bridge.id(), bridge.teamId(), List.of(bridge.position()),
+                            distanceInDirection(cells(actor), List.of(bridge.position()), direction)
+                    )));
+        }
+        return java.util.stream.Stream.concat(
+                        targets.stream().filter(target -> !sameFaction(state, actor.teamId(), target.teamId())),
+                        bridges.stream())
                 .filter(target -> target.distance() >= 1 && target.distance() <= range)
                 .min(java.util.Comparator.comparingInt(AttackTarget::distance).thenComparing(AttackTarget::id))
                 .orElse(null);
@@ -269,16 +301,31 @@ public final class GameEngine {
         active.addAll(towerProjectiles(state, command, rules));
         for (Projectile projectile : active) {
             Position next = projectile.nextPosition();
-            Building blockingBuilding = findBuildingAt(buildings, next);
-            if (blockingBuilding != null
-                    && !sameFaction(state, projectile.teamId(), blockingBuilding.teamId())) {
+            if (Terrain.at(state.terrain(), next) == Terrain.BLOCKED) {
+                continue;
+            }
+            // Boss shots only hurt units.
+            boolean unitsOnly = projectile.id().startsWith("projectile:boss:");
+            Building blockingBuilding = unitsOnly ? null : findBuildingAt(buildings, next);
+            boolean hits = blockingBuilding != null && switch (blockingBuilding.type()) {
+                case MINE -> false;
+                case BRIDGE -> blockingBuilding.id().equals(projectile.targetId());
+                default -> !sameFaction(state, projectile.teamId(), blockingBuilding.teamId());
+            };
+            if (hits) {
                 Building damaged = blockingBuilding.takeDamage(projectile.damage());
                 buildings = damaged.hp() == 0
                         ? removeBuilding(buildings, damaged.id())
                         : replaceBuilding(buildings, damaged);
+                if (damaged.hp() == 0 && damaged.type() == BuildingType.BRIDGE) {
+                    Impact drowning = new Impact(state, units, retiredUnitIds, buildings, headquarters);
+                    drowning.drownAt(damaged.position());
+                    units = drowning.units;
+                    retiredUnitIds = drowning.retiredUnitIds;
+                }
                 continue;
             }
-            Headquarters blockingHeadquarters = findHeadquartersAt(headquarters, next);
+            Headquarters blockingHeadquarters = unitsOnly ? null : findHeadquartersAt(headquarters, next);
             if (blockingHeadquarters != null
                     && !sameFaction(state, projectile.teamId(), blockingHeadquarters.teamId())) {
                 Headquarters damaged = blockingHeadquarters.takeDamage(projectile.damage());
@@ -308,14 +355,131 @@ public final class GameEngine {
             }
         }
 
+        if (status != MatchStatus.FINISHED && state.simulationTick() % rules.boss().ticksPerAction() == 0) {
+            MatchState interim = new MatchState(
+                    state.matchId(), state.setupId(), state.rulesVersion(), status, winnerTeamId, state.revision(),
+                    state.eventSequence(), state.simulationTick(), state.mapWidth(), state.mapHeight(), state.teams(),
+                    units, retiredUnitIds, headquarters, state.resourceNodes(), buildings, remaining,
+                    state.processedCommandIds(), state.terrain()
+            );
+            Impact impact = new Impact(interim, units, retiredUnitIds, buildings, headquarters);
+            for (Unit boss : units) {
+                if (UnitType.BOSS.name().equals(boss.type())) {
+                    bossTurn(interim, impact, remaining, boss, command, rules);
+                }
+            }
+            units = impact.units;
+            retiredUnitIds = impact.retiredUnitIds;
+            buildings = impact.buildings;
+            headquarters = impact.headquarters;
+            status = impact.status;
+            winnerTeamId = impact.winnerTeamId;
+        }
+
         return accept(state, units, retiredUnitIds, headquarters, status, state.resourceNodes(), buildings,
                 state.teams(), remaining, winnerTeamId, command, null);
+    }
+
+    /**
+     * One action of a boss: hit a unit next to it in a straight line, otherwise step toward the nearest unit
+     * within its aggro range, otherwise walk back to the cell it guards and stand there.
+     * It never targets buildings or headquarters.
+     */
+    private void bossTurn(
+            MatchState state, Impact impact, List<Projectile> projectiles, Unit boss, TickCommand command, RuleSet rules
+    ) {
+        Unit current = findUnit(impact.units, boss.id());
+        if (current == null || current.hp() == 0) {
+            return;
+        }
+        Unit target = bossTarget(state, impact.units, current, rules);
+        if (target == null) {
+            if (current.home() != null && !current.home().equals(current.position())) {
+                stepBoss(state, impact, current, List.of(current.home()), rules);
+            }
+            return;
+        }
+        for (Direction direction : Direction.values()) {
+            if (distanceInDirection(cells(current), cells(target), direction) == 1) {
+                Position targetCell = closestCell(cells(target), current.position());
+                projectiles.add(new Projectile(
+                        "projectile:boss:" + current.id() + ":" + command.commandId(), current.teamId(), current.id(),
+                        target.id(), closestCell(cells(current), targetCell), targetCell,
+                        rules.attackDamageFor(current.type())
+                ));
+                return;
+            }
+        }
+        stepBoss(state, impact, current, cells(target), rules);
+    }
+
+    /** Moves a boss one cell closer to the goal cells when a free cell is closer; a mine under it explodes. */
+    private void stepBoss(MatchState state, Impact impact, Unit current, List<Position> goal, RuleSet rules) {
+        boolean home = goal.size() == 1 && goal.getFirst().equals(current.home());
+        List<Position> from = home ? List.of(current.position()) : cells(current);
+        int best = distance(from, goal);
+        Direction chosen = null;
+        MatchState moving = withUnits(state, impact);
+        for (Direction direction : Direction.values()) {
+            Position next = current.position().move(direction);
+            List<Position> nextCells = cells(next, current.width(), current.height());
+            if (!withinBounds(state, nextCells) || !walkable(moving, nextCells) || isOccupied(moving, nextCells, current.id())) {
+                continue;
+            }
+            int score = distance(home ? List.of(next) : nextCells, goal);
+            if (score < best) {
+                best = score;
+                chosen = direction;
+            }
+        }
+        if (chosen == null) {
+            return;
+        }
+        Unit moved = current.moveTo(current.position().move(chosen), chosen);
+        impact.units = replaceUnit(impact.units, moved);
+        for (Position cell : cells(moved)) {
+            Building mine = buildingAt(impact.buildings, cell, BuildingType.MINE);
+            if (mine != null) {
+                impact.explode(mine, rules.building(BuildingType.MINE).damage());
+            }
+        }
+    }
+
+    /** Nearest living unit of another faction whose footprint comes within the aggro range of the boss. */
+    private Unit bossTarget(MatchState state, List<Unit> units, Unit boss, RuleSet rules) {
+        return units.stream()
+                .filter(unit -> unit.hp() > 0 && !unit.id().equals(boss.id()))
+                .filter(unit -> !sameFaction(state, unit.teamId(), boss.teamId()))
+                .filter(unit -> chebyshev(cells(boss), cells(unit)) <= rules.boss().aggroRange())
+                .min(java.util.Comparator.comparingInt((Unit unit) -> distance(cells(boss), cells(unit))).thenComparing(Unit::id))
+                .orElse(null);
+    }
+
+    private int chebyshev(List<Position> first, List<Position> second) {
+        return first.stream()
+                .flatMapToInt(left -> second.stream()
+                        .mapToInt(right -> Math.max(Math.abs(left.x() - right.x()), Math.abs(left.y() - right.y()))))
+                .min()
+                .orElse(Integer.MAX_VALUE);
+    }
+
+    private MatchState withUnits(MatchState state, Impact impact) {
+        return new MatchState(
+                state.matchId(), state.setupId(), state.rulesVersion(), impact.status, impact.winnerTeamId,
+                state.revision(), state.eventSequence(), state.simulationTick(), state.mapWidth(), state.mapHeight(),
+                state.teams(), impact.units, impact.retiredUnitIds, impact.headquarters, state.resourceNodes(),
+                impact.buildings, state.projectiles(), state.processedCommandIds(), state.terrain()
+        );
     }
 
     boolean hasSimulationWork(MatchState state, RuleSet rules) {
         return !state.projectiles().isEmpty() || state.buildings().stream()
                 .filter(building -> building.hp() > 0 && building.type() == BuildingType.TOWER)
-                .anyMatch(tower -> closestTowerTarget(state, tower, rules.tower().range()) != null);
+                .anyMatch(tower -> closestTowerTarget(state, tower, rules.tower().range()) != null)
+                || state.units().stream()
+                .filter(unit -> unit.hp() > 0 && UnitType.BOSS.name().equals(unit.type()))
+                .anyMatch(boss -> bossTarget(state, state.units(), boss, rules) != null
+                        || boss.home() != null && !boss.home().equals(boss.position()));
     }
 
     private List<Projectile> towerProjectiles(MatchState state, TickCommand command, RuleSet rules) {
@@ -355,6 +519,7 @@ public final class GameEngine {
                 )));
         state.buildings().stream()
                 .filter(building -> building.hp() > 0 && !building.id().equals(tower.id()))
+                .filter(building -> building.type() != BuildingType.BRIDGE && building.type() != BuildingType.MINE)
                 .filter(building -> !sameFaction(state, tower.teamId(), building.teamId()))
                 .forEach(building -> targets.add(new AttackTarget(
                         building.id(), building.teamId(), List.of(building.position()),
@@ -394,7 +559,7 @@ public final class GameEngine {
                 previous.matchId(), previous.setupId(), previous.rulesVersion(), status, winnerTeamId,
                 revision, sequence, previous.simulationTick() + (command instanceof TickCommand ? 1 : 0),
                 previous.mapWidth(), previous.mapHeight(), teams, units, retiredUnitIds,
-                headquarters, resourceNodes, buildings, projectiles, processedCommandIds
+                headquarters, resourceNodes, buildings, projectiles, processedCommandIds, previous.terrain()
         );
         GameEvent event = new GameEvent(
                 sequence, revision, command.commandId(), actionName(command), command.actorTeamId(),
@@ -428,9 +593,104 @@ public final class GameEngine {
                 .map(Headquarters::position)
                 .anyMatch(positions::contains)
                 || state.buildings().stream()
-                .filter(building -> building.hp() > 0)
+                .filter(building -> building.hp() > 0 && building.type() != BuildingType.BRIDGE
+                        && building.type() != BuildingType.MINE)
                 .map(Building::position)
                 .anyMatch(positions::contains);
+    }
+
+    /** Ground, or river covered by a standing bridge; blocked cells never. */
+    private boolean walkable(MatchState state, List<Position> positions) {
+        return positions.stream().allMatch(position -> switch (Terrain.at(state.terrain(), position)) {
+            case Terrain.GROUND -> true;
+            case Terrain.RIVER -> buildingAt(state.buildings(), position, BuildingType.BRIDGE) != null;
+            default -> false;
+        });
+    }
+
+    private Building buildingAt(List<Building> buildings, Position position, BuildingType type) {
+        return buildings.stream()
+                .filter(building -> building.hp() > 0 && building.type() == type && building.position().equals(position))
+                .findFirst()
+                .orElse(null);
+    }
+
+    /** Damage spread over several objects at once: a mine explosion or units drowning under a fallen bridge. */
+    private final class Impact {
+        private final MatchState state;
+        private List<Unit> units;
+        private List<String> retiredUnitIds;
+        private List<Building> buildings;
+        private List<Headquarters> headquarters;
+        private MatchStatus status;
+        private String winnerTeamId;
+
+        private Impact(
+                MatchState state, List<Unit> units, List<String> retiredUnitIds, List<Building> buildings,
+                List<Headquarters> headquarters
+        ) {
+            this.state = state;
+            this.units = units;
+            this.retiredUnitIds = retiredUnitIds;
+            this.buildings = buildings;
+            this.headquarters = headquarters;
+            this.status = state.status();
+            this.winnerTeamId = state.winnerTeamId();
+        }
+
+        /** Removes the mine and damages every unit, building and headquarters touching its 3x3 area. */
+        private void explode(Building mine, int damage) {
+            buildings = removeBuilding(buildings, mine.id());
+            List<Position> area = cells(new Position(mine.position().x() - 1, mine.position().y() - 1), 3, 3);
+            for (Unit unit : units) {
+                if (unit.hp() > 0 && cells(unit).stream().anyMatch(area::contains)) {
+                    damageUnit(unit.id(), damage);
+                }
+            }
+            for (Building building : buildings) {
+                if (building.hp() > 0 && area.contains(building.position())
+                        && building.type() != BuildingType.BRIDGE && building.type() != BuildingType.MINE) {
+                    Building damaged = building.takeDamage(damage);
+                    buildings = damaged.hp() == 0
+                            ? removeBuilding(buildings, damaged.id())
+                            : replaceBuilding(buildings, damaged);
+                }
+            }
+            for (Headquarters item : headquarters) {
+                if (item.hp() > 0 && area.contains(item.position())) {
+                    Headquarters damaged = item.takeDamage(damage);
+                    headquarters = replaceHeadquarters(headquarters, damaged);
+                    if (damaged.hp() == 0 && status != MatchStatus.FINISHED
+                            && hasSingleActiveFaction(state.teams(), headquarters)) {
+                        status = MatchStatus.FINISHED;
+                        winnerTeamId = firstActiveTeamId(headquarters);
+                    }
+                }
+            }
+        }
+
+        private void drownAt(Position cell) {
+            for (Unit unit : units) {
+                if (unit.hp() > 0 && cells(unit).contains(cell)) {
+                    damageUnit(unit.id(), unit.hp());
+                }
+            }
+        }
+
+        private void damageUnit(String unitId, int damage) {
+            Unit current = findUnit(units, unitId);
+            if (current == null) {
+                return;
+            }
+            Unit damaged = current.takeDamage(damage);
+            if (damaged.hp() == 0) {
+                units = removeUnit(units, unitId);
+                retiredUnitIds = new ArrayList<>(retiredUnitIds);
+                retiredUnitIds.add(unitId);
+            } else {
+                units = replaceUnit(units, damaged);
+            }
+        }
     }
 
     private Unit findUnit(MatchState state, String unitId) {
@@ -612,7 +872,7 @@ public final class GameEngine {
         boolean supports(UnitType unitType) {
             return buildingType == null
                     ? unitType == UnitType.WORKER
-                    : buildingType == BuildingType.BARRACKS && unitType != UnitType.WORKER;
+                    : buildingType == BuildingType.BARRACKS && unitType != UnitType.WORKER && unitType != UnitType.BOSS;
         }
     }
 }

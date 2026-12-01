@@ -9,6 +9,7 @@ final class ErrorMessages {
             Map.entry("NOT_OWNER", "Quân không thuộc đội của bạn."),
             Map.entry("DUPLICATE_COMMAND", "Lệnh đã được gửi trước đó."),
             Map.entry("OUT_OF_BOUNDS", "Vị trí nằm ngoài bản đồ."),
+            Map.entry("TERRAIN_BLOCKED", "Ô cấm hoặc sông không đi qua được."),
             Map.entry("CELL_OCCUPIED", "Ô đích đang bị chiếm."),
             Map.entry("TARGET_NOT_FOUND", "Không tìm thấy mục tiêu."),
             Map.entry("FRIENDLY_TARGET", "Không thể tấn công mục tiêu cùng đội."),

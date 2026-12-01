@@ -75,6 +75,9 @@ public class LobbyService {
                 parsed.accountsPerTeam(), clock.millis()
         );
         for (Team team : setup.teams()) {
+            if (Team.NEUTRAL_ID.equals(team.id())) {
+                continue;
+            }
             jdbcTemplate.update(
                     "INSERT INTO game_lobby_team(match_code, team_id, display_name, color) VALUES (?, ?, ?, ?)",
                     matchCode, team.id(), team.displayName(), team.color()
@@ -167,6 +170,25 @@ public class LobbyService {
             );
         }
         return viewFor(account, code);
+    }
+
+    /** Only the owner changes the speed of a started match. */
+    public int setSpeed(String sessionToken, String matchCode, int speed) {
+        AccountService.Account account = accountService.requireAccount(sessionToken);
+        String code = normalizeCode(matchCode);
+        LobbyRow lobby = requireLobby(code);
+        if (!lobby.ownerAccountId().equals(account.id())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "NOT_MATCH_OWNER", "Only the match owner can change its speed");
+        }
+        MatchCoordinator coordinator = matchRegistry.find(code).orElseThrow(() -> new ApiException(
+                HttpStatus.CONFLICT, "MATCH_NOT_STARTED", "Start the match before changing its speed"
+        ));
+        if (speed < 1 || speed > MatchCoordinator.MAX_SPEED) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_SPEED",
+                    "Speed must be between 1 and " + MatchCoordinator.MAX_SPEED);
+        }
+        coordinator.setSpeed(speed);
+        return speed;
     }
 
     public String resolveTeamId(String matchId, String token) {

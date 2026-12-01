@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import {
-  addEntries, commandLabel, eventEntry, filterEntries, iconSvg, kindOf, LOG_ICONS, MAX_LOG_ENTRIES, rejectionEntry,
+  addEntries, commandLabel, eventEntry, filterEntries, keepsEvent, iconSvg, kindOf, LOG_ICONS, MAX_LOG_ENTRIES, rejectionEntry,
   selectableSubject,
 } from '../src/commandLog.ts';
 
@@ -32,7 +32,7 @@ test('event lines use the same Vietnamese labels as the queue panel', () => {
   assert.equal(line.tag, '#12');
   assert.equal(line.teamId, 'RED');
   assert.equal(commandLabel({ commandId: 'x', action: 'MOVE', direction: 'RIGHT', type: null, target: null }), 'Đi phải');
-  assert.equal(commandLabel({ commandId: 'y', action: 'SPAWN', direction: 'UP', type: 'WORKER', target: 'blue-7' }), 'Tạo quân WORKER lên → blue-7');
+  assert.equal(commandLabel({ commandId: 'y', action: 'SPAWN', direction: 'UP', type: 'WORKER', target: 'blue-7' }), 'Tạo quân Thợ (Worker) lên → blue-7');
 });
 
 test('refused commands are orange lines of the viewer team that say what was dropped', () => {
@@ -54,18 +54,19 @@ test('newest lines go on top, repeats are skipped and the log keeps 50 lines', (
   assert.equal(log[0].key, 'e79');
 });
 
-test('"my team" and "errors only" filters can be combined; a spectator always sees every team', () => {
+test('a player keeps only their team in the log, a spectator keeps every team, and "errors only" keeps refusals', () => {
+  assert.equal(keepsEvent(event(1, 'MOVE', 'BLUE'), 'BLUE'), true);
+  assert.equal(keepsEvent(event(2, 'MOVE', 'RED'), 'BLUE'), false);
+  assert.equal(keepsEvent(event(3, 'MOVE', 'RED'), null), true);
+  assert.equal(keepsEvent(event(4, 'TICK', 'BLUE'), 'BLUE'), false);
   const log = addEntries([], [
     eventEntry(event(1, 'MOVE', 'BLUE')),
     eventEntry(event(2, 'MOVE', 'RED', 'red-1')),
     rejectionEntry(rejection('a'), 'BLUE'),
   ]);
-  const keys = (filter, team) => filterEntries(log, filter, team).map((line) => line.key);
-  assert.deepEqual(keys({ ownOnly: false, errorsOnly: false }, 'BLUE'), ['ra', 'e2', 'e1']);
-  assert.deepEqual(keys({ ownOnly: true, errorsOnly: false }, 'BLUE'), ['ra', 'e1']);
-  assert.deepEqual(keys({ ownOnly: false, errorsOnly: true }, 'BLUE'), ['ra']);
-  assert.deepEqual(keys({ ownOnly: true, errorsOnly: true }, 'RED'), []);
-  assert.deepEqual(keys({ ownOnly: true, errorsOnly: false }, null), ['ra', 'e2', 'e1']);
+  const keys = (filter) => filterEntries(log, filter).map((line) => line.key);
+  assert.deepEqual(keys({ errorsOnly: false }), ['ra', 'e2', 'e1']);
+  assert.deepEqual(keys({ errorsOnly: true }), ['ra']);
 });
 
 test('only lines of the viewer team select a bot on the board', () => {

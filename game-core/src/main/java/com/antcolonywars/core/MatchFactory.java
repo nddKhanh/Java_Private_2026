@@ -30,11 +30,31 @@ public final class MatchFactory {
                 setup.resourceNodes(),
                 setup.buildings(),
                 List.of(),
-                List.of()
+                List.of(),
+                setup.terrain()
         );
     }
 
     private static void validate(MatchSetup setup) {
+        Terrain.validate(setup.terrain(), setup.mapWidth(), setup.mapHeight());
+        List<Position> seeded = new java.util.ArrayList<>();
+        setup.headquarters().forEach(hq -> seeded.add(hq.position()));
+        setup.resourceNodes().forEach(node -> seeded.add(node.position()));
+        setup.buildings().stream()
+                .filter(building -> building.type() != BuildingType.BRIDGE)
+                .forEach(building -> seeded.add(building.position()));
+        for (Unit unit : setup.units()) {
+            for (int y = 0; y < unit.height(); y++) {
+                for (int x = 0; x < unit.width(); x++) {
+                    seeded.add(new Position(unit.position().x() + x, unit.position().y() + y));
+                }
+            }
+        }
+        for (Position position : seeded) {
+            if (!Terrain.isGround(setup.terrain(), position)) {
+                throw new IllegalArgumentException("Starting objects must stand on ground, not at " + position);
+            }
+        }
         Set<String> teamIds = new HashSet<>();
         for (Team team : setup.teams()) {
             requireUnique(team.id(), teamIds, "team");

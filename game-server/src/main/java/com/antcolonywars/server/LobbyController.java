@@ -14,9 +14,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/lobbies")
 public final class LobbyController {
     private final LobbyService lobbyService;
+    private final GameWebSocketHandler webSocketHandler;
 
-    public LobbyController(LobbyService lobbyService) {
+    public LobbyController(LobbyService lobbyService, GameWebSocketHandler webSocketHandler) {
         this.lobbyService = lobbyService;
+        this.webSocketHandler = webSocketHandler;
     }
 
     @PostMapping
@@ -65,6 +67,19 @@ public final class LobbyController {
         return lobbyService.start(bearerToken(authorization), matchCode);
     }
 
+    /** Commands each bot runs per second, from 1 to 8; owner only, applied to every viewer at once. */
+    @PostMapping("/{matchCode}/speed")
+    public SpeedRequest speed(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable("matchCode") String matchCode,
+            @RequestBody SpeedRequest request
+    ) {
+        requireRequest(request);
+        int speed = lobbyService.setSpeed(bearerToken(authorization), matchCode, request.speed());
+        webSocketHandler.broadcastSettings(matchCode.trim().toUpperCase(java.util.Locale.ROOT));
+        return new SpeedRequest(speed);
+    }
+
     private void requireRequest(Object request) {
         if (request == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "JSON request body is required");
@@ -85,5 +100,8 @@ public final class LobbyController {
     }
 
     public record SeatRequest(String teamId) {
+    }
+
+    public record SpeedRequest(int speed) {
     }
 }

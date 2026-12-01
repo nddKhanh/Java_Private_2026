@@ -21,7 +21,8 @@ public record MatchState(
         List<ResourceNode> resourceNodes,
         List<Building> buildings,
         List<Projectile> projectiles,
-        List<String> processedCommandIds
+        List<String> processedCommandIds,
+        List<String> terrain
 ) {
     public MatchState {
         Objects.requireNonNull(matchId, "matchId");
@@ -36,5 +37,18 @@ public record MatchState(
         buildings = List.copyOf(buildings);
         projectiles = List.copyOf(projectiles);
         processedCommandIds = List.copyOf(processedCommandIds);
+        terrain = terrain == null ? List.of() : List.copyOf(terrain);
+    }
+
+    public MatchState(
+            String matchId, String setupId, String rulesVersion, MatchStatus status, String winnerTeamId,
+            long revision, long eventSequence, long simulationTick, int mapWidth, int mapHeight, List<Team> teams,
+            List<Unit> units, List<String> retiredUnitIds, List<Headquarters> headquarters,
+            List<ResourceNode> resourceNodes, List<Building> buildings, List<Projectile> projectiles,
+            List<String> processedCommandIds
+    ) {
+        this(matchId, setupId, rulesVersion, status, winnerTeamId, revision, eventSequence, simulationTick,
+                mapWidth, mapHeight, teams, units, retiredUnitIds, headquarters, resourceNodes, buildings,
+                projectiles, processedCommandIds, List.of());
     }
 }

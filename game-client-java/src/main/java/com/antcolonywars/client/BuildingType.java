@@ -3,5 +3,7 @@ package com.antcolonywars.client;
 public enum BuildingType {
     BARRACKS,
     TOWER,
-    WALL
+    WALL,
+    BRIDGE,
+    MINE
 }
