@@ -16,12 +16,14 @@ public record RuleSet(
         Map<UnitType, UnitStats> units,
         Map<BuildingType, BuildingStats> buildings,
         TowerStats tower,
-        CommandLimits commands
+        CommandLimits commands,
+        BossRules boss
 ) {
     public RuleSet {
         Objects.requireNonNull(version, "version");
         Objects.requireNonNull(tower, "tower");
         Objects.requireNonNull(commands, "commands");
+        boss = boss == null ? new BossRules(3, 2) : boss;
         if (maxUnitsPerTeam <= 0) {
             throw new IllegalArgumentException("Unit limit must be positive");
         }
@@ -45,14 +47,17 @@ public record RuleSet(
                         UnitType.MELEE, new UnitStats(spawnedUnitHp, attackDamage, attackRange, meleeCost, 0, 1),
                         UnitType.RANGED, new UnitStats(spawnedUnitHp, attackDamage, attackRange + 1, rangedCost, 0, 1),
                         UnitType.SIEGE, new UnitStats(
-                                spawnedUnitHp, attackDamage + 1, attackRange, siegeMeatCost, siegeWoodCost, 2)
+                                spawnedUnitHp, attackDamage + 1, attackRange, siegeMeatCost, siegeWoodCost, 2),
+                        UnitType.BOSS, new UnitStats(20, 3, 1, 0, 0, 2)
                 ),
                 Map.of(
-                        BuildingType.BARRACKS, new BuildingStats(buildingHp, barracksCost),
-                        BuildingType.TOWER, new BuildingStats(buildingHp, towerCost),
-                        BuildingType.WALL, new BuildingStats(buildingHp, wallCost)
+                        BuildingType.BARRACKS, new BuildingStats(buildingHp, barracksCost, 0, 0),
+                        BuildingType.TOWER, new BuildingStats(buildingHp, towerCost, 0, 0),
+                        BuildingType.WALL, new BuildingStats(buildingHp, wallCost, 0, 0),
+                        BuildingType.BRIDGE, new BuildingStats(buildingHp, wallCost, 0, 0),
+                        BuildingType.MINE, new BuildingStats(1, wallCost, 2, 0)
                 ),
-                new TowerStats(1, 5, towerCooldownTicks), new CommandLimits(40, 256));
+                new TowerStats(1, 5, towerCooldownTicks), new CommandLimits(40, 256), null);
     }
 
     public RuleSet(
@@ -95,7 +100,8 @@ public record RuleSet(
     }
 
     public Cost buildingCost(BuildingType buildingType) {
-        return new Cost(building(buildingType).woodCost(), 0);
+        BuildingStats stats = building(buildingType);
+        return new Cost(stats.woodCost(), 0, stats.sulfurCost());
     }
 
     public int attackDamageFor(String unitType) {
@@ -128,9 +134,10 @@ public record RuleSet(
         }
     }
 
-    public record BuildingStats(int hp, int woodCost) {
+    /** damage is only read for MINE: what its explosion deals to each object in the 3x3 area. */
+    public record BuildingStats(int hp, int woodCost, int damage, int sulfurCost) {
         public BuildingStats {
-            if (hp <= 0 || woodCost <= 0) {
+            if (hp <= 0 || woodCost <= 0 || damage < 0 || sulfurCost < 0) {
                 throw new IllegalArgumentException("Invalid building stats");
             }
         }
@@ -141,6 +148,18 @@ public record RuleSet(
         public CommandLimits {
             if (maxPerBot <= 0 || maxPerBatch <= 0) {
                 throw new IllegalArgumentException("Invalid command limits");
+            }
+        }
+    }
+
+    /**
+     * aggroRange: cells around a boss in which a unit makes it chase and attack;
+     * ticksPerAction: simulation ticks between two actions of a boss, so 2 is half the speed of other bots.
+     */
+    public record BossRules(int aggroRange, int ticksPerAction) {
+        public BossRules {
+            if (aggroRange <= 0 || ticksPerAction <= 0) {
+                throw new IllegalArgumentException("Invalid boss rules");
             }
         }
     }

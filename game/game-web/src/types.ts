@@ -10,6 +10,7 @@ export interface Team {
   /** Present only for the viewer's own team. */
   wood?: number;
   meat?: number;
+  sulfur?: number;
 }
 
 export interface Unit {
@@ -36,7 +37,7 @@ export interface Headquarters {
 
 export interface ResourceNode {
   id: string;
-  type: 'WOOD' | 'MEAT';
+  type: 'WOOD' | 'MEAT' | 'SULFUR';
   position: Position;
   amount: number;
 }
@@ -44,7 +45,7 @@ export interface ResourceNode {
 export interface Building {
   id: string;
   teamId: string;
-  type: 'BARRACKS' | 'TOWER' | 'WALL';
+  type: 'BARRACKS' | 'TOWER' | 'WALL' | 'BRIDGE' | 'MINE';
   position: Position;
   hp: number;
   maxHp: number;
@@ -56,6 +57,7 @@ export interface Projectile {
   sourceUnitId: string;
   targetId: string;
   position: Position;
+  targetPosition: Position;
   damage: number;
 }
 
@@ -78,6 +80,8 @@ export interface MatchState {
   buildings: Building[];
   projectiles: Projectile[];
   processedCommandIds: string[];
+  /** Rows of cells: '.' ground, '#' blocked, '~' river; empty when the whole map is ground. */
+  terrain?: string[];
 }
 
 export interface GameEvent {
@@ -123,6 +127,10 @@ export interface StateUpdatedMessage {
   /** Pending commands of the viewer's own bots, keyed by bot id. */
   queues: Record<string, QueuedCommand[]>;
   rejections: CommandRejection[];
+  /** Commands each bot runs per second. */
+  speed?: number;
+  /** Units one team may own at the same time. */
+  maxUnitsPerTeam?: number;
 }
 
 export interface MatchRuntime {

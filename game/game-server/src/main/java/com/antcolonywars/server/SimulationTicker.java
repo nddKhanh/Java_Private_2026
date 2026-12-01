@@ -20,7 +20,8 @@ public final class SimulationTicker {
         this(new MatchRegistry(coordinator), webSocketHandler);
     }
 
-    @Scheduled(fixedRateString = "${game.profile.limits.tick-millis:250}")
+    /** Runs at the fastest match speed; each match advances only on the share of ticks its speed allows. */
+    @Scheduled(fixedRate = 1000 / MatchCoordinator.MAX_SPEED)
     public void tick() {
         for (QueueTickResult result : matchRegistry.advanceTicks()) {
             webSocketHandler.broadcastSimulationUpdate(result);

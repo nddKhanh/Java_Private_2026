@@ -10,7 +10,8 @@ import java.util.Map;
  * Confirmed match state for one connection.
  * viewerTeamId is the team this connection plays for, or null for a spectator;
  * queues holds the pending commands of the viewer's own bots keyed by bot id;
- * rejections lists the viewer's commands that failed on their turn during this update.
+ * rejections lists the viewer's commands that failed on their turn during this update;
+ * speed is the number of commands each bot runs per second; maxUnitsPerTeam is the unit cap of every team.
  */
 public record StateUpdatedMessage(
         String type,
@@ -22,7 +23,9 @@ public record StateUpdatedMessage(
         MatchState state,
         List<GameEvent> events,
         Map<String, List<QueuedCommandView>> queues,
-        List<RejectionMessage> rejections
+        List<RejectionMessage> rejections,
+        int speed,
+        int maxUnitsPerTeam
 ) {
     public StateUpdatedMessage {
         events = List.copyOf(events);
@@ -35,7 +38,9 @@ public record StateUpdatedMessage(
             MatchState state,
             List<GameEvent> events,
             Map<String, List<QueuedCommandView>> queues,
-            List<RejectionMessage> rejections
+            List<RejectionMessage> rejections,
+            int speed,
+            int maxUnitsPerTeam
     ) {
         return new StateUpdatedMessage(
                 "STATE_UPDATED",
@@ -47,7 +52,9 @@ public record StateUpdatedMessage(
                 state,
                 events,
                 queues,
-                rejections
+                rejections,
+                speed,
+                maxUnitsPerTeam
         );
     }
 }

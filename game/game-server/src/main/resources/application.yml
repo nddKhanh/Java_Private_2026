@@ -99,4 +99,8 @@ game:
           dx: 0
           dy: 2
           amount: 50
+        - type: SULFUR
+          dx: 2
+          dy: 0
+          amount: 30
       buildings: []

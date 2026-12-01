@@ -14,7 +14,12 @@ import java.util.Map;
 
 /** Owns one match: its state, the command queue of every bot and the persistence of each tick. */
 public final class MatchCoordinator {
+    /** Base ticks of the scheduler per second; a match at speed n runs n of them each second. */
+    public static final int MAX_SPEED = 8;
+
     private GameSession session;
+    private int speed;
+    private int speedBudget;
     private CommandQueue queue;
     private final MatchSetup setup;
     private final MatchPersistence persistence;
@@ -42,7 +47,30 @@ public final class MatchCoordinator {
         session = new GameSession(setup, restoredState);
         queue = new CommandQueue(setup.rules().commands().maxPerBot());
         this.persistence = persistence;
+        speed = Math.clamp(Math.round(1000f / limits.tickMillis()), 1, MAX_SPEED);
         persistence.save(session.state(), null);
+    }
+
+    /** Commands each bot runs per second. */
+    public synchronized int speed() {
+        return speed;
+    }
+
+    public synchronized void setSpeed(int speed) {
+        if (speed < 1 || speed > MAX_SPEED) {
+            throw new IllegalArgumentException("Speed must be between 1 and " + MAX_SPEED);
+        }
+        this.speed = speed;
+    }
+
+    /** Called on every base tick; true when this match should advance now. */
+    public synchronized boolean dueForTick() {
+        speedBudget += speed;
+        if (speedBudget < MAX_SPEED) {
+            return false;
+        }
+        speedBudget -= MAX_SPEED;
+        return true;
     }
 
     /** Appends a team's batch to the queues of its bots; returns the subjects whose share was refused. */
@@ -78,6 +106,10 @@ public final class MatchCoordinator {
         session = candidate;
         queue = candidateQueue;
         return result;
+    }
+
+    public int maxUnitsPerTeam() {
+        return setup.rules().maxUnitsPerTeam();
     }
 
     public int maxBatchCommands() {

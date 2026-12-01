@@ -4,5 +4,7 @@ public enum UnitType {
     WORKER,
     MELEE,
     RANGED,
-    SIEGE
+    SIEGE,
+    /** Neutral guard run by the server; nobody spawns or commands it. */
+    BOSS
 }

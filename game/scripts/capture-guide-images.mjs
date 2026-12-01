@@ -126,14 +126,17 @@ try {
   await evaluate(`document.querySelector('#show-find').click(); true`);
   await evaluate(`(() => { const form = document.querySelector('#find-form'); form.matchCode.value = ${JSON.stringify(small)}; form.requestSubmit(); return true; })()`);
   await waitFor(`document.querySelector('.player-slot.open') !== null`);
-  await mark([['#waiting-code', 1], ['.pairing-key', 2], ['.lobby-team', 3], ['.player-slot.open', 4], ['.spectator-box', 5], ['#start-game', 6]]);
+  await mark([['.code-boxes .pairing-key:first-child', 1], ['.code-boxes .pairing-key:last-child', 2], ['.lobby-team', 3], ['.player-slot.open', 4], ['.spectator-box', 5], ['#start-game', 6]]);
   await shot('ui-waiting-room.png', '#waiting-room');
 
   await evaluate(`document.querySelectorAll('.guide-mark').forEach((node) => node.remove()); document.querySelector('#start-game').click(); true`);
   await waitFor(`document.querySelector('#revision').textContent !== '—'`);
   await sleep(2000);
-  await mark([['.board-card', 1], ['.zoom-controls', 2], ['.match-panel', 3], ['#forces', 4], ['.log-panel', 5]]);
-  await shot('ui-arena.png', '#arena');
+  // The match info and the log are closed by default and open in the page corner, so the shot covers the page.
+  await evaluate(`document.querySelector('#toggle-match').click(); document.querySelector('#toggle-log').click(); true`);
+  await sleep(300);
+  await mark([['.board-card', 1], ['.zoom-controls', 2], ['#match-panel', 3], ['#log-panel', 4], ['#resources', 5], ['#forces', 6]]);
+  await shot('ui-arena.png');
 
   // Sample boards drawn by the showcase page.
   await call('Emulation.setDeviceMetricsOverride', { width: 1000, height: 1000, deviceScaleFactor: 1, mobile: false });
@@ -186,27 +189,33 @@ function readRules() {
 
 function writeModelTable() {
   const rules = readRules();
-  const cost = (meat, wood) => [meat ? `${meat} thịt` : '', wood ? `${wood} gỗ` : ''].filter(Boolean).join(', ') || '—';
+  const cost = (meat, wood, sulfur = 0) => [meat ? `${meat} thịt` : '', wood ? `${wood} gỗ` : '', sulfur ? `${sulfur} lưu huỳnh` : '']
+    .filter(Boolean).join(', ') || '—';
   const unit = (kind, name, role) => {
     const stats = rules.units[kind];
     const size = stats.size > 1 ? ` Chiếm ${stats.size}×${stats.size} ô.` : '';
     return [kind, name, role + size, stats.hp, stats.damage, stats.range, cost(stats['meat-cost'], stats['wood-cost'])];
   };
   const building = (kind, name, role, damage = '—', range = '—') =>
-    [kind, name, role, rules.buildings[kind].hp, damage, range, cost(0, rules.buildings[kind]['wood-cost'])];
+    [kind, name, role, rules.buildings[kind].hp, damage, range,
+      cost(0, rules.buildings[kind]['wood-cost'], rules.buildings[kind]['sulfur-cost'] ?? 0)];
   const harvest = rules.economy['harvest-amount'];
   const rows = [
     unit('WORKER', 'Thợ', 'Khai thác và xây công trình; HQ tạo ra.'),
-    unit('MELEE', 'Cận chiến', 'Đánh ô kề bên; BARRACKS tạo ra.'),
-    unit('RANGED', 'Bắn xa', 'Bắn xa hơn quân cận chiến; BARRACKS tạo ra.'),
-    unit('SIEGE', 'Công thành', 'Sát thương cao, tốn cả thịt và gỗ; BARRACKS tạo ra.'),
+    unit('MELEE', 'Kiếm sĩ', 'Đánh ô kề bên; BARRACKS tạo ra.'),
+    unit('RANGED', 'Cung thủ', 'Bắn xa hơn quân cận chiến; BARRACKS tạo ra.'),
+    unit('SIEGE', 'Xe nỏ', 'Sát thương cao, tốn cả thịt và gỗ, quay theo hướng đi; BARRACKS tạo ra.'),
+    unit('BOSS', 'Trùm hang', `Trung lập, do map script đặt; đuổi đánh quân trong ${rules.boss['aggro-range']} ô, chậm gấp ${rules.boss['ticks-per-action']} lần, không đánh công trình, hết mục tiêu thì về chỗ canh.`),
     ['HQ', 'Nhà chính', 'Tạo WORKER; mất HQ là đội thua.', rules.headquarters.hp, '—', '—', '—'],
     building('BARRACKS', 'Trại lính', 'Tạo MELEE, RANGED và SIEGE.'),
     building('TOWER', 'Tháp', `Tự bắn mục tiêu địch trong tầm, mỗi phát cách nhau ${rules.tower['cooldown-millis'] / 1000} giây.`, rules.tower.damage, rules.tower.range),
     building('WALL', 'Tường', 'Chặn đường đi và đạn của địch.'),
+    building('BRIDGE', 'Cầu', 'Chỉ xây trên sông; quân đi qua được, đạn bay qua; chỉ thợ (đội nào cũng được) phá được, cầu sập thì quân trên cầu chết đuối.'),
+    building('MINE', 'Địa lôi', `Phe địch không thấy; quân bất kỳ bước lên thì nổ, gây sát thương lên mọi thứ trong 3×3 ô.`, rules.buildings.MINE.damage, '3×3'),
     ['WOOD', 'Mỏ gỗ', `Mỗi lệnh khai thác lấy ${harvest} gỗ.`, '—', '—', '—', '—'],
     ['MEAT', 'Mỏ thịt', `Mỗi lệnh khai thác lấy ${harvest} thịt.`, '—', '—', '—', '—'],
-    ['PROJECTILE', 'Đạn', 'Bay theo đường thẳng tới ô đích; sát thương theo quân bắn.', '—', '—', '—', '—'],
+    ['SULFUR', 'Mỏ lưu huỳnh', `Mỗi lệnh khai thác lấy ${harvest} lưu huỳnh; dùng để chế tạo địa lôi.`, '—', '—', '—', '—'],
+    ['PROJECTILE', 'Mũi tên', 'Bay theo đường thẳng tới ô đích; sát thương theo quân bắn.', '—', '—', '—', '—'],
   ];
   const table = [
     '| Hình | Loại | Vai trò | HP | Sát thương | Tầm | Giá |',

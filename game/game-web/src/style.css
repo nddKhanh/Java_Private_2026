@@ -80,6 +80,23 @@ footer { padding-top: 18px; color: #475569; font-size: 12px; text-align: center;
 .pairing-key span { color: var(--subtle); font-size: 10px; font-weight: 850; letter-spacing: .12em; }
 .pairing-key strong { color: var(--accent); font-family: var(--font-mono); font-size: 22px; letter-spacing: .16em; }
 .pairing-key small { grid-column: 1 / -1; color: var(--muted); }
+.code-boxes { display: flex; flex-wrap: wrap; gap: 0 12px; }
+.code-value { font-family: var(--font-mono); letter-spacing: .12em; }
+.status-row > span { white-space: nowrap; }
+.speed-select { min-width: 0; padding: 3px 8px; font-size: 13px; }
+.force-stat span small { color: var(--subtle); font-size: 11px; }
+.board-tools { position: fixed; top: 12px; left: 12px; z-index: 50; display: grid; gap: 8px; width: min(340px, calc(100% - 24px)); pointer-events: none; }
+.board-tools > * { pointer-events: auto; }
+.tool-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.tool-button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 10px; padding: 7px 11px; color: var(--text); background: rgba(11,18,33,.9); font-size: 12px; font-weight: 750; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+.tool-button.active { border-color: var(--accent); color: var(--text-strong); }
+.floating-panel { max-height: 52vh; overflow: auto; padding: 14px; background: rgba(11,17,32,.96); }
+.side-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.unit-count { color: var(--text-strong); font-family: var(--font-mono); font-size: 13px; font-weight: 700; }
+.entity-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(51,65,85,.55); font-size: 13px; }
+.entity-row:last-child { border-bottom: 0; }
+.entity-row strong { color: var(--text-strong); } .entity-row small { color: var(--subtle); }
+.entity-row b { color: var(--text-strong); font-family: var(--font-mono); font-size: 15px; }
 .slot-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
 .player-slot { min-height: 42px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 9px; color: #cbd5e1; background: rgba(15,23,42,.75); font-size: 12px; font-weight: 700; }
 .player-slot span { color: #475569; font-weight: 500; }
