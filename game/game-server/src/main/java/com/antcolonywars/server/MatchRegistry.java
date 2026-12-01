@@ -94,8 +94,18 @@ public final class MatchRegistry {
         return coordinator;
     }
 
+    /** Advances every match by one tick. */
     public List<QueueTickResult> advanceTicks() {
-        return coordinators.entrySet().stream().filter(entry -> entry.getValue().dueForTick()).map(entry -> {
+        return advance(false);
+    }
+
+    /** Advances only the matches whose speed gives them this base tick of the scheduler. */
+    public List<QueueTickResult> advanceDueTicks() {
+        return advance(true);
+    }
+
+    private List<QueueTickResult> advance(boolean bySpeed) {
+        return coordinators.entrySet().stream().filter(entry -> !bySpeed || entry.getValue().dueForTick()).map(entry -> {
             long started = System.nanoTime();
             QueueTickResult result = entry.getValue().advanceTick();
             long elapsedMicros = Math.max(0, (System.nanoTime() - started) / 1_000);

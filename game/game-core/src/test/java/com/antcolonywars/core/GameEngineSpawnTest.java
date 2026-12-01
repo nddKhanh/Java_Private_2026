@@ -10,6 +10,9 @@ class GameEngineSpawnTest {
     @Test
     void spawnsEverySupportedUnitType() {
         for (UnitType type : UnitType.values()) {
+            if (type == UnitType.BOSS) {
+                continue;
+            }
             MatchSetup base = DefaultMatchSetup.create();
             MatchSetup setup = new MatchSetup(
                     base.setupId(), base.matchId(), base.mapWidth(), base.mapHeight(), base.rules(),

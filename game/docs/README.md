@@ -229,7 +229,7 @@ Không dùng các token này cho môi trường public hoặc production.
 - Hàng chờ chỉ nằm trong bộ nhớ server; khởi động lại server thì các lệnh đang chờ mất.
 - SIEGE chiếm footprint 2×2; ATTACK tạo projectile và server cập nhật quỹ đạo, damage cùng winner theo nhịp mô phỏng.
 - Spawn tạo unit ở ô kề nguồn sản xuất, trừ thịt theo loại quân và trừ thêm gỗ với SIEGE; HQ chỉ tạo WORKER và BARRACKS chỉ tạo quân chiến đấu.
-- Resource node, harvest và building đã có; công trình chặn/nhận damage, bị phá hủy ở HP 0 và mỗi TOWER tự bắn tối đa một phát mỗi giây trong tầm 5.
+- Resource node, harvest và building đã có, chỉ WORKER được harvest và build; công trình chặn/nhận damage, bị phá hủy ở HP 0 và mỗi TOWER tự bắn tối đa một phát mỗi giây trong tầm 5.
 - Projectile bỏ qua đối tượng cùng phe và viewer dùng model riêng kèm ID thực tế cho mọi unit, HQ và building.
 - Unit, HQ và building mang `maxHp` lấy từ `game-rules.yml`; giao thức WebSocket ở schema 9, snapshot lưu theo định dạng cũ bị bỏ khi server khởi động.
 - Account, lobby membership, session, snapshot và event history được lưu bằng H2/Flyway; file database mặc định nằm trong `game-server/data/`.

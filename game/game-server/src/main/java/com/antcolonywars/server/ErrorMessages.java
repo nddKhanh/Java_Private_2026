@@ -28,6 +28,7 @@ final class ErrorMessages {
             Map.entry("INSUFFICIENT_RESOURCES", "Đội không đủ tài nguyên."),
             Map.entry("BUILDING_ID_TAKEN", "ID công trình đã được sử dụng."),
             Map.entry("INVALID_BUILD_POSITION", "Vị trí xây dựng không hợp lệ."),
+            Map.entry("WORKER_ONLY", "Chỉ Thợ mới được xây dựng và khai thác."),
             Map.entry("BUILDING_TYPE_UNSUPPORTED", "Loại công trình không được hỗ trợ."),
             Map.entry("COMMAND_QUEUE_FULL", "Hàng chờ của bot đã đầy, lệnh của bot này trong lần gửi bị từ chối."),
             Map.entry("INVALID_COMMAND", "Lệnh không hợp lệ."),

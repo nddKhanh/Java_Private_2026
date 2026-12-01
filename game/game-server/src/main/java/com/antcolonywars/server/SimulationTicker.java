@@ -23,7 +23,7 @@ public final class SimulationTicker {
     /** Runs at the fastest match speed; each match advances only on the share of ticks its speed allows. */
     @Scheduled(fixedRate = 1000 / MatchCoordinator.MAX_SPEED)
     public void tick() {
-        for (QueueTickResult result : matchRegistry.advanceTicks()) {
+        for (QueueTickResult result : matchRegistry.advanceDueTicks()) {
             webSocketHandler.broadcastSimulationUpdate(result);
         }
     }

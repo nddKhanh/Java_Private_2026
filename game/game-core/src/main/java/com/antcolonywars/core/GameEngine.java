@@ -36,6 +36,10 @@ public final class GameEngine {
         if (!actor.teamId().equals(action.actorTeamId())) {
             return ApplyResult.failure(state, ErrorCode.NOT_OWNER);
         }
+        if ((action instanceof HarvestCommand || action instanceof BuildCommand)
+                && !UnitType.WORKER.name().equals(actor.type())) {
+            return ApplyResult.failure(state, ErrorCode.WORKER_ONLY);
+        }
         if (action instanceof HarvestCommand harvest) {
             return applyHarvest(state, actor, harvest, rules);
         }
