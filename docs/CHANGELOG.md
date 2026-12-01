@@ -3,6 +3,12 @@
 Ghi các thay đổi đã hoàn thành theo kết quả cuối cùng.
 Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay đổi.
 
+## 2026-12-01 — Tên loại viết thường trong ví dụ
+
+### Changed
+
+- Ví dụ trong bảng Hướng dẫn và `GUIDE.md` viết tên loại thường (`"worker"`, `"barracks"`) và id viết tắt tiếng Anh (`w1`, `bk1`); server nhận cả chữ hoa lẫn chữ thường.
+
 ## 2026-12-01 — Boss, ô quặng, giá xe nỏ, người xem đóng tab giữa nhịp
 
 ### Changed
