@@ -363,12 +363,18 @@ Bản đồ 50×50 có 10 đội, HQ đặt ở góc và dọc mép bản đồ.
 5. **Tài nguyên:** gỗ, thịt và lưu huỳnh của đội mình.
 6. **Lực lượng:** số quân trên giới hạn, số quân từng loại và số công trình từng loại của đội; bấm bot trên bản đồ để xem hàng chờ lệnh.
 
+Mỗi phe chỉ thấy trong ánh đuốc của mình: công trình và nhà chính soi 10 ô, thợ 7 ô, kiếm sĩ và cung thủ 4 ô, xe nỏ 8 ô, đồng minh cùng phe chung tầm nhìn.
+Ngoài vùng sáng bản đồ tối đi, chỉ còn địa hình, vị trí mỏ và công trình địch đã thấy vẽ mờ; `bot.state()` cũng chỉ có những gì phe mình thấy.
+Khán giả thấy toàn bản đồ và chọn **Tầm nhìn** ở góc trên bên trái để xem như một đội.
+
 Nút **Hướng dẫn** cạnh nhật ký lệnh liệt kê lệnh Java cho từng việc: chọn bot, đi, tấn công, khai thác, xuất quân, xây dựng, kèm chức năng của lệnh; mục **Chi tiết** ghi điều kiện, các ý cần biết và lệnh mẫu.
 
 - [x] Mở bản đồ và xem trạng thái kết nối.
 - [x] Xem vị trí, tên, loại quân và HP của từng quân.
 - [x] Xem nhà chính của 10 đội và điểm sinh lực còn lại.
-- [x] Xem điểm tài nguyên cùng số lượng còn lại.
+- [x] Xem điểm tài nguyên cùng số lượng còn lại; mỏ ngoài vùng sáng hiện `?`.
+- [x] Không thấy quân, công trình và mũi tên của phe địch ngoài ánh đuốc của phe mình; công trình địch đã thấy vẫn hiện mờ.
+- [x] Khán giả đổi **Tầm nhìn** giữa toàn bản đồ và từng đội.
 - [x] Xem số gỗ, thịt và lưu huỳnh hiện có của đội mình trong mục Tài nguyên.
 - [x] Không nhận được kho tài nguyên của đội khác, kể cả đồng minh.
 - [x] Bấm vào quân, HQ hoặc công trình của đội mình để xem hàng chờ lệnh và xóa toàn bộ lệnh đang chờ.

@@ -12,7 +12,8 @@ import java.util.Map;
  * queues holds the pending commands of the viewer's own bots keyed by bot id;
  * rejections lists the viewer's commands that failed on their turn during this update;
  * speed is the number of ticks per second; maxUnitsPerTeam is the unit cap of every team;
- * moveTicks is how many ticks one step takes for each unit type.
+ * moveTicks is how many ticks one step takes for each unit type;
+ * vision holds the torchlight radii, or null when the whole map is shown.
  */
 public record StateUpdatedMessage(
         String type,
@@ -27,7 +28,8 @@ public record StateUpdatedMessage(
         List<RejectionMessage> rejections,
         int speed,
         int maxUnitsPerTeam,
-        Map<String, Integer> moveTicks
+        Map<String, Integer> moveTicks,
+        GameProfileProperties.Vision vision
 ) {
     public StateUpdatedMessage {
         events = List.copyOf(events);
@@ -44,7 +46,8 @@ public record StateUpdatedMessage(
             List<RejectionMessage> rejections,
             int speed,
             int maxUnitsPerTeam,
-            Map<String, Integer> moveTicks
+            Map<String, Integer> moveTicks,
+            GameProfileProperties.Vision vision
     ) {
         return new StateUpdatedMessage(
                 "STATE_UPDATED",
@@ -59,7 +62,8 @@ public record StateUpdatedMessage(
                 rejections,
                 speed,
                 maxUnitsPerTeam,
-                moveTicks
+                moveTicks,
+                vision
         );
     }
 }

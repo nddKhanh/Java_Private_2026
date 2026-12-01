@@ -1,3 +1,5 @@
+import type { VisionRules } from './vision';
+
 export interface Position {
   x: number;
   y: number;
@@ -7,6 +9,8 @@ export interface Team {
   id: string;
   displayName: string;
   color: string;
+  /** Teams of one faction are allies and share their torchlight. */
+  factionId?: string;
   /** Present only for the viewer's own team. */
   wood?: number;
   meat?: number;
@@ -39,7 +43,8 @@ export interface ResourceNode {
   id: string;
   type: 'WOOD' | 'MEAT' | 'SULFUR';
   position: Position;
-  amount: number;
+  /** Left out for players when the node is outside their torchlight. */
+  amount?: number;
 }
 
 export interface Building {
@@ -135,6 +140,8 @@ export interface StateUpdatedMessage {
   maxUnitsPerTeam?: number;
   /** Ticks one step takes for each unit type. */
   moveTicks?: Record<string, number>;
+  /** Torchlight radii; null when the whole map is shown. */
+  vision?: VisionRules | null;
 }
 
 export interface MatchRuntime {

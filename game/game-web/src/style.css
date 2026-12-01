@@ -90,6 +90,9 @@ footer { padding-top: 18px; color: #475569; font-size: 12px; text-align: center;
 .tool-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
 .tool-button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 10px; padding: 7px 11px; color: var(--text); background: rgba(11,18,33,.9); font-size: 12px; font-weight: 750; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
 .tool-button.active { border-color: var(--accent); color: var(--text-strong); }
+.vision-view { white-space: nowrap; }
+.vision-view select { border: 0; padding: 0 2px; color: var(--text-strong); background: transparent; font: inherit; cursor: pointer; }
+.vision-view select option { color: var(--text); background: #0b1120; }
 .floating-panel { max-height: 52vh; overflow: auto; padding: 14px; background: rgba(11,17,32,.96); }
 .side-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .unit-count { color: var(--text-strong); font-family: var(--font-mono); font-size: 13px; font-weight: 700; }

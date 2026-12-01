@@ -41,11 +41,6 @@ Mục nào xong thì xóa hẳn khỏi file, không ghi lại diễn biến.
 - **Khả thi:** được; chọn mục tiêu và giao thức thêm tọa độ đích là thay đổi nhỏ ở engine, SDK và Desktop.
 - **Cần chốt:** tầm đo theo hình vuông, hình thoi hay hình tròn; vật cản là ô cấm và công trình hay cả quân đồng minh; khi đứng yên vì không có ai thì có tính thời gian hồi đòn không.
 
-### B-10. Đuốc và vùng tối
-
-- **Ý tưởng:** mọi quân cầm đuốc, đuốc thợ soi xa hơn đuốc lính; ngoài tầm đuốc chỉ còn địa hình và công trình nhìn thấy lần cuối, không hiện quân.
-- **Cần chốt:** bán kính từng loại, công trình và nhà chính có soi sáng không, khán giả thấy toàn bản đồ hay không.
-
 ### B-07. Viết code trong trình soạn thảo bất kỳ
 
 - **Hiện trạng:** người chơi phải dùng ô soạn thảo của Desktop Code Studio, hoặc project IntelliJ mẫu chạy `Submit.main()`.

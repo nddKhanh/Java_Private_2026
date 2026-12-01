@@ -10,6 +10,7 @@ import {
 import { entityName } from './commandLog';
 import { modelDataUrl, modelKey, type ModelKind } from './models';
 import { BOARD, FONT_FAMILY, FONT_WEIGHTS, hexNumber, PALETTE } from './theme';
+import type { Fog } from './vision';
 import type { MatchState, QueuedCommand, Team } from './types';
 
 /** Board geometry in world coordinates; it only changes with the map size or the canvas size. */
@@ -28,6 +29,8 @@ export interface ViewerOverlay {
   /** Ticks per second; a move glides over the ticks its unit type takes for one step. */
   speed?: number;
   moveTicks?: Record<string, number>;
+  /** Torchlight of the team being viewed; null shows the whole map. */
+  fog?: Fog | null;
 }
 
 /** One entity as the board draws it: model, footprint in cells, health and owner. */
@@ -55,8 +58,10 @@ interface Drawable {
   unitType?: string;
   /** Takes commands, so it shows a status light for its own team. */
   commandable: boolean;
-  /** Resource amount shown next to a resource node. */
+  /** Resource amount shown next to a resource node; unknown outside the light. */
   amount?: number;
+  /** An enemy building last seen here, drawn faded while its cell is dark. */
+  remembered?: boolean;
 }
 
 /**
@@ -151,6 +156,7 @@ export class BattleScene extends Phaser.Scene {
   private ground: Phaser.GameObjects.Graphics | null = null;
   private glow: Phaser.GameObjects.Graphics | null = null;
   private zones: Phaser.GameObjects.Graphics | null = null;
+  private darkness: Phaser.GameObjects.Graphics | null = null;
   private selection: Phaser.GameObjects.Graphics | null = null;
   private waitingText: Phaser.GameObjects.Text | null = null;
   /** Layout and zoom the ground, coordinates and sizes were last drawn for. */
@@ -386,6 +392,7 @@ export class BattleScene extends Phaser.Scene {
       this.views.forEach((view) => { view.signature = ''; });
     }
     this.drawHeadquartersZones(state, teams);
+    this.drawDarkness(state);
 
     const drawables = new Map(this.collectDrawables(state).map((item) => [item.id, item]));
     this.ensureTextures([...drawables.values()], teams);
@@ -396,7 +403,13 @@ export class BattleScene extends Phaser.Scene {
         const view = this.views.get(change.id);
         this.views.delete(change.id);
         if (!view) continue;
-        if (animate && view.item.kind === 'MINE') this.explode(view);
+        // Under fog a unit that left without dying walked into the dark, and a remembered building found gone just fades.
+        const outOfSight = Boolean(this.overlay.fog) && (change.group === 'unit'
+          ? !state.retiredUnitIds.includes(change.id)
+          : Boolean(view.item.remembered));
+        if (animate && outOfSight) this.fadeOut(view, 1, 300);
+        else if (animate && view.item.kind === 'MINE') this.explode(view);
+        if (outOfSight) continue;
         if (animate && change.destroyed) this.breakApart(view, teams, true);
         else if (animate && change.group === 'projectile') this.fadeOut(view, 1.7, 160);
         else if (animate) this.fadeOut(view, 1, 300);
@@ -468,10 +481,12 @@ export class BattleScene extends Phaser.Scene {
       id: item.id, group: 'building', teamId: item.teamId, kind: item.type, hp: item.hp, maxHp: item.maxHp,
       x: item.position.x, y: item.position.y, width: 1, height: 1, scale: 1.02, flip: false, facing: null,
       commandable: item.type === 'BARRACKS', constructing: Boolean(item.constructing),
+      remembered: Boolean(this.overlay.fog?.remembered.has(item.id)),
     }));
     const headquarters: Drawable[] = state.headquarters.map((item) => ({
       id: item.id, group: 'headquarters', teamId: item.teamId, kind: 'HQ', hp: item.hp, maxHp: item.maxHp,
       x: item.position.x, y: item.position.y, width: 1, height: 1, scale: 1.18, flip: false, facing: null, commandable: true,
+      remembered: Boolean(this.overlay.fog?.remembered.has(item.id)),
     }));
     const units: Drawable[] = state.units.map((item) => ({
       id: item.id, group: 'unit', teamId: item.teamId, kind: this.unitKind(item.type), hp: item.hp, maxHp: item.maxHp,
@@ -528,7 +543,7 @@ export class BattleScene extends Phaser.Scene {
     const ownBot = alive && item.commandable && item.teamId !== null && item.teamId === this.overlay.viewerTeamId;
     const light = ownBot ? botLight(this.overlay.queues[item.id]?.length ?? 0, this.rejectedAt.get(item.id), now) : null;
     const angle = item.kind === 'SIEGE' ? SIEGE_ANGLES[item.facing ?? 'UP'] ?? 0 : item.heading ?? 0;
-    const signature = [key, item.hp, item.maxHp, item.amount, item.flip, angle, item.constructing, item.width, item.height,
+    const signature = [key, item.hp, item.maxHp, item.amount, item.flip, angle, item.constructing, item.remembered, item.width, item.height,
       light, compact, this.zoom, cellSize].join('|');
     if (signature === view.signature && view.image) return;
     view.signature = signature;
@@ -544,14 +559,14 @@ export class BattleScene extends Phaser.Scene {
     view.image
       .setDisplaySize(width * item.scale, height * item.scale)
       .setFlipX(item.flip)
-      .setAlpha(!alive ? 0.28 : item.constructing ? 0.5 : 1)
+      .setAlpha(!alive ? 0.28 : item.remembered ? 0.4 : item.constructing ? 0.5 : 1)
       .setDepth(item.group === 'projectile' ? 15 : item.kind === 'BRIDGE' || item.kind === 'MINE' ? 3 : item.teamId ? 5 : 2);
     if (item.group === 'projectile') return;
 
     view.labelDy = -height / 2 + Math.min(height * 0.2, cellSize * 0.2);
     if (item.maxHp === null) {
       this.drawResourceAmount(view, compact);
-      if (compact) this.setLabel(view, item.id, `${entityName(item.kind)} · ${item.amount ?? 0}`, width, true);
+      if (compact) this.setLabel(view, item.id, `${entityName(item.kind)} · ${item.amount ?? '?'}`, width, true);
       else this.removeLabel(view);
       this.place(view);
       return;
@@ -804,7 +819,7 @@ export class BattleScene extends Phaser.Scene {
     };
     if (!view.amount) view.amount = this.world(this.add.text(0, 0, '', style).setOrigin(1, 1).setDepth(12));
     else view.amount.setStyle(style).setResolution(this.textResolution);
-    view.amount.setText(`${view.item.amount ?? 0}`);
+    view.amount.setText(`${view.item.amount ?? '?'}`);
   }
 
   /** Size proportional to the cell, kept between two on-screen sizes so it stays readable at every zoom. */
@@ -1138,6 +1153,33 @@ export class BattleScene extends Phaser.Scene {
       zones.fillRoundedRect(x, y, width, height, radius);
       zones.lineStyle(this.screenLength(1.5), color, 0.55);
       zones.strokeRoundedRect(x, y, width, height, radius);
+    }
+  }
+
+  /** Darkens every cell outside the viewed team's torchlight; terrain and resources stay visible beneath it. */
+  private drawDarkness(state: MatchState): void {
+    const fog = this.overlay.fog;
+    if (!fog) {
+      this.darkness?.destroy();
+      this.darkness = null;
+      return;
+    }
+    const { originX, originY, cellSize } = this.layout!;
+    const darkness = this.darkness ?? this.world(this.add.graphics().setDepth(4));
+    this.darkness = darkness;
+    darkness.clear();
+    darkness.fillStyle(0x000000, 0.62);
+    // One rectangle per run of dark cells in a row keeps large maps cheap to redraw.
+    for (let y = 0; y < state.mapHeight; y += 1) {
+      let start = -1;
+      for (let x = 0; x <= state.mapWidth; x += 1) {
+        const dark = x < state.mapWidth && !fog.lit[y * fog.width + x];
+        if (dark && start < 0) start = x;
+        if (!dark && start >= 0) {
+          darkness.fillRect(originX + start * cellSize, originY + y * cellSize, (x - start) * cellSize, cellSize);
+          start = -1;
+        }
+      }
     }
   }
 

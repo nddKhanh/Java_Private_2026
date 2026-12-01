@@ -22,6 +22,8 @@ Projectile giữ tọa độ đích lúc khai hỏa, đi từng ô ngang hoặc 
 TOWER tự bắn mục tiêu địch gần nhất trong phạm vi 5 ô, bỏ qua cầu và địa lôi.
 Map script khai `terrain` (`.` đất, `#` ô cấm, `~` sông) và `bosses`; quân chỉ đi trên đất hoặc cầu, cầu chỉ xây trên sông, công trình khác chỉ xây trên đất.
 Chỉ WORKER tấn công được cầu, của đội nào cũng được; cầu về 0 HP thì quân đứng trên đó chết đuối.
+Mỗi phe chỉ nhận quân, boss, mũi tên, HQ và công trình của phe khác nằm trong ánh đuốc của mình; mỏ ngoài vùng sáng vẫn có vị trí nhưng không có `amount`.
+Bán kính nằm ở khối `vision` của `game-rules.yml`, đo theo hình tròn từ ô gần nhất của nguồn sáng; `STATE_UPDATED` gửi kèm `vision` để viewer phủ tối, khán giả nhận state đầy đủ.
 Địa lôi tốn gỗ và lưu huỳnh, bị ẩn khỏi state gửi cho phe địch, nổ khi có quân bất kỳ bước lên và gây sát thương cho mọi unit, công trình và HQ trong 3×3 ô.
 Boss thuộc đội trung lập `NEUTRAL`, server tự điều khiển: đuổi và đánh quân trong 3 ô, cứ 2 nhịp hành động một lần, không đánh công trình hay HQ, hết mục tiêu thì về ô canh.
 Web viewer có đăng ký/đăng nhập, tạo/tìm trận, phòng chờ theo đội có mã trận và mã ghép Desktop, cột tài nguyên và lực lượng, hàng chờ lệnh, cùng hai bảng thông tin trận và nhật ký lệnh mở từ góc màn hình.

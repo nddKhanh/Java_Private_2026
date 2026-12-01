@@ -3,6 +3,21 @@
 Ghi các thay đổi đã hoàn thành theo kết quả cuối cùng.
 Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay đổi.
 
+## 2026-12-01 — Đuốc và vùng tối
+
+### Added
+
+- Mỗi phe chỉ thấy trong ánh đuốc của mình; bán kính theo khối `vision` trong `game-rules.yml`, đồng minh cùng phe chung tầm nhìn.
+- Viewer phủ tối ngoài vùng sáng, giữ mờ công trình địch đã thấy; khán giả chọn được tầm nhìn của một đội.
+
+### Changed
+
+- Server không gửi cho người chơi quân, boss, mũi tên, HQ, công trình của phe khác ngoài vùng sáng, cùng lượng còn lại của mỏ ở đó; luật lên `r10-3`.
+
+### Verified
+
+- `.\mvnw.cmd install`, `npm test`, `npm run build` pass; trên server thật người chơi chỉ nhận 5 đội cùng phe, khán giả nhận đủ 10 đội, ảnh chụp viewer có phủ tối.
+
 ## 2026-12-01 — Bản đồ "Hang hai cánh" cho 10 đội
 
 ### Added
