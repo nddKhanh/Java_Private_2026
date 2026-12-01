@@ -7,7 +7,7 @@ Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay 
 
 ### Added
 
-- Nút **Hướng dẫn** trong trận mở bảng neo bên trái màn hình, liệt kê cú pháp lệnh Java theo từng việc, bot cần chọn, và chi tiết từng ý kèm lệnh mẫu.
+- Nút **Hướng dẫn** trong trận mở bảng neo bên trái màn hình, liệt kê cú pháp lệnh Java theo từng việc kèm chức năng; chi tiết ghi điều kiện, từng ý và lệnh mẫu.
 - Mục Lực lượng có thêm số công trình từng loại của đội.
 
 ### Changed

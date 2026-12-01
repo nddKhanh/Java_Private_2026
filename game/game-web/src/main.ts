@@ -165,12 +165,19 @@ function bindForms(): void {
 function renderGuide(color: string): void {
   const list = document.querySelector<HTMLElement>('#guide-list');
   if (!list) return;
-  list.innerHTML = GUIDE_SECTIONS.map((section) => `<p class="guide-section">${escapeHtml(section.title)}</p>${section.entries.map((entry) => {
-    const points = (entry.details ?? []).map((point) => `<li>${escapeHtml(point)}</li>`).join('');
+  const nav = `<nav class="guide-nav" aria-label="Mục hướng dẫn">${GUIDE_SECTIONS.map((section, index) =>
+    `<button type="button" class="guide-chip" data-guide-target="guide-group-${index}">${escapeHtml(section.title)}</button>`).join('')}</nav>`;
+  list.innerHTML = nav + GUIDE_SECTIONS.map((section, index) => `<section class="guide-group" id="guide-group-${index}"><p class="guide-section">${escapeHtml(section.title)}</p>${section.entries.map((entry) => {
+    const condition = entry.condition ? `<li><strong>Điều kiện:</strong> ${escapeHtml(entry.condition)}</li>` : '';
+    const points = condition + (entry.details ?? []).map((point) => `<li>${escapeHtml(point)}</li>`).join('');
     const example = entry.example ? `<p class="guide-example">Ví dụ: <code>${escapeHtml(entry.example)}</code></p>` : '';
     const detail = points || example ? `<details><summary>Chi tiết</summary>${points ? `<ul>${points}</ul>` : ''}${example}</details>` : '';
-    return `<div class="guide-row">${guideIcon(entry.icon, color)}<div><code>${escapeHtml(entry.syntax)}</code><small>${escapeHtml(entry.condition)}</small>${detail}</div></div>`;
-  }).join('')}`).join('');
+    return `<div class="guide-row">${guideIcon(entry.icon, color)}<div><code>${escapeHtml(entry.syntax)}</code><small>${escapeHtml(entry.purpose)}</small>${detail}</div></div>`;
+  }).join('')}</section>`).join('');
+  list.addEventListener('click', (event) => {
+    const target = (event.target as HTMLElement).closest<HTMLElement>('[data-guide-target]')?.dataset.guideTarget;
+    if (target) document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
 }
 
 function guideIcon(icon: GuideIcon, color: string): string {
