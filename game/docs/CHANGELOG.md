@@ -8,6 +8,7 @@ Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay 
 ### Changed
 
 - Boss phát hiện quân trong 4 ô, bằng tầm cung, nên cung không còn bắn được boss đứng yên; xe nỏ tầm 6 vẫn bắn từ ngoài tầm đó.
+- Xe nỏ tăng giá lên 80 thịt và 150 gỗ vì nó phá được boss và tháp mà không bị đánh trả.
 
 ### Fixed
 

@@ -257,7 +257,7 @@ Thời gian tính bằng nhịp; ở tốc độ mặc định 4 nhịp mỗi gi
 | <img src="images/models/worker.png" width="48" alt="WORKER"> | Thợ (`WORKER`) | Khai thác và xây công trình; HQ tạo ra. | 25 | 3 | 1 | 50 thịt | đi 2, đánh 4, luyện 12 |
 | <img src="images/models/melee.png" width="48" alt="MELEE"> | Kiếm sĩ (`MELEE`) | Đánh ô kề bên; BARRACKS tạo ra. | 45 | 6 | 1 | 60 thịt, 20 gỗ | đi 2, đánh 4, luyện 16 |
 | <img src="images/models/ranged.png" width="48" alt="RANGED"> | Cung thủ (`RANGED`) | Bắn xa hơn quân cận chiến; BARRACKS tạo ra. | 30 | 5 | 4 | 45 thịt, 25 gỗ | đi 2, đánh 5, luyện 18 |
-| <img src="images/models/siege.png" width="48" alt="SIEGE"> | Xe nỏ (`SIEGE`) | Sát thương cao, tốn cả thịt và gỗ, quay theo hướng đi; BARRACKS tạo ra. Chiếm 2×2 ô. Gây ×2 sát thương lên công trình. | 50 | 12 | 6 | 60 thịt, 100 gỗ | đi 4, đánh 10, luyện 30 |
+| <img src="images/models/siege.png" width="48" alt="SIEGE"> | Xe nỏ (`SIEGE`) | Sát thương cao, tốn cả thịt và gỗ, quay theo hướng đi; BARRACKS tạo ra. Chiếm 2×2 ô. Gây ×2 sát thương lên công trình. | 50 | 12 | 6 | 80 thịt, 150 gỗ | đi 4, đánh 10, luyện 30 |
 | <img src="images/models/boss.png" width="48" alt="BOSS"> | Trùm hang (`BOSS`) | Trung lập, do map script đặt; đuổi đánh quân trong 4 ô, không đánh công trình, hết mục tiêu thì về chỗ canh. Chiếm 2×2 ô. | 300 | 15 | 1 | — | mỗi 4 nhịp một hành động |
 | <img src="images/models/hq.png" width="48" alt="HQ"> | Nhà chính (`HQ`) | Tạo WORKER; mất HQ là đội thua. | 1500 | — | — | — | — |
 | <img src="images/models/barracks.png" width="48" alt="BARRACKS"> | Trại lính (`BARRACKS`) | Tạo MELEE, RANGED và SIEGE. | 600 | — | — | 150 gỗ | xây 40 |
