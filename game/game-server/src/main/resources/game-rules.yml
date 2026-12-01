@@ -4,7 +4,7 @@ game:
   profile:
     rules:
       # Rules version stored with every saved match.
-      version: r8-1
+      version: r9-3
       # Living units one team may own at the same time.
       max-units-per-team: 50
 
@@ -57,6 +57,14 @@ game:
           meat-cost: 3
           wood-cost: 3
           size: 2
+        # Neutral guard placed by the map script; nobody spawns it, so it costs nothing.
+        BOSS:
+          hp: 20
+          damage: 3
+          range: 1
+          meat-cost: 0
+          wood-cost: 0
+          size: 2
 
       # Stats per building type.
       # hp: hit points of a newly built building.
@@ -71,6 +79,18 @@ game:
         WALL:
           hp: 5
           wood-cost: 1
+        # Built on a river cell only; units walk over it and only workers can tear it down.
+        BRIDGE:
+          hp: 3
+          wood-cost: 2
+        # Hidden from enemies; explodes when a unit steps on it.
+        # damage: dealt to every unit, building and headquarters in the 3x3 area around the mine.
+        # sulfur-cost: sulfur paid on top of the wood; teams start with none and must mine it.
+        MINE:
+          hp: 1
+          wood-cost: 1
+          sulfur-cost: 3
+          damage: 2
 
       # Command queues: every bot runs one queued command per simulation tick.
       commands:
@@ -78,6 +98,13 @@ game:
         max-per-bot: 40
         # Commands accepted in one batch sent by a player.
         max-per-batch: 256
+
+      # Neutral bosses: they chase and hit units only, never buildings or headquarters.
+      boss:
+        # A unit within this many cells of a boss (in any direction) makes it chase and attack.
+        aggro-range: 3
+        # Simulation ticks between two actions of a boss; 2 means half the speed of other bots.
+        ticks-per-action: 2
 
       # Automatic fire of every TOWER.
       tower:

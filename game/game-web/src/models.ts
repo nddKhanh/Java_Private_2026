@@ -4,16 +4,17 @@
  * Pure module with no browser or Phaser dependency.
  */
 export type ModelKind =
-  | 'WORKER' | 'MELEE' | 'RANGED' | 'SIEGE'
-  | 'HQ' | 'BARRACKS' | 'TOWER' | 'WALL'
-  | 'WOOD' | 'MEAT' | 'PROJECTILE';
+  | 'WORKER' | 'MELEE' | 'RANGED' | 'SIEGE' | 'BOSS'
+  | 'HQ' | 'BARRACKS' | 'TOWER' | 'WALL' | 'BRIDGE' | 'MINE'
+  | 'WOOD' | 'MEAT' | 'SULFUR' | 'PROJECTILE';
 
 export const MODEL_KINDS: readonly ModelKind[] = [
-  'WORKER', 'MELEE', 'RANGED', 'SIEGE', 'HQ', 'BARRACKS', 'TOWER', 'WALL', 'WOOD', 'MEAT', 'PROJECTILE',
+  'WORKER', 'MELEE', 'RANGED', 'SIEGE', 'BOSS', 'HQ', 'BARRACKS', 'TOWER', 'WALL', 'BRIDGE', 'MINE', 'WOOD', 'MEAT',
+  'SULFUR', 'PROJECTILE',
 ];
 
 /** Models that do not belong to a team and ignore the color argument. */
-const NEUTRAL: ReadonlySet<ModelKind> = new Set<ModelKind>(['WOOD', 'MEAT']);
+const NEUTRAL: ReadonlySet<ModelKind> = new Set<ModelKind>(['WOOD', 'MEAT', 'SULFUR', 'BOSS']);
 
 /** Pixel size the SVG is rasterized at; the board scales it down to the cell. */
 export const MODEL_PIXELS = 256;
@@ -94,14 +95,29 @@ const DRAWERS: Record<ModelKind, (team: string, dark: string, light: string) => 
     + `<path d="M7 32 H40" stroke="${WOOD}" stroke-width="2.5"/><path d="M3 32 l6 -4 v8 z" fill="${STEEL}" stroke-width="1.5"/>`
     + `<circle cx="40" cy="34" r="4" fill="${SKIN}"/>`,
 
-  SIEGE: (team, dark) => shadow(28)
-    + `<path d="M10 36 V7" stroke="${WOOD_DARK}" stroke-width="2.5"/><path d="M10 8 h17 l-5 6 l5 6 h-17 z" fill="${team}"/>`
-    + `<path d="M19 36 L31 14 L43 36" fill="none" stroke="${WOOD}" stroke-width="4.5"/>`
-    + `<path d="M31 30 L52 11" stroke="${WOOD_DARK}" stroke-width="4"/>`
-    + `<circle cx="53" cy="10" r="6" fill="${WOOD_DARK}"/><circle cx="53" cy="9" r="3" fill="${STONE}" stroke-width="1.5"/>`
-    + `<rect x="5" y="35" width="54" height="11" rx="3" fill="${WOOD}"/><path d="M8 40.5 H56" stroke="${dark}" stroke-width="2.5"/>`
-    + `<circle cx="17" cy="50" r="8.5" fill="${WOOD_DARK}"/><circle cx="17" cy="50" r="3" fill="${STEEL}"/>`
-    + `<circle cx="47" cy="50" r="8.5" fill="${WOOD_DARK}"/><circle cx="47" cy="50" r="3" fill="${STEEL}"/>`,
+  SIEGE: (team, dark, light) => `<ellipse cx="32" cy="36" rx="24" ry="26" fill="#000" fill-opacity=".3" stroke="none"/>`
+    + `<rect x="13" y="16" width="7" height="12" rx="3" fill="${WOOD_DARK}"/><rect x="44" y="16" width="7" height="12" rx="3" fill="${WOOD_DARK}"/>`
+    + `<rect x="13" y="48" width="8" height="13" rx="3" fill="${WOOD_DARK}"/><rect x="43" y="48" width="8" height="13" rx="3" fill="${WOOD_DARK}"/>`
+    + `<rect x="27" y="10" width="10" height="52" rx="2" fill="${WOOD}"/><path d="M29.5 14 V58" stroke="${WOOD_DARK}" stroke-width="1"/>`
+    + `<rect x="19" y="49" width="26" height="7" rx="2" fill="${team}"/><path d="M21 52.5 H43" stroke="${light}" stroke-width="1.5"/>`
+    + `<path d="M3 30 Q32 4 61 30" fill="none" stroke="${WOOD_DARK}" stroke-width="5"/>`
+    + `<path d="M3 30 Q32 4 61 30" fill="none" stroke="${dark}" stroke-width="1.5"/>`
+    + `<path d="M3 30 L32 38 L61 30" fill="none" stroke="#e5e7eb" stroke-width="1.2"/>`
+    + `<path d="M32 40 V7" stroke="${STEEL_DARK}" stroke-width="3"/><path d="M32 1 l-5 8 h10 z" fill="${STEEL}" stroke-width="1.5"/>`
+    + `<path d="M29 40 l3 -5 l3 5" fill="${team}" stroke-width="1"/>`,
+
+  BOSS: () => `<ellipse cx="32" cy="58" rx="28" ry="5" fill="#000" fill-opacity=".45" stroke="none"/>`
+    + `<path d="M20 56 L22 44 H30 L29 56 z M35 56 L34 44 H42 L44 56 z" fill="#4b4453"/>`
+    + `<path d="M14 46 L10 26 L18 14 L32 10 L46 14 L54 26 L50 46 L40 50 H24 z" fill="#6d6577"/>`
+    + `<path d="M18 14 L32 10 L46 14 L40 22 H24 z" fill="#857c90" stroke-width="1.5"/>`
+    + `<path d="M14 46 L10 26 L18 30 L22 44 z" fill="#575062" stroke-width="1.5"/><path d="M50 46 L54 26 L46 30 L42 44 z" fill="#575062" stroke-width="1.5"/>`
+    + `<path d="M10 26 L3 36 L4 48 L13 50 L16 40" fill="#5e5768"/><circle cx="7" cy="49" r="6" fill="#4b4453"/>`
+    + `<path d="M54 26 L61 36 L60 48 L51 50 L48 40" fill="#5e5768"/><circle cx="57" cy="49" r="6" fill="#4b4453"/>`
+    + `<path d="M22 26 L29 28 M42 26 L35 28" stroke="#2a2530" stroke-width="2.5"/>`
+    + `<circle cx="26" cy="31" r="3.4" fill="#f97316" stroke="none"/><circle cx="38" cy="31" r="3.4" fill="#f97316" stroke="none"/>`
+    + `<circle cx="26" cy="31" r="1.4" fill="#fde68a" stroke="none"/><circle cx="38" cy="31" r="1.4" fill="#fde68a" stroke="none"/>`
+    + `<path d="M25 40 L29 37 L32 40 L35 37 L39 40" fill="none" stroke="#2a2530" stroke-width="2"/>`
+    + `<path d="M15 20 q4 -3 7 0 M44 17 q4 -2 6 2" stroke="#4d7c0f" stroke-width="2.5"/>`,
 
   HQ: (team, dark, light) => shadow(29)
     + `<rect x="11" y="28" width="42" height="28" fill="${STONE}"/>`
@@ -137,20 +153,42 @@ const DRAWERS: Record<ModelKind, (team: string, dark: string, light: string) => 
     + `<path d="M2 31 H62 M12 22 V31 M27 22 V31 M42 22 V31 M57 22 V31 M20 31 V40 M35 31 V40 M50 31 V40" stroke="${STONE_DARK}" stroke-width="1.2"/>`
     + `<rect x="2" y="40" width="60" height="5" fill="${team}" stroke-width="1.5"/><path d="M2 45 H62" stroke="${dark}" stroke-width="1"/>`,
 
-  WOOD: () => shadow(24)
-    + `<rect x="28" y="24" width="8" height="18" fill="${WOOD_DARK}"/>`
-    + `<path d="M32 3 L48 24 H16 z" fill="#4d7c0f"/><path d="M32 12 L50 33 H14 z" fill="#65a30d"/>`
-    + `<rect x="6" y="44" width="40" height="10" rx="5" fill="${WOOD}"/><circle cx="46" cy="49" r="5" fill="#e0b07a"/>`
-    + `<rect x="14" y="36" width="36" height="10" rx="5" fill="${WOOD}"/><circle cx="50" cy="41" r="5" fill="#e0b07a"/>`
-    + `<circle cx="46" cy="49" r="2" fill="none" stroke="${WOOD}" stroke-width="1"/><circle cx="50" cy="41" r="2" fill="none" stroke="${WOOD}" stroke-width="1"/>`,
+  BRIDGE: (team, dark) => `<rect x="0" y="12" width="64" height="40" fill="${WOOD}"/>`
+    + `<path d="M9 12 V52 M19 12 V52 M29 12 V52 M39 12 V52 M49 12 V52 M59 12 V52" stroke="${WOOD_DARK}" stroke-width="1.4"/>`
+    + `<rect x="0" y="8" width="64" height="5" rx="2" fill="${dark}"/><rect x="0" y="51" width="64" height="5" rx="2" fill="${dark}"/>`
+    + `<rect x="3" y="4" width="6" height="10" rx="1.5" fill="${team}"/><rect x="55" y="4" width="6" height="10" rx="1.5" fill="${team}"/>`
+    + `<rect x="3" y="50" width="6" height="10" rx="1.5" fill="${team}"/><rect x="55" y="50" width="6" height="10" rx="1.5" fill="${team}"/>`,
 
-  MEAT: () => shadow(20)
-    + `<path d="M40 38 L54 52" stroke="#f5f5f4" stroke-width="6"/><path d="M40 38 L54 52" stroke="${OUTLINE}" stroke-width="1" fill="none"/>`
-    + `<circle cx="55" cy="49" r="4" fill="#f5f5f4"/><circle cx="51" cy="55" r="4" fill="#f5f5f4"/>`
-    + `<ellipse cx="27" cy="29" rx="19" ry="16" transform="rotate(-35 27 29)" fill="#b4431c"/>`
-    + `<ellipse cx="24" cy="25" rx="11" ry="8" transform="rotate(-35 24 25)" fill="#e2683a" stroke="none"/>`
-    + `<ellipse cx="20" cy="22" rx="4" ry="2.5" transform="rotate(-35 20 22)" fill="#f8b28c" stroke="none"/>`,
+  MINE: (team, dark) => `<ellipse cx="32" cy="46" rx="22" ry="6" fill="#000" fill-opacity=".35" stroke="none"/>`
+    + `<path d="M12 44 a20 14 0 0 1 40 0 z" fill="${STEEL_DARK}"/>`
+    + `<path d="M14 40 H50" stroke="${team}" stroke-width="4"/><path d="M14 42.5 H50" stroke="${dark}" stroke-width="1"/>`
+    + `<path d="M22 32 l-4 -6 M32 30 V22 M42 32 l4 -6" stroke="${STEEL}" stroke-width="3"/>`
+    + `<circle cx="32" cy="35" r="3.5" fill="#ef4444"/>`,
 
-  PROJECTILE: (team, _dark, light) => `<circle cx="32" cy="32" r="20" fill="${team}" fill-opacity=".3" stroke="none"/>`
-    + `<circle cx="32" cy="32" r="12" fill="${team}"/><circle cx="32" cy="32" r="5" fill="${light}" stroke="none"/>`,
+  WOOD: () => `<ellipse cx="32" cy="55" rx="27" ry="5" fill="#000" fill-opacity=".4" stroke="none"/>`
+    + `<rect x="6" y="40" width="44" height="12" rx="6" fill="${WOOD}"/><circle cx="50" cy="46" r="6" fill="#e0b07a"/>`
+    + `<rect x="12" y="29" width="40" height="12" rx="6" fill="${WOOD}"/><circle cx="52" cy="35" r="6" fill="#e0b07a"/>`
+    + `<rect x="18" y="18" width="32" height="12" rx="6" fill="#8a5a2e"/><circle cx="50" cy="24" r="6" fill="#d9a46c"/>`
+    + `<circle cx="50" cy="46" r="2.5" fill="none" stroke="${WOOD}" stroke-width="1"/><circle cx="52" cy="35" r="2.5" fill="none" stroke="${WOOD}" stroke-width="1"/>`
+    + `<circle cx="50" cy="24" r="2.5" fill="none" stroke="${WOOD}" stroke-width="1"/>`
+    + `<path d="M12 46 H40 M18 35 H44 M24 24 H42" stroke="${WOOD_DARK}" stroke-width="1"/>`,
+
+  MEAT: () => `<ellipse cx="32" cy="54" rx="26" ry="5" fill="#000" fill-opacity=".4" stroke="none"/>`
+    + `<path d="M40 46 L56 46" stroke="#f5f5f4" stroke-width="5"/><path d="M40 46 L56 46" stroke="${OUTLINE}" stroke-width="1" fill="none"/>`
+    + `<circle cx="57" cy="43" r="3.5" fill="#f5f5f4"/><circle cx="57" cy="49" r="3.5" fill="#f5f5f4"/>`
+    + `<path d="M6 46 Q6 30 22 30 Q38 30 42 42 Q44 52 30 53 H12 Q6 53 6 46 z" fill="#b4431c"/>`
+    + `<path d="M12 42 Q14 35 22 35 Q30 35 33 41" fill="none" stroke="#e2683a" stroke-width="4" stroke-linecap="round"/>`
+    + `<ellipse cx="20" cy="37" rx="4" ry="2" fill="#f8b28c" stroke="none"/>`,
+
+  SULFUR: () => `<ellipse cx="32" cy="55" rx="27" ry="5" fill="#000" fill-opacity=".4" stroke="none"/>`
+    + `<path d="M5 52 L12 36 L22 30 L30 18 L40 22 L48 32 L56 38 L60 52 z" fill="#6b6f76"/>`
+    + `<path d="M22 30 L30 18 L40 22 L34 34 z" fill="#8a8f97" stroke-width="1.2"/><path d="M12 36 L22 30 L26 42 L14 48 z" fill="#575b62" stroke-width="1.2"/>`
+    + `<path d="M40 22 L48 32 L42 42 L34 34 z" fill="#7b8088" stroke-width="1.2"/>`
+    + `<circle cx="28" cy="27" r="2.6" fill="#facc15" stroke="none"/><circle cx="40" cy="36" r="3" fill="#fde047" stroke="none"/>`
+    + `<circle cx="20" cy="44" r="2.4" fill="#eab308" stroke="none"/><circle cx="50" cy="45" r="2.6" fill="#facc15" stroke="none"/>`
+    + `<circle cx="33" cy="46" r="2" fill="#fde047" stroke="none"/><circle cx="45" cy="28" r="1.8" fill="#fef08a" stroke="none"/>`,
+
+  PROJECTILE: (team, _dark, light) => `<path d="M6 32 H50" stroke="${WOOD}" stroke-width="4"/>`
+    + `<path d="M62 32 L48 24 V40 z" fill="${STEEL}"/>`
+    + `<path d="M4 32 L14 22 H22 L14 32 L22 42 H14 z" fill="${team}"/><path d="M8 32 H18" stroke="${light}" stroke-width="1.5"/>`,
 };

@@ -344,9 +344,14 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
         });
     }
 
+    /** Sends the current state with the new speed to every viewer of the match. */
+    public synchronized void broadcastSettings(String matchId) {
+        broadcast(matchRegistry.require(matchId).state(), session -> true, List.of(), List.of());
+    }
+
     /**
      * Every connection sees the stock, queues and failed commands of its own team only;
-     * other teams, allies included, lose wood and meat.
+     * other teams, allies included, lose their stock, and players never see enemy mines.
      */
     private void sendState(
             WebSocketSession session,
@@ -364,13 +369,43 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                 .filter(rejection -> rejection.teamId().equals(viewerTeamId))
                 .map(RejectionMessage::onTurn)
                 .toList();
-        ObjectNode payload = objectMapper.valueToTree(StateUpdatedMessage.from(viewerTeamId, state, events, queues, ownRejections));
+        MatchCoordinator coordinator = coordinator(session);
+        java.util.Set<String> hiddenMines = new java.util.HashSet<>();
+        if (viewerTeamId != null) {
+            String viewerFaction = factionOf(state, viewerTeamId);
+            state.buildings().stream()
+                    .filter(building -> building.type() == BuildingType.MINE
+                            && !factionOf(state, building.teamId()).equals(viewerFaction))
+                    .forEach(mine -> hiddenMines.add(mine.id()));
+        }
+        List<GameEvent> visibleEvents = events.stream()
+                .filter(event -> event.targetId() == null || !hiddenMines.contains(event.targetId()))
+                .toList();
+        ObjectNode payload = objectMapper.valueToTree(StateUpdatedMessage.from(
+                viewerTeamId, state, visibleEvents, queues, ownRejections, coordinator.speed(),
+                coordinator.maxUnitsPerTeam()
+        ));
+        if (!hiddenMines.isEmpty() && payload.path("state").path("buildings") instanceof com.fasterxml.jackson.databind.node.ArrayNode buildings) {
+            for (int index = buildings.size() - 1; index >= 0; index--) {
+                if (hiddenMines.contains(buildings.get(index).path("id").asText())) {
+                    buildings.remove(index);
+                }
+            }
+        }
         for (JsonNode team : payload.path("state").path("teams")) {
             if (team instanceof ObjectNode node && !node.path("id").asText().equals(viewerTeamId)) {
-                node.remove(List.of("wood", "meat"));
+                node.remove(List.of("wood", "meat", "sulfur"));
             }
         }
         send(session, payload);
+    }
+
+    private String factionOf(MatchState state, String teamId) {
+        return state.teams().stream()
+                .filter(team -> team.id().equals(teamId))
+                .map(com.antcolonywars.core.Team::factionId)
+                .findFirst()
+                .orElse(teamId);
     }
 
     private String teamId(WebSocketSession session) {

@@ -95,7 +95,7 @@ public final class MatchRegistry {
     }
 
     public List<QueueTickResult> advanceTicks() {
-        return coordinators.entrySet().stream().map(entry -> {
+        return coordinators.entrySet().stream().filter(entry -> entry.getValue().dueForTick()).map(entry -> {
             long started = System.nanoTime();
             QueueTickResult result = entry.getValue().advanceTick();
             long elapsedMicros = Math.max(0, (System.nanoTime() - started) / 1_000);
@@ -122,7 +122,8 @@ public final class MatchRegistry {
     private MatchSetup copyForMatch(MatchSetup template, String matchId) {
         return new MatchSetup(
                 template.setupId(), matchId, template.mapWidth(), template.mapHeight(), template.rules(),
-                template.teams(), template.units(), template.headquarters(), template.resourceNodes(), template.buildings()
+                template.teams(), template.units(), template.headquarters(), template.resourceNodes(), template.buildings(),
+                template.terrain()
         );
     }
 

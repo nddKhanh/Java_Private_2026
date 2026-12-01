@@ -7,6 +7,7 @@ import {
   BASE_CANVAS, botLight, clampScroll, clampZoom, coordinateStep, hpColor, hpRatio, maxZoom, REJECT_FLASH_MS,
   screenAt, scrollToKeep, worldAt, type BotLight,
 } from './boardStatus';
+import { entityName } from './commandLog';
 import { modelDataUrl, modelKey, type ModelKind } from './models';
 import { BOARD, FONT_FAMILY, FONT_WEIGHTS, hexNumber, PALETTE } from './theme';
 import type { MatchState, QueuedCommand, Team } from './types';
@@ -24,6 +25,8 @@ interface BoardLayout {
 export interface ViewerOverlay {
   viewerTeamId: string | null;
   queues: Record<string, QueuedCommand[]>;
+  /** Commands each bot runs per second; a move glides over exactly one tick. */
+  speed?: number;
 }
 
 /** One entity as the board draws it: model, footprint in cells, health and owner. */
@@ -41,6 +44,10 @@ interface Drawable {
   height: number;
   scale: number;
   flip: boolean;
+  /** Direction a unit last moved or acted in; null for everything else. */
+  facing: string | null;
+  /** Heading of a projectile in degrees, from where it was fired toward its target. */
+  heading?: number;
   /** Takes commands, so it shows a status light for its own team. */
   commandable: boolean;
   /** Resource amount shown next to a resource node. */
@@ -93,6 +100,24 @@ const WHEEL_STEP = 1.2;
 const HIT_COLOR = 0xf87171;
 const BREAK_PIECES = 8;
 
+/** Stable pseudo-random value in [0, 1) for a cell, so decoration does not change between redraws. */
+function noise(x: number, y: number, salt: number): number {
+  let hash = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(salt, 1442695041);
+  hash = Math.imul(hash ^ (hash >>> 13), 1274126177);
+  return ((hash ^ (hash >>> 16)) >>> 0) / 4294967296;
+}
+
+/** Color between two `#rrggbb` values as the number Phaser expects; share 0 gives the first. */
+function mixColor(from: string, to: string, share: number): number {
+  const a = hexNumber(from);
+  const b = hexNumber(to);
+  const channel = (shift: number) => Math.round(((a >> shift) & 0xff) + ((((b >> shift) & 0xff) - ((a >> shift) & 0xff)) * share));
+  return (channel(16) << 16) | (channel(8) << 8) | channel(0);
+}
+const TURN_MS = 140;
+/** The ballista is drawn from above pointing up; it turns to face where it moves. */
+const SIEGE_ANGLES: Record<string, number> = { UP: 0, RIGHT: 90, DOWN: 180, LEFT: -90 };
+
 export class BattleScene extends Phaser.Scene {
   private latestState: MatchState | null = null;
   private overlay: ViewerOverlay = { viewerTeamId: null, queues: {} };
@@ -116,7 +141,10 @@ export class BattleScene extends Phaser.Scene {
   private shown = new Map<string, EntitySnapshot>();
   /** Pieces of break effects and entities fading out; dropped at once when the tab comes back. */
   private readonly effects = new Set<Phaser.GameObjects.GameObject>();
+  /** Running turn of each model, so a new heading replaces it without stopping its other tweens. */
+  private readonly turning = new WeakMap<Phaser.GameObjects.Image, Phaser.Tweens.Tween>();
   private ground: Phaser.GameObjects.Graphics | null = null;
+  private glow: Phaser.GameObjects.Graphics | null = null;
   private zones: Phaser.GameObjects.Graphics | null = null;
   private selection: Phaser.GameObjects.Graphics | null = null;
   private waitingText: Phaser.GameObjects.Text | null = null;
@@ -345,7 +373,7 @@ export class BattleScene extends Phaser.Scene {
     const cellOnScreen = this.cellOnScreen;
     const compact = cellOnScreen < 28;
     const teams = new Map(state.teams.map((team) => [team.id, team]));
-    const key = `${state.mapWidth}x${state.mapHeight}|${this.scale.width}|${this.zoom}`;
+    const key = `${state.mapWidth}x${state.mapHeight}|${this.scale.width}|${this.zoom}|${(state.terrain ?? []).join('/')}`;
     if (key !== this.styleKey) {
       this.styleKey = key;
       this.drawGround(state, cellOnScreen);
@@ -363,6 +391,7 @@ export class BattleScene extends Phaser.Scene {
         const view = this.views.get(change.id);
         this.views.delete(change.id);
         if (!view) continue;
+        if (animate && view.item.kind === 'MINE') this.explode(view);
         if (animate && change.destroyed) this.breakApart(view, teams, true);
         else if (animate && change.group === 'projectile') this.fadeOut(view, 1.7, 160);
         else if (animate) this.fadeOut(view, 1, 300);
@@ -382,10 +411,13 @@ export class BattleScene extends Phaser.Scene {
       const view = this.views.get(change.id);
       if (!view) continue;
       const lostHp = view.item.maxHp !== null && item.maxHp !== null ? view.item.hp - item.hp : 0;
+      if (item.facing === 'UP' || item.facing === 'DOWN') item.flip = view.item.flip;
+      // A projectile keeps the heading it was fired with.
+      if (item.group === 'projectile') item.heading = view.item.heading;
       view.item = item;
       this.refreshView(view, teams, compact, now);
       if (change.moved) {
-        if (animate) this.slide(view, target, item.group === 'projectile' ? 'Linear' : 'Sine.easeInOut');
+        if (animate) this.slide(view, target, 'Linear');
         else this.snap(view, target);
       } else if (!view.tween && (view.cx !== target.x || view.cy !== target.y)) {
         this.snap(view, target);
@@ -425,31 +457,32 @@ export class BattleScene extends Phaser.Scene {
   private collectDrawables(state: MatchState): Drawable[] {
     const resources: Drawable[] = state.resourceNodes.map((item) => ({
       id: item.id, group: 'resource', teamId: null, kind: item.type, hp: 1, maxHp: null, amount: item.amount,
-      x: item.position.x, y: item.position.y, width: 1, height: 1, scale: 0.92, flip: false, commandable: false,
+      x: item.position.x, y: item.position.y, width: 1, height: 1, scale: 0.92, flip: false, facing: null, commandable: false,
     }));
     const buildings: Drawable[] = state.buildings.map((item) => ({
       id: item.id, group: 'building', teamId: item.teamId, kind: item.type, hp: item.hp, maxHp: item.maxHp,
-      x: item.position.x, y: item.position.y, width: 1, height: 1, scale: 1.02, flip: false,
+      x: item.position.x, y: item.position.y, width: 1, height: 1, scale: 1.02, flip: false, facing: null,
       commandable: item.type === 'BARRACKS',
     }));
     const headquarters: Drawable[] = state.headquarters.map((item) => ({
       id: item.id, group: 'headquarters', teamId: item.teamId, kind: 'HQ', hp: item.hp, maxHp: item.maxHp,
-      x: item.position.x, y: item.position.y, width: 1, height: 1, scale: 1.18, flip: false, commandable: true,
+      x: item.position.x, y: item.position.y, width: 1, height: 1, scale: 1.18, flip: false, facing: null, commandable: true,
     }));
     const units: Drawable[] = state.units.map((item) => ({
       id: item.id, group: 'unit', teamId: item.teamId, kind: this.unitKind(item.type), hp: item.hp, maxHp: item.maxHp,
       x: item.position.x, y: item.position.y, width: item.width, height: item.height, scale: 1.04,
-      flip: item.facing === 'LEFT', commandable: true,
+      flip: item.facing === 'LEFT' && item.type !== 'SIEGE', facing: item.facing, commandable: item.type !== 'BOSS',
     }));
     const projectiles: Drawable[] = state.projectiles.map((item) => ({
       id: item.id, group: 'projectile', teamId: item.teamId, kind: 'PROJECTILE', hp: 1, maxHp: null,
-      x: item.position.x, y: item.position.y, width: 1, height: 1, scale: 0.55, flip: false, commandable: false,
+      x: item.position.x, y: item.position.y, width: 1, height: 1, scale: 0.8, flip: false, facing: null, commandable: false,
+      heading: Phaser.Math.RadToDeg(Math.atan2(item.targetPosition.y - item.position.y, item.targetPosition.x - item.position.x)),
     }));
     return [...resources, ...buildings, ...headquarters, ...units, ...projectiles];
   }
 
   private unitKind(type: string): ModelKind {
-    return type === 'MELEE' || type === 'RANGED' || type === 'SIEGE' ? type : 'WORKER';
+    return type === 'MELEE' || type === 'RANGED' || type === 'SIEGE' || type === 'BOSS' ? type : 'WORKER';
   }
 
   /** Rasterizes each model the first time a team color needs it; the board redraws once it is ready. */
@@ -488,7 +521,8 @@ export class BattleScene extends Phaser.Scene {
     const key = modelKey(item.kind, color);
     const ownBot = alive && item.commandable && item.teamId !== null && item.teamId === this.overlay.viewerTeamId;
     const light = ownBot ? botLight(this.overlay.queues[item.id]?.length ?? 0, this.rejectedAt.get(item.id), now) : null;
-    const signature = [key, item.hp, item.maxHp, item.amount, item.flip, item.width, item.height, light, compact,
+    const angle = item.kind === 'SIEGE' ? SIEGE_ANGLES[item.facing ?? 'UP'] ?? 0 : item.heading ?? 0;
+    const signature = [key, item.hp, item.maxHp, item.amount, item.flip, angle, item.width, item.height, light, compact,
       this.zoom, cellSize].join('|');
     if (signature === view.signature && view.image) return;
     view.signature = signature;
@@ -496,22 +530,22 @@ export class BattleScene extends Phaser.Scene {
     if (!this.textures.exists(key)) return;
     if (!view.image || view.textureKey !== key) {
       view.image?.destroy();
-      view.image = this.world(this.add.image(view.cx, view.cy, key));
+      view.image = this.world(this.add.image(view.cx, view.cy, key).setAngle(angle));
       view.textureKey = key;
       this.bindHover(view, view.image);
     }
+    if (view.image.angle !== angle) this.turn(view.image, angle);
     view.image
       .setDisplaySize(width * item.scale, height * item.scale)
       .setFlipX(item.flip)
       .setAlpha(alive ? 1 : 0.28)
-      .setDepth(item.group === 'projectile' ? 15 : item.teamId ? 5 : 2);
+      .setDepth(item.group === 'projectile' ? 15 : item.kind === 'BRIDGE' || item.kind === 'MINE' ? 3 : item.teamId ? 5 : 2);
     if (item.group === 'projectile') return;
 
     view.labelDy = -height / 2 + Math.min(height * 0.2, cellSize * 0.2);
     if (item.maxHp === null) {
-      const resource = item.kind === 'MEAT' ? 'Thịt' : 'Gỗ';
       this.drawResourceAmount(view, compact);
-      if (compact) this.setLabel(view, item.id, `${item.id} · ${resource} ${item.amount ?? 0}`, width, true);
+      if (compact) this.setLabel(view, item.id, `${entityName(item.kind)} · ${item.amount ?? 0}`, width, true);
       else this.removeLabel(view);
       this.place(view);
       return;
@@ -520,7 +554,7 @@ export class BattleScene extends Phaser.Scene {
     const ratio = hpRatio(item.hp, item.maxHp);
     view.bar = this.redraw(view.bar, alive, (bar) => this.drawHealthBar(bar, width, height, cellSize, ratio));
     view.light = this.redraw(view.light, light !== null, (graphics) => this.drawStatusLight(graphics, width, height, cellSize, light!));
-    this.setLabel(view, item.id, `${item.id} · ${Math.max(0, item.hp)}/${item.maxHp} HP`, width, compact);
+    this.setLabel(view, item.id, `${entityName(item.kind)} · ${item.id} · ${Math.max(0, item.hp)}/${item.maxHp} HP`, width, true);
     this.place(view);
   }
 
@@ -559,14 +593,24 @@ export class BattleScene extends Phaser.Scene {
     this.place(view);
   }
 
-  /** Slides from where the entity is drawn now to its new cell in one simulation tick. */
+  /** Turns a model to a new heading along the shorter way round. */
+  private turn(image: Phaser.GameObjects.Image, angle: number): void {
+    this.turning.get(image)?.stop();
+    const delta = Phaser.Math.Angle.ShortestBetween(image.angle, angle);
+    this.turning.set(image, this.tweens.add({ targets: image, angle: image.angle + delta, duration: TURN_MS, ease: 'Sine.easeOut' }));
+  }
+
+  /**
+   * Glides from where the entity is drawn now to its new cell over one simulation tick at the match speed,
+   * so a unit walking several cells moves smoothly instead of jumping from cell to cell.
+   */
   private slide(view: EntityView, target: { x: number; y: number }, ease: string): void {
     view.tween?.stop();
     view.tween = this.tweens.add({
       targets: view,
       cx: target.x,
       cy: target.y,
-      duration: MOVE_MS,
+      duration: this.overlay.speed ? 1000 / this.overlay.speed : MOVE_MS,
       ease,
       onUpdate: () => this.place(view),
       onComplete: () => {
@@ -663,6 +707,22 @@ export class BattleScene extends Phaser.Scene {
     if (remove) this.fadeOut(view, 0.5, BREAK_MS * 0.7);
   }
 
+  /** Orange blast over the 3x3 cells a mine damages. */
+  private explode(view: EntityView): void {
+    const cellSize = this.layout!.cellSize;
+    const blast = this.world(this.add.rectangle(view.cx, view.cy, cellSize * 3, cellSize * 3, hexNumber(BOARD.explosion), 0.55)
+      .setStrokeStyle(this.screenLength(2), hexNumber(PALETTE.accent)).setDepth(26).setScale(0.3));
+    this.effects.add(blast);
+    this.tweens.add({
+      targets: blast,
+      scale: 1,
+      alpha: 0,
+      duration: BREAK_MS,
+      ease: 'Cubic.easeOut',
+      onComplete: () => this.dropEffect(blast),
+    });
+  }
+
   /** Takes an entity off the board with a short fade; its labels and bars go at once. */
   private fadeOut(view: EntityView, scaleBy: number, duration: number): void {
     view.tween?.stop();
@@ -705,6 +765,7 @@ export class BattleScene extends Phaser.Scene {
     this.tweens.killAll();
     for (const object of this.effects) object.destroy();
     this.effects.clear();
+    this.startFlicker();
     for (const view of this.views.values()) {
       view.tween = null;
       view.image?.clearTint();
@@ -725,7 +786,7 @@ export class BattleScene extends Phaser.Scene {
     view.amountDx = cellSize / 2 - this.screenLength(2);
     view.amountDy = cellSize / 2 - this.screenLength(1);
     const style = {
-      color: view.item.kind === 'MEAT' ? '#fecaca' : '#d9f99d',
+      color: view.item.kind === 'MEAT' ? '#fecaca' : view.item.kind === 'SULFUR' ? '#fde68a' : '#d9f99d',
       fontFamily: FONT_FAMILY,
       fontSize: this.fontPx(Math.max(9, Math.min(14, this.cellOnScreen * 0.3))),
       fontStyle: '800',
@@ -775,43 +836,209 @@ export class BattleScene extends Phaser.Scene {
     graphics.strokeCircle(x, y, radius);
   }
 
-  /** Checkered ground with faint cell lines and a stronger line every five cells; lines keep their screen width. */
+  /**
+   * Cave floor: stone ground with uneven shade and pebbles, rivers darker in the middle, blocked cells as rock
+   * in the page color with a lit rim and a wall face, and a thin stone wall around the playable area.
+   * Grid lines keep their screen width.
+   */
   private drawGround(state: MatchState, cellOnScreen: number): void {
     const { originX, originY, cellSize } = this.layout!;
-    const boardWidth = cellSize * state.mapWidth;
-    const boardHeight = cellSize * state.mapHeight;
-    const frame = 12 * this.ui;
+    const columns = state.mapWidth;
+    const rows = state.mapHeight;
+    const boardWidth = cellSize * columns;
+    const boardHeight = cellSize * rows;
+    const terrain = state.terrain ?? [];
+    const at = (x: number, y: number) => (x < 0 || y < 0 || x >= columns || y >= rows ? '#' : terrain[y]?.[x] ?? '.');
+    const left = (x: number) => originX + x * cellSize;
+    const top = (y: number) => originY + y * cellSize;
     this.ground?.destroy();
     const ground = this.world(this.add.graphics().setDepth(0));
     this.ground = ground;
-    ground.fillStyle(hexNumber(BOARD.frame), 1);
-    ground.fillRoundedRect(originX - frame, originY - frame, boardWidth + frame * 2, boardHeight + frame * 2, 14 * this.ui);
-    ground.fillStyle(hexNumber(BOARD.groundLight), 1);
-    ground.fillRect(originX, originY, boardWidth, boardHeight);
-    ground.fillStyle(hexNumber(BOARD.groundDark), 1);
-    for (let y = 0; y < state.mapHeight; y += 1) {
-      for (let x = (y % 2); x < state.mapWidth; x += 2) {
-        ground.fillRect(originX + x * cellSize, originY + y * cellSize, cellSize, cellSize);
+
+    for (let y = 0; y < rows; y += 1) {
+      for (let x = 0; x < columns; x += 1) {
+        const cell = at(x, y);
+        if (cell === '#') continue;
+        const shade = noise(x, y, 1);
+        if (cell === '~') {
+          this.drawRiverCell(ground, x, y, at, left(x), top(y), cellSize, shade);
+          continue;
+        }
+        ground.fillStyle(mixColor(BOARD.groundDark, BOARD.groundLight, shade), 1);
+        ground.fillRect(left(x), top(y), cellSize, cellSize);
+        if (cellOnScreen >= 14) {
+          const pebbles = Math.floor(noise(x, y, 3) * 3);
+          for (let index = 0; index < pebbles; index += 1) {
+            const px = left(x) + cellSize * (0.15 + noise(x, y, 10 + index) * 0.7);
+            const py = top(y) + cellSize * (0.15 + noise(x, y, 20 + index) * 0.7);
+            ground.fillStyle(hexNumber(BOARD.pebble), 0.55);
+            ground.fillEllipse(px, py, cellSize * 0.12, cellSize * 0.08);
+          }
+          if (noise(x, y, 4) > 0.8) {
+            ground.lineStyle(Math.max(this.screenLength(1), cellSize * 0.03), hexNumber(BOARD.crack), 0.6);
+            const cx = left(x) + cellSize * 0.3;
+            const cy = top(y) + cellSize * 0.4;
+            ground.lineBetween(cx, cy, cx + cellSize * 0.2, cy + cellSize * 0.15);
+            ground.lineBetween(cx + cellSize * 0.2, cy + cellSize * 0.15, cx + cellSize * 0.35, cy + cellSize * 0.1);
+          }
+        }
+        // Rock above casts a shadow on the floor, which gives the walls their height.
+        if (at(x, y - 1) === '#') {
+          ground.fillStyle(0x000000, 0.35);
+          ground.fillRect(left(x), top(y), cellSize, cellSize * 0.28);
+        }
       }
     }
+
     if (cellOnScreen >= 10) {
-      ground.lineStyle(this.screenLength(1), hexNumber(BOARD.gridMinor), 0.55);
-      for (let x = 1; x < state.mapWidth; x += 1) {
-        if (x % 5 !== 0) ground.lineBetween(originX + x * cellSize, originY, originX + x * cellSize, originY + boardHeight);
+      ground.lineStyle(this.screenLength(1), hexNumber(BOARD.gridMinor), 0.35);
+      for (let x = 1; x < columns; x += 1) {
+        if (x % 5 !== 0) ground.lineBetween(left(x), originY, left(x), originY + boardHeight);
       }
-      for (let y = 1; y < state.mapHeight; y += 1) {
-        if (y % 5 !== 0) ground.lineBetween(originX, originY + y * cellSize, originX + boardWidth, originY + y * cellSize);
+      for (let y = 1; y < rows; y += 1) {
+        if (y % 5 !== 0) ground.lineBetween(originX, top(y), originX + boardWidth, top(y));
       }
     }
-    ground.lineStyle(this.screenLength(1.5), hexNumber(BOARD.gridMajor), 0.8);
-    for (let x = 5; x < state.mapWidth; x += 5) {
-      ground.lineBetween(originX + x * cellSize, originY, originX + x * cellSize, originY + boardHeight);
+    ground.lineStyle(this.screenLength(1.5), hexNumber(BOARD.gridMajor), 0.5);
+    for (let x = 5; x < columns; x += 5) ground.lineBetween(left(x), originY, left(x), originY + boardHeight);
+    for (let y = 5; y < rows; y += 5) ground.lineBetween(originX, top(y), originX + boardWidth, top(y));
+
+    // Blocked cells keep the page color as rock: speckled top, lit rim, and a wall face toward open floor below.
+    const overlap = this.screenLength(1);
+    for (let y = 0; y < rows; y += 1) {
+      for (let x = 0; x < columns; x += 1) {
+        if (at(x, y) !== '#') continue;
+        ground.fillStyle(hexNumber(PALETTE.surface), 1);
+        ground.fillRect(left(x) - overlap, top(y) - overlap, cellSize + overlap * 2, cellSize + overlap * 2);
+        if (cellOnScreen >= 14 && noise(x, y, 5) > 0.5) {
+          ground.fillStyle(hexNumber(BOARD.rockSpeck), 0.5);
+          ground.fillEllipse(left(x) + cellSize * (0.2 + noise(x, y, 6) * 0.6), top(y) + cellSize * (0.2 + noise(x, y, 7) * 0.5), cellSize * 0.22, cellSize * 0.12);
+        }
+        if (y + 1 < rows && at(x, y + 1) !== '#') {
+          const faceTop = top(y) + cellSize * 0.62;
+          ground.fillStyle(hexNumber(BOARD.wallFace), 1);
+          ground.fillRect(left(x), faceTop, cellSize, top(y + 1) - faceTop);
+          ground.lineStyle(Math.max(this.screenLength(1), cellSize * 0.03), hexNumber(BOARD.wallLine), 0.9);
+          ground.lineBetween(left(x), faceTop + cellSize * 0.19, left(x) + cellSize, faceTop + cellSize * 0.19);
+          const joint = cellSize * (0.3 + noise(x, y, 8) * 0.4);
+          ground.lineBetween(left(x) + joint, faceTop, left(x) + joint, faceTop + cellSize * 0.19);
+          ground.lineStyle(Math.max(this.screenLength(1.5), cellSize * 0.05), hexNumber(BOARD.rim), 0.9);
+          ground.lineBetween(left(x), faceTop, left(x) + cellSize, faceTop);
+        }
+      }
     }
-    for (let y = 5; y < state.mapHeight; y += 5) {
-      ground.lineBetween(originX, originY + y * cellSize, originX + boardWidth, originY + y * cellSize);
+
+    // A thin stone wall runs along every edge between playable cells and rock or the map border.
+    const wall = Math.max(this.screenLength(3), cellSize * 0.1);
+    const edges: Array<[number, number, number, number]> = [];
+    for (let y = 0; y < rows; y += 1) {
+      for (let x = 0; x < columns; x += 1) {
+        if (at(x, y) === '#') continue;
+        if (at(x, y - 1) === '#') edges.push([left(x), top(y), left(x) + cellSize, top(y)]);
+        if (at(x, y + 1) === '#') edges.push([left(x), top(y + 1), left(x) + cellSize, top(y + 1)]);
+        if (at(x - 1, y) === '#') edges.push([left(x), top(y), left(x), top(y + 1)]);
+        if (at(x + 1, y) === '#') edges.push([left(x + 1), top(y), left(x + 1), top(y + 1)]);
+      }
     }
-    ground.lineStyle(this.screenLength(2), hexNumber(BOARD.gridMajor), 1);
-    ground.strokeRect(originX, originY, boardWidth, boardHeight);
+    ground.lineStyle(wall, hexNumber(BOARD.wallFace), 1);
+    for (const [x1, y1, x2, y2] of edges) ground.lineBetween(x1, y1, x2, y2);
+    ground.lineStyle(Math.max(this.screenLength(1), wall * 0.3), hexNumber(BOARD.rim), 0.8);
+    for (const [x1, y1, x2, y2] of edges) ground.lineBetween(x1, y1, x2, y2);
+    for (const [x1, y1] of edges) {
+      ground.fillStyle(hexNumber(BOARD.wallFace), 1);
+      ground.fillRect(x1 - wall / 2, y1 - wall / 2, wall, wall);
+    }
+
+    this.drawLights(state, at);
+  }
+
+  /**
+   * Water sunk below the floor: an earth bank drops into it from the ground above, the banks at the sides
+   * cast shade on it, and the far bank shows only a lit lip, so the river reads as lower than the ground.
+   */
+  private drawRiverCell(
+    ground: Phaser.GameObjects.Graphics, x: number, y: number, at: (x: number, y: number) => string,
+    left: number, top: number, cellSize: number, shade: number,
+  ): void {
+    const dry = (cx: number, cy: number) => at(cx, cy) !== '~';
+    ground.fillStyle(mixColor(BOARD.waterDeep, BOARD.water, 0.25 + shade * 0.35), 1);
+    ground.fillRect(left, top, cellSize, cellSize);
+    ground.lineStyle(Math.max(this.screenLength(1), cellSize * 0.035), hexNumber(BOARD.waterLight), 0.25 + shade * 0.3);
+    const dy = 0.4 + noise(x, y, 2) * 0.4;
+    ground.lineBetween(left + cellSize * 0.15, top + cellSize * dy, left + cellSize * 0.45, top + cellSize * dy);
+    ground.lineBetween(left + cellSize * 0.55, top + cellSize * Math.min(0.9, dy + 0.25), left + cellSize * 0.82, top + cellSize * Math.min(0.9, dy + 0.25));
+    const face = cellSize * 0.32;
+    const side = cellSize * 0.12;
+    if (dry(x - 1, y)) {
+      ground.fillStyle(0x000000, 0.45);
+      ground.fillRect(left, top, side * 1.6, cellSize);
+      ground.fillStyle(hexNumber(BOARD.bankFace), 1);
+      ground.fillRect(left, top, side, cellSize);
+    }
+    if (dry(x + 1, y)) {
+      ground.fillStyle(0x000000, 0.3);
+      ground.fillRect(left + cellSize - side * 1.4, top, side * 1.4, cellSize);
+      ground.fillStyle(hexNumber(BOARD.bankFace), 1);
+      ground.fillRect(left + cellSize - side * 0.8, top, side * 0.8, cellSize);
+    }
+    if (dry(x, y - 1)) {
+      ground.fillStyle(0x000000, 0.5);
+      ground.fillRect(left, top + face, cellSize, cellSize * 0.18);
+      ground.fillStyle(hexNumber(BOARD.bankFace), 1);
+      ground.fillRect(left, top, cellSize, face);
+      ground.lineStyle(Math.max(this.screenLength(1), cellSize * 0.03), hexNumber(BOARD.bankLine), 0.9);
+      ground.lineBetween(left, top + face * 0.5, left + cellSize, top + face * 0.5);
+      ground.lineStyle(Math.max(this.screenLength(1.5), cellSize * 0.05), hexNumber(BOARD.rim), 0.9);
+      ground.lineBetween(left, top, left + cellSize, top);
+    }
+    if (dry(x, y + 1)) {
+      ground.lineStyle(Math.max(this.screenLength(1.5), cellSize * 0.05), hexNumber(BOARD.rim), 0.75);
+      ground.lineBetween(left, top + cellSize, left + cellSize, top + cellSize);
+    }
+    ground.lineStyle(Math.max(this.screenLength(1), cellSize * 0.04), hexNumber(BOARD.rim), 0.6);
+    if (dry(x - 1, y)) ground.lineBetween(left, top, left, top + cellSize);
+    if (dry(x + 1, y)) ground.lineBetween(left + cellSize, top, left + cellSize, top + cellSize);
+  }
+
+  /**
+   * Dim lantern light: warm glows on torches along the walls and around each headquarters, added on top of the
+   * dark floor and flickering slowly.
+   */
+  private drawLights(state: MatchState, at: (x: number, y: number) => string): void {
+    const { originX, originY, cellSize } = this.layout!;
+    this.glow?.destroy();
+    const lights = this.world(this.add.graphics().setDepth(1).setBlendMode(Phaser.BlendModes.ADD));
+    this.glow = lights;
+    const spots: Array<{ x: number; y: number; torch: boolean }> = [];
+    const spacing = Math.max(5, Math.round(Math.min(state.mapWidth, state.mapHeight) / 4));
+    for (let y = 0; y < state.mapHeight; y += 1) {
+      for (let x = 0; x < state.mapWidth; x += 1) {
+        if (at(x, y) !== '.' || at(x, y - 1) !== '#') continue;
+        if (spots.some((spot) => Math.abs(spot.x - x) + Math.abs(spot.y - y) < spacing)) continue;
+        spots.push({ x, y, torch: true });
+      }
+    }
+    state.headquarters.forEach((hq) => spots.push({ x: hq.position.x, y: hq.position.y, torch: false }));
+    const warm = hexNumber(BOARD.light);
+    for (const spot of spots) {
+      const cx = originX + (spot.x + 0.5) * cellSize;
+      const cy = originY + (spot.y + (spot.torch ? 0.1 : 0.5)) * cellSize;
+      for (let ring = 8; ring >= 1; ring -= 1) {
+        lights.fillStyle(warm, 0.03);
+        lights.fillCircle(cx, cy, cellSize * ring * 0.45);
+      }
+      if (spot.torch) {
+        lights.fillStyle(hexNumber(BOARD.flame), 0.9);
+        lights.fillEllipse(cx, cy, cellSize * 0.14, cellSize * 0.22);
+      }
+    }
+    this.startFlicker();
+  }
+
+  private startFlicker(): void {
+    if (!this.glow) return;
+    this.glow.setAlpha(1);
+    this.tweens.add({ targets: this.glow, alpha: 0.82, duration: 1400, ease: 'Sine.easeInOut', yoyo: true, repeat: -1 });
   }
 
   /**
@@ -865,7 +1092,7 @@ export class BattleScene extends Phaser.Scene {
     const bands = this.coordinateBands;
     bands?.clear();
     if (bands && this.zoom > 1) {
-      bands.fillStyle(hexNumber(BOARD.frame), 0.88);
+      bands.fillStyle(hexNumber(PALETTE.surface), 0.88);
       bands.fillRect(0, 0, width, band);
       bands.fillRect(0, band, band + 12 * this.ui, height - band);
     }
@@ -923,7 +1150,7 @@ export class BattleScene extends Phaser.Scene {
     selection.strokeRoundedRect(-width / 2, -height / 2, width, height, Math.min(8 * this.ui, layout.cellSize * 0.2));
   }
 
-  /** ID label over the entity; hovering shows the full ID with its HP. Small cells show it only on hover. */
+  /** ID label over the entity, shown only on hover with its HP; models tell entities apart otherwise. */
   private setLabel(view: EntityView, id: string, detail: string, availableWidth: number, compact: boolean): void {
     const widthOnScreen = (availableWidth * this.zoom) / this.ui;
     const maxCharacters = Math.max(7, Math.floor(widthOnScreen / 6));

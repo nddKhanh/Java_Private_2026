@@ -57,7 +57,8 @@ public record GameProfileProperties(
             Map<UnitType, RuleSet.UnitStats> units,
             Map<BuildingType, RuleSet.BuildingStats> buildings,
             Tower tower,
-            Commands commands
+            Commands commands,
+            RuleSet.BossRules boss
     ) {
         public RuleSet toRuleSet(int tickMillis) {
             return new RuleSet(
@@ -65,7 +66,8 @@ public record GameProfileProperties(
                     economy.harvestAmount(), economy.harvestRange(), headquarters.hp(), units, buildings,
                     new RuleSet.TowerStats(tower.damage(), tower.range(),
                             Math.max(1, (int) Math.ceil(tower.cooldownMillis() / (double) tickMillis))),
-                    new RuleSet.CommandLimits(commands.maxPerBot(), commands.maxPerBatch())
+                    new RuleSet.CommandLimits(commands.maxPerBot(), commands.maxPerBatch()),
+                    boss
             );
         }
     }

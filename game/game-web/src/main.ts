@@ -3,9 +3,9 @@ import './fonts.css';
 import './style.css';
 import { BattleScene } from './BattleScene';
 import { canvasSize } from './boardStatus';
-import { addEntries, commandLabel, eventEntry, filterEntries, iconSvg, rejectionEntry, selectableSubject, type LogEntry, type LogFilter } from './commandLog';
+import { addEntries, commandLabel, eventEntry, ENTITY_NAMES, filterEntries, iconSvg, keepsEvent, rejectionEntry, selectableSubject, type LogEntry, type LogFilter } from './commandLog';
 import { GameSocket, type ConnectionStatus } from './GameSocket';
-import { modelDataUrl } from './models';
+import { modelDataUrl, type ModelKind } from './models';
 import { PALETTE } from './theme';
 import type { Account, LobbyView, MatchRuntime, MatchState, QueuedCommand, Session, StateUpdatedMessage } from './types';
 
@@ -14,8 +14,27 @@ const SAMPLE_MAP = `{
   "teams": 2,
   "accountsPerTeam": 2,
   "resources": [
-    { "x": 5, "y": 5, "amount": 20, "type": "WOOD" },
-    { "x": 6, "y": 6, "amount": 20, "type": "MEAT" }
+    { "x": 4, "y": 5, "amount": 40, "type": "WOOD" },
+    { "x": 7, "y": 6, "amount": 40, "type": "WOOD" },
+    { "x": 4, "y": 6, "amount": 20, "type": "SULFUR" },
+    { "x": 7, "y": 5, "amount": 20, "type": "SULFUR" }
+  ],
+  "bosses": [
+    { "x": 5, "y": 5 }
+  ],
+  "terrain": [
+    ".....~~...##",
+    ".....~~....#",
+    ".....~~.....",
+    ".....~~.....",
+    ".....~~.....",
+    "............",
+    "............",
+    ".....~~.....",
+    ".....~~.....",
+    ".....~~.....",
+    "#....~~.....",
+    "##...~~....."
   ]
 }`;
 
@@ -43,13 +62,13 @@ app.innerHTML = `
         <section class="card demo-strip"><div><p class="panel-label">TRẬN ĐANG CHẠY</p><p class="muted-copy">Có thể mở nhanh một trận để quan sát.</p></div><select id="match-select"><option value="match-default">Đang tải…</option></select><button id="watch-match" class="quiet-button" type="button">Xem trận</button></section>
       </section>
 
-      <section id="create-panel" class="card editor-panel hidden"><div class="section-heading"><div><p class="eyebrow">TẠO TRẬN</p><h2>Tạo bản đồ</h2><p class="muted-copy">JSON mô tả bản đồ vuông nxn, tài nguyên, nhà chính, lính, số đội và số tài khoản mỗi đội.</p></div><button class="quiet-button back-dashboard" type="button">Quay lại</button></div><form id="create-form" class="form-stack"><label>Script bản đồ<textarea id="map-script" spellcheck="false"></textarea></label><button type="submit">Tạo phòng chờ</button><p class="form-message" data-message="create"></p></form></section>
+      <section id="create-panel" class="card editor-panel hidden"><div class="section-heading"><div><p class="eyebrow">TẠO TRẬN</p><h2>Tạo bản đồ</h2><p class="muted-copy">JSON mô tả bản đồ vuông nxn, tài nguyên, nhà chính, lính, số đội và số tài khoản mỗi đội.</p><p class="muted-copy"><code>terrain</code> gồm n dòng, mỗi ký tự một ô: <code>.</code> đất, <code>#</code> ô cấm (không gì đi hay bắn qua được), <code>~</code> sông (đạn bay qua, quân phải đi trên cầu).</p><p class="muted-copy"><code>bosses</code> đặt trùm hang 2×2 trung lập theo ô góc trên trái; trùm đuổi đánh quân đến gần trong 3 ô, không đánh công trình.</p></div><button class="quiet-button back-dashboard" type="button">Quay lại</button></div><form id="create-form" class="form-stack"><label>Script bản đồ<textarea id="map-script" spellcheck="false"></textarea></label><button type="submit">Tạo phòng chờ</button><p class="form-message" data-message="create"></p></form></section>
 
       <section id="find-panel" class="card find-panel hidden"><div class="section-heading"><div><p class="eyebrow">TÌM TRẬN</p><h2>Nhập mã để tham gia</h2></div><button class="quiet-button back-dashboard" type="button">Quay lại</button></div><form id="find-form" class="form-stack narrow-form"><label>Mã trận<input name="matchCode" autocomplete="off" maxlength="6" placeholder="ABC234" required></label><button type="submit">Vào phòng chờ</button><p class="form-message" data-message="find"></p></form></section>
 
-      <section id="waiting-room" class="hidden"><div class="section-heading"><div><p class="eyebrow">PHÒNG CHỜ</p><h2>Phòng <span id="waiting-code">—</span></h2><p id="waiting-status" class="muted-copy">Đang chờ chủ phòng bắt đầu.</p><div class="pairing-key"><span>MÃ GHÉP DESKTOP</span><strong id="pairing-key">—</strong><small>Nhập mã này cùng tài khoản của bạn trong Desktop Code Studio.</small></div></div><button id="leave-waiting" class="quiet-button" type="button">Về sảnh</button></div><div id="team-grid" class="team-grid"></div><section class="card spectator-box"><div class="spectator-head"><p class="panel-label">GHẾ KHÁN GIẢ <span id="spectator-count"></span></p><button id="to-spectator" class="quiet-button hidden" type="button">Ra ghế khán giả</button></div><p id="spectator-list" class="muted-copy">Chưa có ai.</p></section><div class="waiting-actions"><button id="start-game" class="hidden" type="button">Bắt đầu trận đấu</button><button id="open-game" class="hidden" type="button">Mở bản đồ trận đấu</button><p class="form-message" data-message="waiting"></p></div></section>
+      <section id="waiting-room" class="hidden"><div class="section-heading"><div><p class="eyebrow">PHÒNG CHỜ</p><h2>Phòng <span id="waiting-code">—</span></h2><p id="waiting-status" class="muted-copy">Đang chờ chủ phòng bắt đầu.</p><div class="code-boxes"><div class="pairing-key"><span>MÃ TRẬN</span><strong id="waiting-match-code">—</strong><small>Người chơi khác nhập mã này ở Tìm trận để vào phòng.</small></div><div class="pairing-key"><span>MÃ GHÉP DESKTOP</span><strong id="pairing-key">—</strong><small>Nhập mã này cùng tài khoản của bạn trong Desktop Code Studio.</small></div></div></div><button id="leave-waiting" class="quiet-button" type="button">Về sảnh</button></div><div id="team-grid" class="team-grid"></div><section class="card spectator-box"><div class="spectator-head"><p class="panel-label">GHẾ KHÁN GIẢ <span id="spectator-count"></span></p><button id="to-spectator" class="quiet-button hidden" type="button">Ra ghế khán giả</button></div><p id="spectator-list" class="muted-copy">Chưa có ai.</p></section><div class="waiting-actions"><button id="start-game" class="hidden" type="button">Bắt đầu trận đấu</button><button id="open-game" class="hidden" type="button">Mở bản đồ trận đấu</button><p class="form-message" data-message="waiting"></p></div></section>
 
-      <section id="arena" class="arena hidden"><div class="arena-heading"><div><p class="eyebrow">TRẬN TRỰC TIẾP</p><h2 id="arena-title">match-default</h2></div><button id="change-match" class="quiet-button" type="button">Về sảnh</button></div><div class="workspace"><section class="board-card" aria-label="Bản đồ trận đấu"><div id="game"></div><div class="zoom-controls" role="group" aria-label="Phóng to bản đồ"><button id="zoom-out" class="zoom-button" type="button" title="Thu nhỏ (-)" aria-label="Thu nhỏ">−</button><span id="zoom-level" class="zoom-level">100%</span><button id="zoom-in" class="zoom-button" type="button" title="Phóng to (+)" aria-label="Phóng to">+</button><button id="zoom-reset" class="zoom-button zoom-fit" type="button" title="Xem toàn bản đồ (0)">Vừa khung</button></div><p class="zoom-hint">Lăn chuột để phóng to · kéo để di chuyển bản đồ</p><div id="result-banner" class="result-banner hidden"></div></section><aside class="sidebar"><section class="panel match-panel"><p class="panel-label">TRẬN ĐẤU</p><div class="status-row"><span>Trạng thái</span><strong id="match-status">Đang chờ</strong></div><div class="status-row"><span>Lượt cập nhật</span><strong id="revision">—</strong></div><div class="status-row"><span>Đội thắng</span><strong id="winner">—</strong></div><div class="status-row"><span>Nhịp mô phỏng</span><strong id="tick">—</strong></div></section><section class="panel"><p id="side-label" class="panel-label">LỰC LƯỢNG</p><div id="forces" class="forces empty">Chưa có dữ liệu trận.</div><div id="queue-panel" class="queue-panel hidden"></div></section><section class="panel log-panel"><div class="log-head"><p class="panel-label">NHẬT KÝ LỆNH</p><span id="log-count" class="log-count"></span></div><div class="log-filters" role="group" aria-label="Lọc nhật ký"><label class="filter-chip"><input id="log-own" type="checkbox">Chỉ đội tôi</label><label class="filter-chip"><input id="log-errors" type="checkbox">Chỉ lỗi</label></div><ol id="command-log" class="command-log"><li class="empty">Chưa có lệnh nào chạy.</li></ol></section></aside></div></section>
+      <section id="arena" class="arena hidden"><div class="board-tools"><div class="tool-buttons"><button id="toggle-match" class="tool-button" type="button" aria-expanded="false" aria-controls="match-panel">Thông tin trận</button><button id="toggle-log" class="tool-button" type="button" aria-expanded="false" aria-controls="log-panel">Nhật ký lệnh <span id="log-count" class="log-count"></span></button></div><section id="match-panel" class="panel floating-panel match-panel hidden"><p class="panel-label">TRẬN ĐẤU</p><div class="status-row"><span>Trạng thái</span><strong id="match-status">Đang chờ</strong></div><div class="status-row"><span>Mã trận</span><strong id="match-code" class="code-value">—</strong></div><div class="status-row"><span>Mã ghép Desktop</span><strong id="match-pairing" class="code-value">—</strong></div><div class="status-row"><span>Tốc độ</span><select id="speed-select" class="speed-select" title="Chỉ chủ phòng đổi được tốc độ" disabled>${[1, 2, 3, 4, 5, 6, 7, 8].map((speed) => `<option value="${speed}">${speed} lệnh/giây</option>`).join('')}</select></div><div class="status-row"><span>Lượt cập nhật</span><strong id="revision">—</strong></div><div class="status-row"><span>Đội thắng</span><strong id="winner">—</strong></div><div class="status-row"><span>Nhịp mô phỏng</span><strong id="tick">—</strong></div></section><section id="log-panel" class="panel floating-panel log-panel hidden"><div class="log-head"><p class="panel-label">NHẬT KÝ LỆNH</p></div><div class="log-filters" role="group" aria-label="Lọc nhật ký"><label class="filter-chip"><input id="log-errors" type="checkbox">Chỉ lỗi</label></div><ol id="command-log" class="command-log"><li class="empty">Chưa có lệnh nào chạy.</li></ol></section></div><div class="arena-heading"><div><p class="eyebrow">TRẬN TRỰC TIẾP</p><h2 id="arena-title">match-default</h2></div><button id="change-match" class="quiet-button" type="button">Về sảnh</button></div><div class="workspace"><section class="board-card" aria-label="Bản đồ trận đấu"><div id="game"></div><div class="zoom-controls" role="group" aria-label="Phóng to bản đồ"><button id="zoom-out" class="zoom-button" type="button" title="Thu nhỏ (-)" aria-label="Thu nhỏ">−</button><span id="zoom-level" class="zoom-level">100%</span><button id="zoom-in" class="zoom-button" type="button" title="Phóng to (+)" aria-label="Phóng to">+</button><button id="zoom-reset" class="zoom-button zoom-fit" type="button" title="Xem toàn bản đồ (0)">Vừa khung</button></div><p class="zoom-hint">Lăn chuột để phóng to · kéo để di chuyển bản đồ</p><div id="result-banner" class="result-banner hidden"></div></section><aside class="sidebar"><section class="panel"><p class="panel-label">TÀI NGUYÊN</p><div id="resources" class="resources empty">Chưa có dữ liệu trận.</div></section><section class="panel"><div class="side-head"><p id="side-label" class="panel-label">LỰC LƯỢNG</p><span id="unit-count" class="unit-count"></span></div><div id="forces" class="forces empty">Chưa có dữ liệu trận.</div><div id="queue-panel" class="queue-panel hidden"></div></section></aside></div></section>
     </main>
     <footer>Trạng thái trận đấu được xác nhận bởi Java server.</footer>
   </div>`;
@@ -62,7 +81,7 @@ const httpBase = import.meta.env.VITE_GAME_HTTP_URL ?? `${httpProtocol}://${lanH
 let battleScene = new BattleScene();
 /** Latest log lines, newest first: confirmed events and the viewer team's failed commands. */
 let logEntries: LogEntry[] = [];
-const logFilter: LogFilter = { ownOnly: false, errorsOnly: false };
+const logFilter: LogFilter = { errorsOnly: false };
 /** What the log list shows now; the list is redrawn only when this changes, so hovering and scrolling stay smooth. */
 let renderedLog = '';
 let latestState: MatchState | null = null;
@@ -77,6 +96,7 @@ let currentAccount: Account | null = null;
 let currentLobby: LobbyView | null = null;
 let lobbyPoll: number | null = null;
 let viewerTeamId: string | null = null;
+let maxUnitsPerTeam = 0;
 
 document.querySelector<HTMLTextAreaElement>('#map-script')!.value = SAMPLE_MAP;
 document.querySelector<HTMLImageElement>('#brand-model')!.src = modelDataUrl('HQ', PALETTE.accent);
@@ -110,9 +130,10 @@ function bindForms(): void {
   document.querySelector('#zoom-in')?.addEventListener('click', () => battleScene.zoomBy(1.25));
   document.querySelector('#zoom-out')?.addEventListener('click', () => battleScene.zoomBy(1 / 1.25));
   document.querySelector('#zoom-reset')?.addEventListener('click', () => battleScene.resetZoom());
-  document.querySelector<HTMLInputElement>('#log-own')?.addEventListener('change', (event) => {
-    logFilter.ownOnly = (event.currentTarget as HTMLInputElement).checked;
-    updateLog();
+  bindToggle('#toggle-match', '#match-panel');
+  bindToggle('#toggle-log', '#log-panel');
+  document.querySelector<HTMLSelectElement>('#speed-select')?.addEventListener('change', (event) => {
+    void changeSpeed(Number((event.currentTarget as HTMLSelectElement).value));
   });
   document.querySelector<HTMLInputElement>('#log-errors')?.addEventListener('change', (event) => {
     logFilter.errorsOnly = (event.currentTarget as HTMLInputElement).checked;
@@ -134,6 +155,17 @@ function bindForms(): void {
     else if (event.key === '0') battleScene.resetZoom();
     else return;
     event.preventDefault();
+  });
+}
+
+/** A button in the board's top-left corner that opens or closes its floating panel. */
+function bindToggle(buttonSelector: string, panelSelector: string): void {
+  const button = document.querySelector<HTMLButtonElement>(buttonSelector);
+  const panel = document.querySelector<HTMLElement>(panelSelector);
+  button?.addEventListener('click', () => {
+    const open = panel?.classList.toggle('hidden') === false;
+    button.setAttribute('aria-expanded', String(open));
+    button.classList.toggle('active', open);
   });
 }
 
@@ -272,8 +304,23 @@ async function refreshLobby(): Promise<void> {
   }
 }
 
+/** Owner only; every viewer gets the new speed with the next state. */
+async function changeSpeed(speed: number): Promise<void> {
+  const matchCode = currentLobby?.matchCode;
+  if (!matchCode || !Number.isInteger(speed)) return;
+  try {
+    await api<{ speed: number }>(`/api/lobbies/${encodeURIComponent(matchCode)}/speed`, {
+      method: 'POST',
+      body: JSON.stringify({ speed }),
+    });
+  } catch (error) {
+    window.alert(errorMessage(error));
+  }
+}
+
 function renderLobby(lobby: LobbyView): void {
   setText('#waiting-code', lobby.matchCode);
+  setText('#waiting-match-code', lobby.matchCode);
   setText('#pairing-key', lobby.pairingKey);
   const waiting = lobby.status === 'WAITING';
   const ownTeam = lobby.teams.find((team) => team.members.some((member) => member.accountId === lobby.currentAccountId));
@@ -324,6 +371,14 @@ function startMatch(matchId: string, token: string): void {
   gameSocket?.disconnect();
   game?.destroy(true);
   setText('#arena-title', matchId);
+  const lobby = currentLobby?.matchCode === matchId ? currentLobby : null;
+  setText('#match-code', matchId);
+  setText('#match-pairing', lobby?.pairingKey ?? '—');
+  const speedSelect = document.querySelector<HTMLSelectElement>('#speed-select');
+  if (speedSelect) {
+    speedSelect.disabled = !lobby?.owner;
+    speedSelect.title = lobby?.owner ? 'Số lệnh mỗi bot chạy trong một giây' : 'Chỉ chủ phòng đổi được tốc độ';
+  }
   // The arena must be visible before Phaser measures its parent, or FIT scaling sizes the canvas to 0x0.
   showScreen('arena');
   // A destroyed game cannot host its old scene again, so every match gets a fresh one.
@@ -369,6 +424,9 @@ function resetArena(): void {
   document.querySelector('#result-banner')?.classList.add('hidden');
   const forces = document.querySelector<HTMLElement>('#forces');
   if (forces) { forces.classList.remove('hidden'); forces.classList.add('empty'); forces.textContent = 'Chưa có dữ liệu trận.'; }
+  const resources = document.querySelector<HTMLElement>('#resources');
+  if (resources) { resources.classList.add('empty'); resources.textContent = 'Chưa có dữ liệu trận.'; }
+  setText('#unit-count', '');
   document.querySelector('#queue-panel')?.classList.add('hidden');
   setText('#side-label', 'LỰC LƯỢNG');
   const log = document.querySelector<HTMLOListElement>('#command-log');
@@ -393,14 +451,17 @@ function receiveState(message: StateUpdatedMessage): void {
   latestQueues = message.queues ?? {};
   // The server knows which team this connection plays for; the forces and queue panels follow it.
   viewerTeamId = message.viewerTeamId ?? null;
-  battleScene.updateSnapshot(message.state, { viewerTeamId, queues: latestQueues });
+  battleScene.updateSnapshot(message.state, { viewerTeamId, queues: latestQueues, speed: message.speed });
   const newRejections = (message.rejections ?? []).filter((rejection) => !seenRejections.has(rejection.commandId));
   newRejections.forEach((rejection) => seenRejections.add(rejection.commandId));
   battleScene.markRejected(newRejections.map((rejection) => rejection.subjectId));
   logEntries = addEntries(logEntries, [
-    ...(message.events ?? []).filter((event) => event.action !== 'TICK').map(eventEntry),
+    ...(message.events ?? []).filter((event) => keepsEvent(event, viewerTeamId)).map(eventEntry),
     ...(message.rejections ?? []).map((rejection) => rejectionEntry(rejection, viewerTeamId)),
   ]);
+  const speedSelect = document.querySelector<HTMLSelectElement>('#speed-select');
+  if (speedSelect && message.speed && document.activeElement !== speedSelect) speedSelect.value = String(message.speed);
+  if (message.maxUnitsPerTeam) maxUnitsPerTeam = message.maxUnitsPerTeam;
   if (selectedSubjectId && !subjectExists(message.state, selectedSubjectId)) selectedSubjectId = null;
   updatePanel(message.state);
   updateLog();
@@ -484,30 +545,38 @@ function updatePanel(state: MatchState): void {
   if (banner) { banner.classList.toggle('hidden', !finished); banner.textContent = state.winnerTeamId ? `Đội ${state.winnerTeamId} thắng trận` : 'Trận đã kết thúc'; }
   renderQueuePanel();
   const forces = document.querySelector<HTMLElement>('#forces');
-  if (!forces) return;
-  const ownTeams = state.teams.filter((team) => team.id === viewerTeamId);
-  forces.classList.toggle('empty', ownTeams.length === 0);
-  if (ownTeams.length === 0) {
+  const resources = document.querySelector<HTMLElement>('#resources');
+  if (!forces || !resources) return;
+  const team = state.teams.find((item) => item.id === viewerTeamId);
+  forces.classList.toggle('empty', !team);
+  resources.classList.toggle('empty', !team);
+  if (!team) {
     forces.textContent = 'Bạn không thuộc đội nào trong trận này.';
+    resources.textContent = 'Chỉ người chơi trong đội mới thấy tài nguyên của đội.';
+    setText('#unit-count', '');
     return;
   }
-  forces.innerHTML = ownTeams.map((team) => {
-    const headquarters = state.headquarters.find((item) => item.teamId === team.id);
-    const units = state.units.filter((unit) => unit.teamId === team.id);
-    return `<article class="team-card" style="--team-color:${safeColor(team.color)}"><div class="team-heading"><span class="team-swatch"></span><strong>${escapeHtml(team.displayName)}</strong><small>Gỗ ${team.wood ?? 0} · Thịt ${team.meat ?? 0}</small></div><div class="force-stat"><span>HQ</span><strong>${headquarters?.hp ?? 0}/${headquarters?.maxHp ?? 0} HP</strong></div>${units.map((unit) => `<div class="force-stat"><span>${escapeHtml(unit.displayName)}</span><strong>${unit.hp}/${unit.maxHp} HP</strong></div>`).join('')}</article>`;
-  }).join('');
+  const color = safeColor(team.color);
+  const stock = { WOOD: team.wood ?? 0, MEAT: team.meat ?? 0, SULFUR: team.sulfur ?? 0 };
+  resources.innerHTML = (['WOOD', 'MEAT', 'SULFUR'] as const).map((kind) => entityRow(kind, color, stock[kind])).join('');
+  const units = state.units.filter((unit) => unit.teamId === team.id && unit.hp > 0);
+  setText('#unit-count', maxUnitsPerTeam ? `${units.length} / ${maxUnitsPerTeam} quân` : `${units.length} quân`);
+  forces.innerHTML = (['WORKER', 'MELEE', 'RANGED', 'SIEGE'] as const)
+    .map((kind) => entityRow(kind, color, units.filter((unit) => unit.type === kind).length))
+    .join('');
+}
+
+/** Model, Vietnamese name with the English one beside it, and a count on the right. */
+function entityRow(kind: ModelKind, color: string, count: number): string {
+  const name = ENTITY_NAMES[kind] ?? { vi: kind, en: kind };
+  return `<div class="entity-row"><img src="${modelDataUrl(kind, color)}" alt="" width="34" height="34"><span><strong>${escapeHtml(name.vi)}</strong> <small>(${escapeHtml(name.en)})</small></span><b>${count}</b></div>`;
 }
 
 function updateLog(): void {
   const log = document.querySelector<HTMLOListElement>('#command-log');
   if (!log) return;
-  const own = document.querySelector<HTMLInputElement>('#log-own');
-  if (own) {
-    own.disabled = viewerTeamId === null;
-    own.closest('label')?.setAttribute('title', viewerTeamId === null ? 'Bạn đang xem trận, không thuộc đội nào.' : '');
-  }
-  const visible = filterEntries(logEntries, logFilter, viewerTeamId);
-  const filtered = logFilter.errorsOnly || (logFilter.ownOnly && viewerTeamId !== null);
+  const visible = filterEntries(logEntries, logFilter);
+  const filtered = logFilter.errorsOnly;
   setText('#log-count', logEntries.length ? (filtered ? `${visible.length}/${logEntries.length} dòng` : `${logEntries.length} dòng`) : '');
   let html: string;
   if (visible.length) html = visible.map((entry) => logLine(entry, latestState)).join('');
@@ -570,6 +639,9 @@ function errorMessage(error: unknown): string {
     MATCH_NOT_FOUND: 'Không tìm thấy mã trận.',
     TEAM_NOT_FOUND: 'Không tìm thấy đội này trong trận.',
     MATCH_ALREADY_STARTED: 'Trận đã bắt đầu, không thể đổi vị trí.',
+    NOT_MATCH_OWNER: 'Chỉ chủ phòng mới làm được việc này.',
+    MATCH_NOT_STARTED: 'Trận chưa bắt đầu.',
+    INVALID_SPEED: 'Tốc độ phải từ 1 đến 8 lệnh mỗi giây.',
   };
   return messages[error.code] ?? error.message;
 }

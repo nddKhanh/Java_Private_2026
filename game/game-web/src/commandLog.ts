@@ -1,6 +1,6 @@
 /**
  * Pure rules behind the command log: Vietnamese labels shared with the queue panel, the kind (icon and color)
- * of each line, the 50-line window and the "my team" / "errors only" filters.
+ * of each line, the 50-line window and the "errors only" filter.
  */
 import type { CommandRejection, GameEvent, QueuedCommand } from './types';
 
@@ -11,6 +11,31 @@ export const ACTION_LABELS: Record<string, string> = {
   MOVE: 'Đi', ATTACK: 'Tấn công', WAIT: 'Đứng yên', HARVEST: 'Khai thác', BUILD: 'Xây', SPAWN: 'Tạo quân',
 };
 export const DIRECTION_LABELS: Record<string, string> = { UP: 'lên', RIGHT: 'phải', DOWN: 'xuống', LEFT: 'trái' };
+
+/** Vietnamese name of every unit, building and resource, and the English name of the type the API uses. */
+export const ENTITY_NAMES: Record<string, { vi: string; en: string }> = {
+  WORKER: { vi: 'Thợ', en: 'Worker' },
+  MELEE: { vi: 'Kiếm sĩ', en: 'Melee' },
+  RANGED: { vi: 'Cung thủ', en: 'Ranged' },
+  SIEGE: { vi: 'Xe nỏ', en: 'Siege' },
+  BOSS: { vi: 'Trùm hang', en: 'Boss' },
+  HQ: { vi: 'Nhà chính', en: 'HQ' },
+  BARRACKS: { vi: 'Trại lính', en: 'Barracks' },
+  TOWER: { vi: 'Tháp canh', en: 'Tower' },
+  WALL: { vi: 'Tường', en: 'Wall' },
+  BRIDGE: { vi: 'Cầu', en: 'Bridge' },
+  MINE: { vi: 'Địa lôi', en: 'Mine' },
+  WOOD: { vi: 'Gỗ', en: 'Wood' },
+  MEAT: { vi: 'Thịt', en: 'Meat' },
+  SULFUR: { vi: 'Lưu huỳnh', en: 'Sulfur' },
+};
+
+/** "Thợ (Worker)"; unknown types come back as they are. */
+export function entityName(kind: string | null | undefined): string {
+  if (!kind) return '';
+  const name = ENTITY_NAMES[kind];
+  return name ? `${name.vi} (${name.en})` : kind;
+}
 
 export type LogKind = 'move' | 'attack' | 'harvest' | 'build' | 'spawn' | 'wait' | 'other' | 'rejected';
 
@@ -29,7 +54,6 @@ export interface LogEntry {
 }
 
 export interface LogFilter {
-  ownOnly: boolean;
   errorsOnly: boolean;
 }
 
@@ -49,7 +73,7 @@ export function actionLabel(action: string | null | undefined): string {
 /** "Đi phải", "Tạo quân WORKER lên → unit-7": the same wording in the queue panel and the log. */
 export function commandLabel(command: QueuedCommand): string {
   const parts = [actionLabel(command.action)];
-  if (command.type) parts.push(command.type);
+  if (command.type) parts.push(entityName(command.type));
   if (command.direction) parts.push(DIRECTION_LABELS[command.direction] ?? command.direction);
   if (command.target) parts.push(`→ ${command.target}`);
   return parts.join(' ');
@@ -94,13 +118,13 @@ export function addEntries(entries: readonly LogEntry[], incoming: readonly LogE
   return [...fresh.reverse(), ...entries].slice(0, MAX_LOG_ENTRIES);
 }
 
-/** "Chỉ đội tôi" needs a team, so a spectator always sees every line. */
-export function filterEntries(entries: readonly LogEntry[], filter: LogFilter, viewerTeamId: string | null): LogEntry[] {
-  return entries.filter((entry) => {
-    if (filter.errorsOnly && entry.kind !== 'rejected') return false;
-    if (filter.ownOnly && viewerTeamId !== null && entry.teamId !== viewerTeamId) return false;
-    return true;
-  });
+export function filterEntries(entries: readonly LogEntry[], filter: LogFilter): LogEntry[] {
+  return entries.filter((entry) => !filter.errorsOnly || entry.kind === 'rejected');
+}
+
+/** A player keeps only the lines of their own team; a spectator keeps every team's lines. */
+export function keepsEvent(event: GameEvent, viewerTeamId: string | null): boolean {
+  return event.action !== 'TICK' && (viewerTeamId === null || event.actorTeamId === viewerTeamId);
 }
 
 /** Clicking a line selects its bot on the board, but only for the viewer's own team. */

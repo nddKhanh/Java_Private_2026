@@ -11,6 +11,7 @@ import com.antcolonywars.core.ResourceType;
 import com.antcolonywars.core.RuleSet;
 import com.antcolonywars.core.StarterPack;
 import com.antcolonywars.core.Team;
+import com.antcolonywars.core.Terrain;
 import com.antcolonywars.core.Unit;
 import com.antcolonywars.core.UnitType;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -81,6 +82,13 @@ public final class MapScriptParser {
             throw invalid("teams must belong to exactly two factions");
         }
 
+        List<String> terrain = list(script.terrain());
+        try {
+            Terrain.validate(terrain, size, size);
+        } catch (IllegalArgumentException exception) {
+            throw invalid(exception.getMessage());
+        }
+
         RuleSet rules = template.rules();
         Set<String> occupied = new HashSet<>();
         List<Headquarters> headquarters = new ArrayList<>();
@@ -116,7 +124,9 @@ public final class MapScriptParser {
                     ? UnitType.WORKER.name()
                     : text(spec.type()).toUpperCase(Locale.ROOT);
             try {
-                UnitType.valueOf(type);
+                if (UnitType.valueOf(type) == UnitType.BOSS) {
+                    throw invalid("Place bosses in the bosses list");
+                }
             } catch (IllegalArgumentException exception) {
                 throw invalid("Unsupported unit type: " + type);
             }
@@ -126,6 +136,24 @@ public final class MapScriptParser {
                     "unit-" + (++unitIndex), "Unit " + unitIndex, teamId(spec.team()), type, position,
                     stats.hp(), facing, stats.size(), stats.size()
             ));
+        }
+
+        int bossIndex = 0;
+        for (PositionSpec spec : list(script.bosses())) {
+            RuleSet.UnitStats stats = rules.unit(UnitType.BOSS);
+            Position position = new Position(spec.x(), spec.y());
+            for (int dy = 0; dy < stats.size(); dy++) {
+                for (int dx = 0; dx < stats.size(); dx++) {
+                    position(spec.x() + dx, spec.y() + dy, size, occupied);
+                }
+            }
+            units.add(new Unit(
+                    "boss-" + (++bossIndex), "Boss " + bossIndex, Team.NEUTRAL_ID, UnitType.BOSS.name(), position,
+                    stats.hp(), Direction.LEFT, stats.size(), stats.size(), stats.hp(), position
+            ));
+        }
+        if (bossIndex > 0) {
+            teams.add(new Team(Team.NEUTRAL_ID, "Neutral", "#9ca3af", Team.NEUTRAL_ID));
         }
 
         List<ResourceNode> resources = new ArrayList<>();
@@ -151,7 +179,7 @@ public final class MapScriptParser {
         try {
             setup = starterPack.applyTo(new MatchSetup(
                     "custom-" + matchCode, matchCode, size, size, rules,
-                    teams, units, headquarters, resources, List.of()
+                    teams, units, headquarters, resources, List.of(), terrain
             ));
             MatchFactory.create(setup);
         } catch (IllegalArgumentException exception) {
@@ -210,8 +238,14 @@ public final class MapScriptParser {
             List<String> factions,
             List<ResourceSpec> resources,
             List<HeadquartersSpec> headquarters,
-            List<UnitSpec> units
+            List<UnitSpec> units,
+            List<String> terrain,
+            List<PositionSpec> bosses
     ) {
+    }
+
+    /** Top-left cell of a 2x2 boss. */
+    public record PositionSpec(int x, int y) {
     }
 
     public record ResourceSpec(int x, int y, int amount, String type) {
