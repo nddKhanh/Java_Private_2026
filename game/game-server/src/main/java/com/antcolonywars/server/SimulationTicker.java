@@ -9,15 +9,20 @@ import org.springframework.stereotype.Component;
 public final class SimulationTicker {
     private final MatchRegistry matchRegistry;
     private final GameWebSocketHandler webSocketHandler;
+    /** Null where no tutorial runs, such as in unit tests. */
+    private final TutorialService tutorialService;
 
     @Autowired
-    public SimulationTicker(MatchRegistry matchRegistry, GameWebSocketHandler webSocketHandler) {
+    public SimulationTicker(
+            MatchRegistry matchRegistry, GameWebSocketHandler webSocketHandler, TutorialService tutorialService
+    ) {
         this.matchRegistry = matchRegistry;
         this.webSocketHandler = webSocketHandler;
+        this.tutorialService = tutorialService;
     }
 
     SimulationTicker(MatchCoordinator coordinator, GameWebSocketHandler webSocketHandler) {
-        this(new MatchRegistry(coordinator), webSocketHandler);
+        this(new MatchRegistry(coordinator), webSocketHandler, null);
     }
 
     /** Runs at the fastest match speed; each match advances only on the share of ticks its speed allows. */
@@ -25,6 +30,9 @@ public final class SimulationTicker {
     public void tick() {
         for (QueueTickResult result : matchRegistry.advanceDueTicks()) {
             webSocketHandler.broadcastSimulationUpdate(result);
+            if (tutorialService != null && tutorialService.afterTick(result)) {
+                webSocketHandler.broadcastSettings(result.state().matchId());
+            }
         }
     }
 }
