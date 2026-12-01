@@ -58,7 +58,8 @@ public record GameProfileProperties(
             Map<BuildingType, RuleSet.BuildingStats> buildings,
             Tower tower,
             Commands commands,
-            RuleSet.BossRules boss
+            RuleSet.BossRules boss,
+            Vision vision
     ) {
         public RuleSet toRuleSet(int tickMillis) {
             return new RuleSet(
@@ -70,6 +71,21 @@ public record GameProfileProperties(
                     boss,
                     economy.harvestTicks()
             );
+        }
+    }
+
+    /** Torchlight radius in cells: every building and headquarters, and each unit type; types left out give no light. */
+    public record Vision(int buildings, Map<UnitType, Integer> units) {
+        public Vision {
+            units = units == null ? Map.of() : Map.copyOf(units);
+        }
+
+        public int unit(String type) {
+            return units.entrySet().stream()
+                    .filter(entry -> entry.getKey().name().equals(type))
+                    .mapToInt(Map.Entry::getValue)
+                    .findFirst()
+                    .orElse(0);
         }
     }
 
