@@ -124,6 +124,16 @@ public final class GameBots {
         }
 
         @Override
+        public GameState attackNearest() {
+            return selectedUnitId == null ? client.attackNearest() : client.attackNearest(selectedUnitId);
+        }
+
+        @Override
+        public GameState attackAt(int x, int y) {
+            return selectedUnitId == null ? client.attackAt(x, y) : client.attackAt(selectedUnitId, x, y);
+        }
+
+        @Override
         public GameState awaitSimulationIdle() {
             return client.awaitSimulationIdle();
         }
@@ -220,6 +230,18 @@ public final class GameBots {
         @Override
         public GameState attack(String unitId, Direction direction) {
             actions.add(BatchAction.attack(unitId, direction));
+            return batchSnapshot;
+        }
+
+        @Override
+        public GameState attackNearest() {
+            actions.add(BatchAction.attackNearest(selectedUnitId));
+            return batchSnapshot;
+        }
+
+        @Override
+        public GameState attackAt(int x, int y) {
+            actions.add(BatchAction.attackAt(selectedUnitId, x, y));
             return batchSnapshot;
         }
 

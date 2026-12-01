@@ -236,60 +236,80 @@ public final class GameEngine {
     }
 
     private ApplyResult applyAttack(MatchState state, Unit actor, AttackCommand command, RuleSet rules) {
-        AttackTarget target = firstAttackTarget(
-                state, actor, command.direction(), rules.attackRangeFor(actor.type())
-        );
+        int range = rules.attackRangeFor(actor.type());
+        List<Position> actorCells = cells(actor);
+        AttackTarget target;
+        if (command.direction() != null) {
+            target = closestTarget(attackCandidates(state, actor,
+                    targetCells -> distanceInDirection(actorCells, targetCells, command.direction())), range);
+        } else if (command.target() != null) {
+            target = closestTarget(attackCandidates(state, actor, targetCells -> distance(actorCells, targetCells)).stream()
+                    .filter(candidate -> candidate.cells().contains(command.target()))
+                    .toList(), range);
+        } else {
+            List<AttackTarget> enemies = attackCandidates(state, actor, targetCells -> distance(actorCells, targetCells)).stream()
+                    .filter(candidate -> !candidate.bridge())
+                    .toList();
+            target = closestTarget(enemies.stream().filter(AttackTarget::unit).toList(), range);
+            if (target == null) {
+                target = closestTarget(enemies, range);
+            }
+            if (target == null) {
+                // Nobody in range: the bot stands still for this tick instead of failing.
+                return accept(state, state.units(), state.retiredUnitIds(), state.headquarters(), state.status(),
+                        state.resourceNodes(), state.buildings(), state.teams(), state.projectiles(),
+                        state.winnerTeamId(), command, null);
+            }
+        }
         if (target == null) {
             return ApplyResult.failure(state, ErrorCode.TARGET_NOT_FOUND);
         }
 
         List<Projectile> projectiles = new ArrayList<>(state.projectiles());
-        Position targetCell = closestCell(target.cells(), actor.position());
+        Position targetCell = command.target() != null ? command.target() : closestCell(target.cells(), actor.position());
         RuleSet.UnitStats stats = rules.unit(actor.type());
         projectiles.add(new Projectile(
                 "projectile:" + command.commandId(), actor.teamId(), actor.id(), target.id(),
-                closestCell(cells(actor), targetCell), targetCell, stats.damage(), stats.damage() * stats.buildingBonus()
+                closestCell(actorCells, targetCell), targetCell, stats.damage(), stats.damage() * stats.buildingBonus()
         ));
         return accept(state, state.units(), state.retiredUnitIds(), state.headquarters(), state.status(),
                 state.resourceNodes(), state.buildings(), state.teams(), projectiles,
                 state.winnerTeamId(), command, target.id());
     }
 
-    private AttackTarget firstAttackTarget(
-            MatchState state, Unit actor, Direction direction, int range
+    /**
+     * Everything the actor may shoot, with its distance as measured by the given function:
+     * units, headquarters and buildings of other factions (never mines), plus any bridge when the actor is a worker.
+     */
+    private List<AttackTarget> attackCandidates(
+            MatchState state, Unit actor, java.util.function.ToIntFunction<List<Position>> distanceTo
     ) {
         List<AttackTarget> targets = new ArrayList<>();
         state.units().stream()
-                .filter(unit -> unit.hp() > 0 && !unit.id().equals(actor.id()))
+                .filter(unit -> unit.hp() > 0 && !unit.id().equals(actor.id())
+                        && !sameFaction(state, actor.teamId(), unit.teamId()))
                 .forEach(unit -> targets.add(new AttackTarget(
-                        unit.id(), unit.teamId(), cells(unit),
-                        distanceInDirection(cells(actor), cells(unit), direction)
-                )));
+                        unit.id(), unit.teamId(), cells(unit), distanceTo.applyAsInt(cells(unit)), true, false)));
         state.headquarters().stream()
-                .filter(headquarters -> headquarters.hp() > 0)
+                .filter(headquarters -> headquarters.hp() > 0 && !sameFaction(state, actor.teamId(), headquarters.teamId()))
                 .forEach(headquarters -> targets.add(new AttackTarget(
                         headquarters.id(), headquarters.teamId(), List.of(headquarters.position()),
-                        distanceInDirection(cells(actor), List.of(headquarters.position()), direction)
-                )));
+                        distanceTo.applyAsInt(List.of(headquarters.position())), false, false)));
+        boolean worker = UnitType.WORKER.name().equals(actor.type());
         state.buildings().stream()
-                .filter(building -> building.hp() > 0 && building.type() != BuildingType.MINE
-                        && building.type() != BuildingType.BRIDGE)
+                .filter(building -> building.hp() > 0 && building.type() != BuildingType.MINE)
+                .filter(building -> building.type() == BuildingType.BRIDGE
+                        ? worker
+                        : !sameFaction(state, actor.teamId(), building.teamId()))
                 .forEach(building -> targets.add(new AttackTarget(
                         building.id(), building.teamId(), List.of(building.position()),
-                        distanceInDirection(cells(actor), List.of(building.position()), direction)
-                )));
-        List<AttackTarget> bridges = new ArrayList<>();
-        if (UnitType.WORKER.name().equals(actor.type())) {
-            state.buildings().stream()
-                    .filter(building -> building.hp() > 0 && building.type() == BuildingType.BRIDGE)
-                    .forEach(bridge -> bridges.add(new AttackTarget(
-                            bridge.id(), bridge.teamId(), List.of(bridge.position()),
-                            distanceInDirection(cells(actor), List.of(bridge.position()), direction)
-                    )));
-        }
-        return java.util.stream.Stream.concat(
-                        targets.stream().filter(target -> !sameFaction(state, actor.teamId(), target.teamId())),
-                        bridges.stream())
+                        distanceTo.applyAsInt(List.of(building.position())), false,
+                        building.type() == BuildingType.BRIDGE)));
+        return targets;
+    }
+
+    private AttackTarget closestTarget(List<AttackTarget> targets, int range) {
+        return targets.stream()
                 .filter(target -> target.distance() >= 1 && target.distance() <= range)
                 .min(java.util.Comparator.comparingInt(AttackTarget::distance).thenComparing(AttackTarget::id))
                 .orElse(null);
@@ -859,7 +879,11 @@ public final class GameEngine {
         return teams.stream().map(team -> team.id().equals(replacement.id()) ? replacement : team).toList();
     }
 
-    private record AttackTarget(String id, String teamId, List<Position> cells, int distance) {
+    /** unit: the target is a unit; bridge: only workers may shoot it and automatic attacks skip it. */
+    private record AttackTarget(String id, String teamId, List<Position> cells, int distance, boolean unit, boolean bridge) {
+        AttackTarget(String id, String teamId, List<Position> cells, int distance) {
+            this(id, teamId, cells, distance, false, false);
+        }
     }
 
     private Building findBuildingAt(List<Building> buildings, Position position) {

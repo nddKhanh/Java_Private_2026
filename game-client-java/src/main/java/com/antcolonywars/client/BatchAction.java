@@ -12,7 +12,9 @@ public record BatchAction(
         String targetId,
         String buildingId,
         String buildingType,
-        String sourceId
+        String sourceId,
+        Integer targetX,
+        Integer targetY
 ) {
     public static BatchAction move(String unitId, Direction direction) {
         return action("MOVE", unitId, null, null, direction.name(), null, null, null);
@@ -24,6 +26,17 @@ public record BatchAction(
 
     public static BatchAction attack(String unitId, Direction direction) {
         return action("ATTACK", unitId, null, null, direction.name(), null, null, null);
+    }
+
+    /** Attacks the nearest enemy in range, or stands still one tick when there is none. */
+    public static BatchAction attackNearest(String unitId) {
+        return action("ATTACK", unitId, null, null, null, null, null, null);
+    }
+
+    /** Attacks whatever stands on cell (x, y). */
+    public static BatchAction attackAt(String unitId, int x, int y) {
+        BatchAction action = action("ATTACK", unitId, null, null, null, null, null, null);
+        return new BatchAction(action.commandId(), action.action(), unitId, null, null, null, null, null, null, null, x, y);
     }
 
     public static BatchAction harvest(String unitId) {
@@ -81,7 +94,7 @@ public record BatchAction(
     ) {
         return new BatchAction(
                 UUID.randomUUID().toString(), action, unitId, displayName, unitType,
-                direction, null, buildingId, buildingType, sourceId
+                direction, null, buildingId, buildingType, sourceId, null, null
         );
     }
 }

@@ -29,8 +29,18 @@ public final class BotAdapter implements Bot {
     }
 
     @Override
+    public void hit() {
+        delegate.attackNearest();
+    }
+
+    @Override
     public void hit(int direction) {
         delegate.attack(direction(direction));
+    }
+
+    @Override
+    public void hit(int x, int y) {
+        delegate.attackAt(x, y);
     }
 
     @Override

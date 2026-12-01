@@ -16,7 +16,8 @@ Java bot → batch → GameClient → WebSocket /game → hàng chờ của từ
 
 Server là nguồn sự thật duy nhất cho movement, damage, HP và winner.
 Phaser chỉ render snapshot và không tự tính gameplay.
-Bot có thể spawn `WORKER`, `MELEE`, `RANGED`, `SIEGE`; lệnh attack nhận mã quân và hướng, rồi server chọn mục tiêu đầu tiên trong tầm trên đường bắn.
+Bot có thể spawn `WORKER`, `MELEE`, `RANGED`, `SIEGE`; lệnh attack không kèm gì thì server chọn địch gần nhất trong tầm (quân trước, công trình sau, bỏ qua cầu), kèm `direction` thì chọn mục tiêu đầu tiên trên đường bắn, kèm `targetX`/`targetY` thì đánh đối tượng ở ô đó.
+Tầm đo theo khoảng cách Manhattan như tháp; attack tự chọn không có ai trong tầm thì được chấp nhận, không bắn và chỉ giữ bot một nhịp.
 HQ chỉ sản xuất WORKER; BARRACKS sản xuất MELEE, RANGED và SIEGE.
 Projectile giữ tọa độ đích lúc khai hỏa, đi từng ô ngang hoặc dọc theo đường thẳng, bị công trình và ô cấm chặn, bay qua sông và cầu, không đuổi theo mục tiêu.
 TOWER tự bắn mục tiêu địch gần nhất trong phạm vi 5 ô, bỏ qua cầu và địa lôi.

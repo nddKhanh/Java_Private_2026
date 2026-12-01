@@ -395,6 +395,52 @@ class GameEngineAttackTest {
         assertTrue(swapped.state().projectiles().isEmpty());
     }
 
+    @Test
+    void automaticAttackPrefersEnemyUnitsOverCloserBuildings() {
+        MatchSetup base = combatSetup(
+                new Position(1, 1), new Position(1, 3), new RuleSet("auto", 1, 3), new Position(4, 4)
+        );
+        GameSession session = new GameSession(new MatchSetup(
+                base.setupId(), base.matchId(), base.mapWidth(), base.mapHeight(), base.rules(),
+                base.teams(), base.units(), base.headquarters(), base.resourceNodes(),
+                List.of(new Building("wall-red", "RED", BuildingType.WALL, new Position(2, 1), 5))
+        ));
+
+        ApplyResult attack = session.apply(AttackCommand.nearest("auto-shot", "BLUE", "worker-blue"));
+
+        assertTrue(attack.accepted());
+        assertEquals("worker-red", attack.events().getFirst().targetId());
+        assertEquals(new Position(1, 3), attack.state().projectiles().getFirst().targetPosition());
+    }
+
+    @Test
+    void automaticAttackWithNobodyInRangeStandsStillWithoutFailing() {
+        GameSession session = new GameSession(combatSetup(new Position(1, 1), new Position(4, 1)));
+
+        ApplyResult attack = session.apply(AttackCommand.nearest("idle-shot", "BLUE", "worker-blue"));
+
+        assertTrue(attack.accepted());
+        assertEquals(null, attack.events().getFirst().targetId());
+        assertTrue(attack.state().projectiles().isEmpty());
+    }
+
+    @Test
+    void attackAtCellHitsWhatStandsThereOffTheStraightLines() {
+        GameSession session = new GameSession(combatSetup(
+                new Position(1, 1), new Position(3, 2), new RuleSet("aim", 1, 3), new Position(4, 4)
+        ));
+
+        ApplyResult empty = session.apply(new AttackCommand("empty", "BLUE", "worker-blue", new Position(2, 3)));
+        ApplyResult far = session.apply(new AttackCommand("far", "BLUE", "worker-blue", new Position(4, 4)));
+        ApplyResult aimed = session.apply(new AttackCommand("aimed", "BLUE", "worker-blue", new Position(3, 2)));
+
+        assertEquals(ErrorCode.TARGET_NOT_FOUND, empty.error());
+        assertEquals(ErrorCode.TARGET_NOT_FOUND, far.error());
+        assertTrue(aimed.accepted());
+        assertEquals("worker-red", aimed.events().getFirst().targetId());
+        assertEquals(new Position(3, 2), aimed.state().projectiles().getFirst().targetPosition());
+    }
+
     private MatchSetup combatSetup(Position blue, Position red) {
         return combatSetup(blue, red, RuleSet.mvp(), new Position(4, 4));
     }
