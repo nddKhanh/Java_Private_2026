@@ -12,10 +12,14 @@ Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay 
 - Gợi ý của bước cần hạ địch nêu tên và ô của con còn lại, mũi tên chỉ tới đó; địch còn sót đều trong bóng tối thì màn sang bước truy lùng.
 - `bot.go`, `bot.hit`, `bot.build` và `bot.spawn` nhận hướng bằng chữ như `"right"`, bên cạnh số.
 - Cột Lực lượng có bảng giá theo luật của từng trận.
+- Nhật ký lệnh có cả 50 dòng gần nhất của trận khi mở trang muộn hoặc tải lại trang.
+- `GUIDE.md` có banner, biểu tượng đầu mục, hộp Mẹo/Lưu ý, bảng màu nhật ký và ảnh màn hướng dẫn cùng khung Kết quả chạy.
 
 ### Changed
 
-- `Main.java` mẫu import sẵn `java.util.*`, `java.util.stream.*`, `com.antcolonywars.core.*` và `GameState`.
+- README chỉ hướng dẫn clone repo và chơi màn hướng dẫn offline; tài liệu kỹ thuật đầy đủ chuyển sang `docs/README.md`.
+- Đạn mỗi nhịp bay 3 ô, cấu hình ở `projectile.cells-per-tick` trong `game-rules.yml`.
+- `Main.java` mẫu có hàm `main` trống, import sẵn `java.util.*`, `java.util.stream.*`, `com.antcolonywars.core.*` và `GameState`.
 - Khung **Kết quả chạy** ghi mỗi lệnh một dòng ✓ hoặc ✗ kèm tên quân, ví dụ `Kiếm sĩ (m1)`, gộp dòng lặp thành `×n`; thư mục project và các tùy chọn nằm trong **⚙ Cài đặt**.
 - Mũi tên bay thẳng và nhanh từ người bắn tới tâm mục tiêu, đầu mũi tên hướng về mục tiêu.
 - Quanh mỗi quân ta có quầng sáng theo tầm nhìn.

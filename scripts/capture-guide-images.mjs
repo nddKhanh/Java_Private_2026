@@ -1,8 +1,9 @@
 // Captures the guide images into docs/images/ and rewrites the model table in docs/GUIDE.md from game-rules.yml.
-// Needs the server on :8080 (an in-memory database keeps test lobbies out of saved data) and `npm run dev` on :5173.
+// Needs the server on :8080 (an in-memory database keeps test lobbies out of saved data), `npm run dev` on :5173
+// and Desktop (.\scripts\start-desktop.ps1), which runs the tutorial's second step for the run console image.
 // Usage: node scripts/capture-guide-images.mjs
 import { spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,7 +23,7 @@ const SMALL_MAP = JSON.stringify({
 });
 const LARGE_MAP = JSON.stringify({ map: '50x50', teams: 10, accountsPerTeam: 1 });
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-setTimeout(() => { console.error('watchdog: gave up after 120 s'); process.exit(2); }, 120_000).unref();
+setTimeout(() => { console.error('watchdog: gave up after 180 s'); process.exit(2); }, 180_000).unref();
 
 mkdirSync(join(IMAGES, 'models'), { recursive: true });
 
@@ -135,8 +136,35 @@ try {
   // The match info and the log are closed by default and open in the page corner, so the shot covers the page.
   await evaluate(`document.querySelector('#toggle-match').click(); document.querySelector('#toggle-log').click(); true`);
   await sleep(300);
-  await mark([['.board-card', 1], ['.zoom-controls', 2], ['#match-panel', 3], ['#log-panel', 4], ['#resources', 5], ['#forces', 6], ['#run-code', 7]]);
+  await mark([['.board-card', 1], ['.zoom-controls', 2], ['#match-panel', 3], ['#log-panel', 4], ['#resources', 5], ['#forces', 6], ['#run-code', 7], ['#run-panel', 8]]);
   await shot('ui-arena.png');
+
+  // The tutorial at its third step, after Desktop ran the second step's example from a copy of the template.
+  const project = mkdtempSync(join(tmpdir(), 'acw-guide-project-'));
+  cpSync(join(GAME, 'student-bot-template'), project, { recursive: true, filter: (path) => !/[\\/]target([\\/]|$)/.test(path) });
+  const tutorial = JSON.parse(readFileSync(join(GAME, 'game-server', 'src', 'main', 'resources', 'tutorial', 'tutorial.json'), 'utf8'));
+  const example = tutorial.steps.find((step) => step.id === 'spawn-worker').example;
+  writeFileSync(join(project, 'src', 'main', 'java', 'Main.java'), example.split('\n').map((line) => line.replace(/^\+/, '')).join('\n'));
+  const dismissIntro = () => evaluate(`(() => { const ok = document.querySelector('.intro-caption.shown .intro-ok'); if (ok) ok.click(); return !document.querySelector('.intro-stage'); })()`);
+  const settle = async () => { for (let i = 0; i < 40 && !(await dismissIntro()); i++) await sleep(300); };
+  await call('Emulation.setDeviceMetricsOverride', { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
+  await open(WEB);
+  await waitFor(`!document.querySelector('#dashboard').classList.contains('hidden')`);
+  await evaluate(`document.querySelector('#dashboard .start-tutorial').click(); true`);
+  await waitFor(`!!document.querySelector('#tutorial-card .tutorial-progress')`);
+  await evaluate(`(() => { const folder = document.querySelector('#project-folder'); folder.value = ${JSON.stringify(project)};
+    folder.dispatchEvent(new Event('input')); folder.dispatchEvent(new Event('change')); return true; })()`);
+  await waitFor(`!!document.querySelector('#tutorial-card [data-tutorial=continue]:not([disabled])')`, 20_000);
+  await evaluate(`document.querySelector('#tutorial-card [data-tutorial=continue]').click(); true`);
+  await waitFor(`(document.querySelector('#tutorial-card .tutorial-progress')?.textContent ?? '').includes('Bước 2/')`);
+  await settle();
+  await evaluate(`document.querySelector('#run-code').click(); true`);
+  await waitFor(`(document.querySelector('#tutorial-card .tutorial-progress')?.textContent ?? '').includes('Bước 3/')`, 60_000);
+  await settle();
+  await sleep(1500);
+  await mark([['#tutorial-card', 1], ['#run-code', 2], ['.board-card', 3], ['#run-panel', 4], ['#forces', 5]]);
+  await shot('ui-tutorial.png');
+  rmSync(project, { recursive: true, force: true });
 
   // Sample boards drawn by the showcase page.
   await call('Emulation.setDeviceMetricsOverride', { width: 1000, height: 1000, deviceScaleFactor: 1, mobile: false });
@@ -155,6 +183,11 @@ try {
   await waitFor('window.showcaseReady === true');
   const kinds = await evaluate(`[...document.querySelectorAll('figure')].map((figure) => figure.id.slice('model-'.length))`);
   for (const kind of kinds) await shot(`models/${kind.toLowerCase()}.png`, `#model-${kind}`);
+
+  await call('Emulation.setDeviceMetricsOverride', { width: 1300, height: 400, deviceScaleFactor: 1, mobile: false });
+  await open(`${WEB}showcase.html?view=banner`);
+  await waitFor('window.showcaseReady === true');
+  await shot('banner.png', '#banner');
 
   writeModelTable();
   console.log('page errors', errors.length ? errors.join('\n') : 'none');
@@ -220,7 +253,7 @@ function writeModelTable() {
     ['WOOD', 'Mỏ gỗ', `Mỗi lệnh khai thác lấy ${harvest} gỗ.`, '—', '—', '—', '—', `khai thác ${harvestTicks}`],
     ['MEAT', 'Mỏ thịt', `Mỗi lệnh khai thác lấy ${harvest} thịt.`, '—', '—', '—', '—', `khai thác ${harvestTicks}`],
     ['SULFUR', 'Mỏ lưu huỳnh', `Mỗi lệnh khai thác lấy ${harvest} lưu huỳnh; dùng để chế tạo địa lôi.`, '—', '—', '—', '—', `khai thác ${harvestTicks}`],
-    ['PROJECTILE', 'Mũi tên', 'Bay mỗi nhịp một ô theo đường thẳng tới ô đích; sát thương theo quân bắn.', '—', '—', '—', '—', '—'],
+    ['PROJECTILE', 'Mũi tên', `Bay mỗi nhịp ${rules.projectile['cells-per-tick']} ô theo đường thẳng tới ô đích, xuyên qua đồng minh; sát thương theo quân bắn.`, '—', '—', '—', '—', '—'],
   ];
   const table = [
     '| Hình | Loại | Vai trò | HP | Sát thương | Tầm | Giá | Thời gian (nhịp) |',

@@ -2,6 +2,7 @@
  * Development page that draws the models and live boards for the guide images; `scripts/capture-guide-images.mjs`
  * opens it and waits for `window.showcaseReady`. It is not part of the production build.
  *   ?view=models                      every model in team 1 color
+ *   ?view=banner                      title banner of the guide, drawn from the models
  *   ?view=board&match=CODE&mode=zones numbered areas of the board and the attack route
  *   ?view=board&match=CODE&mode=coords origin, axes, directions and one projectile path
  */
@@ -9,7 +10,7 @@ import Phaser from 'phaser';
 import './fonts.css';
 import { BattleScene } from './BattleScene';
 import { GameSocket } from './GameSocket';
-import { MODEL_KINDS, modelDataUrl } from './models';
+import { MODEL_KINDS, modelDataUrl, type ModelKind } from './models';
 import { FONT_FAMILY, PALETTE } from './theme';
 import type { MatchState, Position } from './types';
 
@@ -18,6 +19,7 @@ declare global {
 }
 
 const TEAM_COLOR = '#2563eb';
+const ENEMY_COLOR = '#dc2626';
 const MARK = '#ef4444';
 const BOARD_PIXELS = 960;
 
@@ -26,6 +28,7 @@ const root = document.querySelector<HTMLElement>('#showcase')!;
 document.body.style.cssText = `margin:0;background:${PALETTE.surface};font-family:${FONT_FAMILY};color:#f8fafc`;
 
 if (params.get('view') === 'board') void showBoard(params.get('match') ?? '', params.get('mode') === 'coords');
+else if (params.get('view') === 'banner') void showBanner();
 else void showModels();
 
 async function showModels(): Promise<void> {
@@ -33,6 +36,24 @@ async function showModels(): Promise<void> {
   root.innerHTML = MODEL_KINDS.map((kind) =>
     `<figure id="model-${kind}" style="margin:0;padding:12px;background:${PALETTE.surface}"><img src="${modelDataUrl(kind, TEAM_COLOR)}" width="96" height="96" alt="${kind}"></figure>`,
   ).join('');
+  await Promise.all([...root.querySelectorAll('img')].map((image) => image.decode()));
+  window.showcaseReady = true;
+}
+
+/** Title, one line on what the game is, and two armies facing each other with resources between them. */
+async function showBanner(): Promise<void> {
+  const row = (kinds: readonly ModelKind[], color: string, flip: boolean) => kinds.map((kind) =>
+    `<img src="${modelDataUrl(kind, color)}" width="72" height="72" alt="${kind}"${flip ? ' style="transform:scaleX(-1)"' : ''}>`,
+  ).join('');
+  root.innerHTML = `<div id="banner" style="width:1200px;height:300px;box-sizing:border-box;padding:36px 48px;`
+    + `background:radial-gradient(circle at 50% 130%,#3b2a12 0%,${PALETTE.background} 70%);border-radius:16px;`
+    + 'display:flex;flex-direction:column;justify-content:space-between">'
+    + `<div><div style="font-size:56px;font-weight:800;color:${PALETTE.accent}">Ant Colony Wars</div>`
+    + `<div style="font-size:24px;color:${PALETTE.text};margin-top:6px">Viết Java, chỉ huy đội quân, xem trận đấu trên bản đồ.</div></div>`
+    + '<div style="display:flex;align-items:flex-end;justify-content:space-between">'
+    + `<div style="display:flex;gap:8px">${row(['HQ', 'WORKER', 'MELEE', 'RANGED', 'SIEGE'], TEAM_COLOR, false)}</div>`
+    + `<div style="display:flex;gap:8px">${row(['WOOD', 'MEAT', 'SULFUR'], TEAM_COLOR, false)}</div>`
+    + `<div style="display:flex;gap:8px">${row(['SIEGE', 'RANGED', 'MELEE', 'TOWER', 'HQ'], ENEMY_COLOR, true)}</div></div></div>`;
   await Promise.all([...root.querySelectorAll('img')].map((image) => image.decode()));
   window.showcaseReady = true;
 }
