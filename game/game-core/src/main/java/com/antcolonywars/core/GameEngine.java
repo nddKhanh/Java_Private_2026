@@ -348,60 +348,67 @@ public final class GameEngine {
 
         List<Projectile> active = new ArrayList<>(state.projectiles());
         active.addAll(towerProjectiles(state, command, rules));
-        for (Projectile projectile : active) {
-            Position next = projectile.nextPosition();
-            if (Terrain.at(state.terrain(), next) == Terrain.BLOCKED) {
-                continue;
-            }
-            // Boss shots only hurt units.
-            boolean unitsOnly = projectile.id().startsWith("projectile:boss:");
-            Building blockingBuilding = unitsOnly ? null : findBuildingAt(buildings, next);
-            boolean hits = blockingBuilding != null && switch (blockingBuilding.type()) {
-                case MINE -> false;
-                case BRIDGE -> blockingBuilding.id().equals(projectile.targetId());
-                default -> !sameFaction(state, projectile.teamId(), blockingBuilding.teamId());
-            };
-            if (hits) {
-                Building damaged = blockingBuilding.takeDamage(projectile.buildingDamage());
-                buildings = damaged.hp() == 0
-                        ? removeBuilding(buildings, damaged.id())
-                        : replaceBuilding(buildings, damaged);
-                if (damaged.hp() == 0 && damaged.type() == BuildingType.BRIDGE) {
-                    Impact drowning = new Impact(state, units, retiredUnitIds, buildings, headquarters);
-                    drowning.drownAt(damaged.position());
-                    units = drowning.units;
-                    retiredUnitIds = drowning.retiredUnitIds;
+        // Each shot covers up to projectileCellsPerTick cells of its path per tick and stops at the first thing it hits.
+        flight:
+        for (Projectile flying : active) {
+            Projectile projectile = flying;
+            for (int step = 0; step < rules.projectileCellsPerTick(); step++) {
+                Position next = projectile.nextPosition();
+                if (Terrain.at(state.terrain(), next) == Terrain.BLOCKED) {
+                    continue flight;
                 }
-                continue;
-            }
-            Headquarters blockingHeadquarters = unitsOnly ? null : findHeadquartersAt(headquarters, next);
-            if (blockingHeadquarters != null
-                    && !sameFaction(state, projectile.teamId(), blockingHeadquarters.teamId())) {
-                Headquarters damaged = blockingHeadquarters.takeDamage(projectile.buildingDamage());
-                headquarters = replaceHeadquarters(headquarters, damaged);
-                if (damaged.hp() == 0 && hasSingleActiveFaction(state.teams(), headquarters)) {
-                    status = MatchStatus.FINISHED;
-                    winnerTeamId = firstActiveTeamId(headquarters);
-                    remaining.clear();
-                    break;
+                // Boss shots only hurt units.
+                boolean unitsOnly = projectile.id().startsWith("projectile:boss:");
+                Building blockingBuilding = unitsOnly ? null : findBuildingAt(buildings, next);
+                boolean hits = blockingBuilding != null && switch (blockingBuilding.type()) {
+                    case MINE -> false;
+                    case BRIDGE -> blockingBuilding.id().equals(projectile.targetId());
+                    default -> !sameFaction(state, projectile.teamId(), blockingBuilding.teamId());
+                };
+                if (hits) {
+                    Building damaged = blockingBuilding.takeDamage(projectile.buildingDamage());
+                    buildings = damaged.hp() == 0
+                            ? removeBuilding(buildings, damaged.id())
+                            : replaceBuilding(buildings, damaged);
+                    if (damaged.hp() == 0 && damaged.type() == BuildingType.BRIDGE) {
+                        Impact drowning = new Impact(state, units, retiredUnitIds, buildings, headquarters);
+                        drowning.drownAt(damaged.position());
+                        units = drowning.units;
+                        retiredUnitIds = drowning.retiredUnitIds;
+                    }
+                    continue flight;
                 }
-                continue;
-            }
-            Unit blockingUnit = findUnitAt(units, next);
-            if (blockingUnit != null && !sameFaction(state, projectile.teamId(), blockingUnit.teamId())) {
-                Unit damaged = blockingUnit.takeDamage(projectile.damage());
-                if (damaged.hp() == 0) {
-                    units = removeUnit(units, damaged.id());
-                    retiredUnitIds = new ArrayList<>(retiredUnitIds);
-                    retiredUnitIds.add(damaged.id());
-                } else {
-                    units = replaceUnit(units, damaged);
+                Headquarters blockingHeadquarters = unitsOnly ? null : findHeadquartersAt(headquarters, next);
+                if (blockingHeadquarters != null
+                        && !sameFaction(state, projectile.teamId(), blockingHeadquarters.teamId())) {
+                    Headquarters damaged = blockingHeadquarters.takeDamage(projectile.buildingDamage());
+                    headquarters = replaceHeadquarters(headquarters, damaged);
+                    if (damaged.hp() == 0 && hasSingleActiveFaction(state.teams(), headquarters)) {
+                        status = MatchStatus.FINISHED;
+                        winnerTeamId = firstActiveTeamId(headquarters);
+                        remaining.clear();
+                        break flight;
+                    }
+                    continue flight;
                 }
-                continue;
+                Unit blockingUnit = findUnitAt(units, next);
+                if (blockingUnit != null && !sameFaction(state, projectile.teamId(), blockingUnit.teamId())) {
+                    Unit damaged = blockingUnit.takeDamage(projectile.damage());
+                    if (damaged.hp() == 0) {
+                        units = removeUnit(units, damaged.id());
+                        retiredUnitIds = new ArrayList<>(retiredUnitIds);
+                        retiredUnitIds.add(damaged.id());
+                    } else {
+                        units = replaceUnit(units, damaged);
+                    }
+                    continue flight;
+                }
+                if (projectile.reachesDestinationNext()) {
+                    continue flight;
+                }
+                projectile = projectile.moveNext();
             }
-            if (!projectile.reachesDestinationNext()) {
-                remaining.add(projectile.moveNext());
-            }
+            remaining.add(projectile);
         }
 
         if (status != MatchStatus.FINISHED && state.simulationTick() % rules.boss().ticksPerAction() == 0) {

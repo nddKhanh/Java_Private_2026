@@ -4,7 +4,10 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.Objects;
 
-/** Balance values of a match; every number comes from the server rules file. */
+/**
+ * Balance values of a match; every number comes from the server rules file.
+ * projectileCellsPerTick is how many cells of its path a shot covers in one tick.
+ */
 public record RuleSet(
         String version,
         int maxUnitsPerTeam,
@@ -18,7 +21,8 @@ public record RuleSet(
         TowerStats tower,
         CommandLimits commands,
         BossRules boss,
-        int harvestTicks
+        int harvestTicks,
+        int projectileCellsPerTick
 ) {
     public RuleSet {
         Objects.requireNonNull(version, "version");
@@ -26,6 +30,7 @@ public record RuleSet(
         Objects.requireNonNull(commands, "commands");
         boss = boss == null ? new BossRules(3, 2) : boss;
         harvestTicks = Math.max(1, harvestTicks);
+        projectileCellsPerTick = Math.max(1, projectileCellsPerTick);
         if (maxUnitsPerTeam <= 0) {
             throw new IllegalArgumentException("Unit limit must be positive");
         }
@@ -34,6 +39,17 @@ public record RuleSet(
         }
         units = complete(units, UnitType.class, "unit");
         buildings = complete(buildings, BuildingType.class, "building");
+    }
+
+    /** Shots that move one cell per tick. */
+    public RuleSet(
+            String version, int maxUnitsPerTeam, int startingWood, int startingMeat, int harvestAmount,
+            int harvestRange, int headquartersHp, Map<UnitType, UnitStats> units,
+            Map<BuildingType, BuildingStats> buildings, TowerStats tower, CommandLimits commands, BossRules boss,
+            int harvestTicks
+    ) {
+        this(version, maxUnitsPerTeam, startingWood, startingMeat, harvestAmount, harvestRange, headquartersHp, units,
+                buildings, tower, commands, boss, harvestTicks, 1);
     }
 
     /** Uniform stats for tests: SIEGE adds 1 damage and a 2x2 footprint, RANGED adds 1 range. */

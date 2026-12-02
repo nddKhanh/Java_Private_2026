@@ -146,6 +146,8 @@ export interface StateUpdatedMessage {
   costs?: Record<string, Cost>;
   /** Current tutorial step; null outside the tutorial. */
   tutorial?: TutorialView | null;
+  /** Recent command log of the match, sent once when this connection opens. */
+  history?: { events: GameEvent[]; rejections: CommandRejection[] };
 }
 
 export interface Cost {
