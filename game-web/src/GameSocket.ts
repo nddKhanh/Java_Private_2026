@@ -1,11 +1,14 @@
+import { withTerrain } from './terrain';
 import type { StateUpdatedMessage } from './types';
 
-export const SCHEMA_VERSION = 9;
+export const SCHEMA_VERSION = 10;
 
 export type ConnectionStatus = 'connecting' | 'online' | 'offline';
 
 export class GameSocket {
   private socket: WebSocket | null = null;
+  /** Terrain of the last state; the server leaves it out of a state until it changes. */
+  private terrain: string[] | undefined;
   private reconnectTimer: number | null = null;
   private disposed = false;
 
@@ -22,6 +25,8 @@ export class GameSocket {
     }
     this.onStatus('connecting');
     this.socket = new WebSocket(this.url);
+    // A new connection gets the terrain again with its first state.
+    this.terrain = undefined;
     this.socket.addEventListener('open', () => this.onStatus('online'));
     this.socket.addEventListener('message', (event) => this.receive(event.data));
     this.socket.addEventListener('error', () => this.socket?.close());
@@ -61,6 +66,8 @@ export class GameSocket {
       return;
     }
     if (message.type === 'STATE_UPDATED' && message.schemaVersion === SCHEMA_VERSION && message.state) {
+      message.state = withTerrain(message.state, this.terrain);
+      this.terrain = message.state.terrain;
       try {
         this.onState(message as StateUpdatedMessage);
       } catch (error) {

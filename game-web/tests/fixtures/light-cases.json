@@ -1,0 +1,209 @@
+{
+  "comment": "Shared by VisionFilterTest.java and vision.test.mjs: map uses # for cells that block light; lit marks lit cells with o.",
+  "cases": [
+    {
+      "name": "open ground lights a circle",
+      "map": [
+        ".........",
+        ".........",
+        ".........",
+        ".........",
+        ".........",
+        ".........",
+        ".........",
+        ".........",
+        "........."
+      ],
+      "sources": [
+        {
+          "x": 4,
+          "y": 4,
+          "w": 1,
+          "h": 1,
+          "radius": 3
+        }
+      ],
+      "lit": [
+        ".........",
+        "....o....",
+        "..ooooo..",
+        "..ooooo..",
+        ".ooooooo.",
+        "..ooooo..",
+        "..ooooo..",
+        "....o....",
+        "........."
+      ]
+    },
+    {
+      "name": "a wall casts a shadow and is lit on the side facing the light",
+      "map": [
+        "...........",
+        "......#....",
+        "......#....",
+        "......#....",
+        "......#....",
+        "......#....",
+        "..........."
+      ],
+      "sources": [
+        {
+          "x": 2,
+          "y": 3,
+          "w": 1,
+          "h": 1,
+          "radius": 8
+        }
+      ],
+      "lit": [
+        "ooooooo....",
+        "ooooooo....",
+        "ooooooo....",
+        "ooooooo....",
+        "ooooooo....",
+        "ooooooo....",
+        "ooooooo...."
+      ]
+    },
+    {
+      "name": "no light through a diagonal gap",
+      "map": [
+        ".....",
+        "..#..",
+        ".#...",
+        ".....",
+        "....."
+      ],
+      "sources": [
+        {
+          "x": 1,
+          "y": 1,
+          "w": 1,
+          "h": 1,
+          "radius": 4
+        }
+      ],
+      "lit": [
+        "ooo..",
+        "ooo..",
+        "oo...",
+        ".....",
+        "....."
+      ]
+    },
+    {
+      "name": "one blocker beside a corner lets the line pass",
+      "map": [
+        ".....",
+        "..#..",
+        ".....",
+        ".....",
+        "....."
+      ],
+      "sources": [
+        {
+          "x": 1,
+          "y": 1,
+          "w": 1,
+          "h": 1,
+          "radius": 4
+        }
+      ],
+      "lit": [
+        "ooo..",
+        "ooo..",
+        "ooo..",
+        "oooo.",
+        "oooo."
+      ]
+    },
+    {
+      "name": "a source standing in a blocking cell still lights around it",
+      "map": [
+        ".....",
+        ".....",
+        "..#..",
+        ".....",
+        "....."
+      ],
+      "sources": [
+        {
+          "x": 2,
+          "y": 2,
+          "w": 1,
+          "h": 1,
+          "radius": 2
+        }
+      ],
+      "lit": [
+        "..o..",
+        ".ooo.",
+        "ooooo",
+        ".ooo.",
+        "..o.."
+      ]
+    },
+    {
+      "name": "a wide source sees past a pillar from either column",
+      "map": [
+        ".........",
+        ".........",
+        ".........",
+        "....#....",
+        ".........",
+        ".........",
+        ".........",
+        "........."
+      ],
+      "sources": [
+        {
+          "x": 3,
+          "y": 5,
+          "w": 2,
+          "h": 2,
+          "radius": 5
+        }
+      ],
+      "lit": [
+        "...oo....",
+        "oooo.ooo.",
+        "oooo.oooo",
+        "ooooooooo",
+        "ooooooooo",
+        "ooooooooo",
+        "ooooooooo",
+        "ooooooooo"
+      ]
+    },
+    {
+      "name": "a room lit from inside stays dark outside its walls",
+      "map": [
+        "...........",
+        ".#########.",
+        ".#.......#.",
+        ".#.......#.",
+        ".#.......#.",
+        ".####.####.",
+        "..........."
+      ],
+      "sources": [
+        {
+          "x": 5,
+          "y": 3,
+          "w": 1,
+          "h": 1,
+          "radius": 9
+        }
+      ],
+      "lit": [
+        "...........",
+        "...ooooo...",
+        ".ooooooooo.",
+        ".ooooooooo.",
+        ".ooooooooo.",
+        "...ooooo...",
+        ".....o....."
+      ]
+    }
+  ]
+}

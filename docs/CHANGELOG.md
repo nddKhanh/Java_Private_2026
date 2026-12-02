@@ -3,6 +3,22 @@
 Ghi các thay đổi đã hoàn thành theo kết quả cuối cùng.
 Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay đổi.
 
+## 2026-12-02 — Đá phá được, tầm nhìn bị che và bản đồ 200×200
+
+### Added
+
+- Đá (`rocks` trong kịch bản bản đồ) là khối trung lập 6 máu, chặn quân và đạn; chỉ Thợ và Xe nỏ ngắm thẳng vào mới phá được.
+- `"shuffleHeadquarters": true` chia ngẫu nhiên vị trí nhà chính cho các đội, cố định theo mã trận.
+- Bản đồ mẫu **Hang sâu 200×200** cho 10 đội rải đều, có hầm uốn lượn, hồ, boss canh mỏ lớn và đá chặn đường tắt; sinh bằng `scripts/generate-deep-cave-map.mjs`.
+
+### Changed
+
+- Tường đá, công trình và nhà chính che tầm nhìn; server và web tính ánh sáng cùng một thuật toán, kiểm bằng chung một bộ ca.
+- Server gửi vùng sáng của người chơi dạng độ dài đoạn và chỉ gửi địa hình một lần mỗi kết nối hoặc khi nó đổi (schema 10).
+- Bản đồ tối đa 300×300 ô.
+- Nền bản đồ được vẽ sẵn thành một ảnh cho vùng đang nhìn và nhãn tọa độ chỉ tạo khi hiện ra, nên bản đồ lớn vẫn mượt khi kéo.
+- Màn hướng dẫn vẽ phần đá ngoài vùng chơi như mặt phẳng, không còn viền tường lộ ra.
+
 ## 2026-12-02 — Màn hướng dẫn cho người mới
 
 ### Added

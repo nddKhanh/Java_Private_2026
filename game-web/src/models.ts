@@ -5,16 +5,16 @@
  */
 export type ModelKind =
   | 'WORKER' | 'MELEE' | 'RANGED' | 'SIEGE' | 'BOSS'
-  | 'HQ' | 'BARRACKS' | 'TOWER' | 'WALL' | 'BRIDGE' | 'MINE'
+  | 'HQ' | 'BARRACKS' | 'TOWER' | 'WALL' | 'BRIDGE' | 'MINE' | 'ROCK'
   | 'WOOD' | 'MEAT' | 'SULFUR' | 'PROJECTILE';
 
 export const MODEL_KINDS: readonly ModelKind[] = [
-  'WORKER', 'MELEE', 'RANGED', 'SIEGE', 'BOSS', 'HQ', 'BARRACKS', 'TOWER', 'WALL', 'BRIDGE', 'MINE', 'WOOD', 'MEAT',
-  'SULFUR', 'PROJECTILE',
+  'WORKER', 'MELEE', 'RANGED', 'SIEGE', 'BOSS', 'HQ', 'BARRACKS', 'TOWER', 'WALL', 'BRIDGE', 'MINE', 'ROCK', 'WOOD',
+  'MEAT', 'SULFUR', 'PROJECTILE',
 ];
 
 /** Models that do not belong to a team and ignore the color argument. */
-const NEUTRAL: ReadonlySet<ModelKind> = new Set<ModelKind>(['WOOD', 'MEAT', 'SULFUR', 'BOSS']);
+const NEUTRAL: ReadonlySet<ModelKind> = new Set<ModelKind>(['WOOD', 'MEAT', 'SULFUR', 'BOSS', 'ROCK']);
 
 /** Pixel size the SVG is rasterized at; the board scales it down to the cell. */
 export const MODEL_PIXELS = 256;
@@ -166,6 +166,15 @@ const DRAWERS: Record<ModelKind, (team: string, dark: string, light: string) => 
     + `<path d="M14 40 H50" stroke="${team}" stroke-width="4"/><path d="M14 42.5 H50" stroke="${dark}" stroke-width="1"/>`
     + `<path d="M22 32 l-4 -6 M32 30 V22 M42 32 l4 -6" stroke="${STEEL}" stroke-width="3"/>`
     + `<circle cx="32" cy="35" r="3.5" fill="#ef4444"/>`,
+
+  // A boulder with cracks across it, so it reads as something a pick can split.
+  ROCK: () => `<ellipse cx="32" cy="56" rx="28" ry="5" fill="#000" fill-opacity=".45" stroke="none"/>`
+    + `<path d="M5 52 L8 34 L18 20 L33 13 L48 17 L58 30 L60 50 L48 56 H14 z" fill="${STONE_DARK}"/>`
+    + `<path d="M18 20 L33 13 L48 17 L44 28 L26 30 z" fill="${STONE}" stroke-width="1.5"/>`
+    + `<path d="M8 34 L18 20 L26 30 L20 44 z" fill="#878e98" stroke-width="1.5"/>`
+    + `<path d="M44 28 L48 17 L58 30 L52 40 z" fill="#8c939c" stroke-width="1.5"/>`
+    + `<path d="M30 30 L34 40 L29 47 L33 55 M34 40 L44 44" fill="none" stroke="${OUTLINE}" stroke-width="1.8"/>`
+    + `<path d="M22 24 L30 21 M37 18 L43 20" stroke="#d1d5db" stroke-width="1.5" stroke-opacity=".7"/>`,
 
   WOOD: () => `<ellipse cx="32" cy="55" rx="27" ry="5" fill="#000" fill-opacity=".4" stroke="none"/>`
     + `<rect x="6" y="40" width="44" height="12" rx="6" fill="${WOOD}"/><circle cx="50" cy="46" r="6" fill="#e0b07a"/>`

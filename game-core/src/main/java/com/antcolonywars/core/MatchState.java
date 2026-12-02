@@ -51,4 +51,11 @@ public record MatchState(
                 mapWidth, mapHeight, teams, units, retiredUnitIds, headquarters, resourceNodes, buildings,
                 projectiles, processedCommandIds, List.of());
     }
+
+    /** The same state on other terrain rows. */
+    public MatchState withTerrain(List<String> rows) {
+        return new MatchState(matchId, setupId, rulesVersion, status, winnerTeamId, revision, eventSequence,
+                simulationTick, mapWidth, mapHeight, teams, units, retiredUnitIds, headquarters, resourceNodes,
+                buildings, projectiles, processedCommandIds, rows);
+    }
 }

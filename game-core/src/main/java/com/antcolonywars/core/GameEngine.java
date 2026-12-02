@@ -160,6 +160,9 @@ public final class GameEngine {
     }
 
     private ApplyResult applyBuild(MatchState state, Unit actor, BuildCommand command, RuleSet rules) {
+        if (command.buildingType() == BuildingType.ROCK) {
+            return ApplyResult.failure(state, ErrorCode.BUILDING_TYPE_UNSUPPORTED);
+        }
         if (command.buildingId().isBlank() || entityIdExists(state, command.buildingId())) {
             return ApplyResult.failure(state, ErrorCode.BUILDING_ID_TAKEN);
         }
@@ -254,7 +257,7 @@ public final class GameEngine {
                     .toList(), range);
         } else {
             List<AttackTarget> enemies = attackCandidates(state, actor, targetCells -> distance(actorCells, targetCells)).stream()
-                    .filter(candidate -> !candidate.bridge())
+                    .filter(candidate -> !candidate.explicitOnly())
                     .toList();
             target = closestTarget(enemies.stream().filter(AttackTarget::unit).toList(), range);
             if (target == null) {
@@ -270,6 +273,9 @@ public final class GameEngine {
         if (target == null) {
             return ApplyResult.failure(state, ErrorCode.TARGET_NOT_FOUND);
         }
+        if (target.rock() && !breaksRocks(actor)) {
+            return ApplyResult.failure(state, ErrorCode.ROCK_NEEDS_WORKER_OR_SIEGE);
+        }
 
         List<Projectile> projectiles = new ArrayList<>(state.projectiles());
         Position targetCell = command.target() != null ? command.target() : closestCell(target.cells(), actor.position());
@@ -283,9 +289,16 @@ public final class GameEngine {
                 state.winnerTeamId(), command, target.id());
     }
 
+    /** Workers and siege engines are the only units that can break a rock. */
+    private static boolean breaksRocks(Unit actor) {
+        return UnitType.WORKER.name().equals(actor.type()) || UnitType.SIEGE.name().equals(actor.type());
+    }
+
     /**
      * Everything the actor may shoot, with its distance as measured by the given function:
-     * units, headquarters and buildings of other factions (never mines), plus any bridge when the actor is a worker.
+     * units, headquarters and buildings of other factions (never mines), any bridge when the actor is a worker,
+     * and every rock. A rock is listed for every actor so aiming at one is refused instead of shooting past it;
+     * bridges and rocks are only hit when aimed at, never by a plain hit().
      */
     private List<AttackTarget> attackCandidates(
             MatchState state, Unit actor, java.util.function.ToIntFunction<List<Position>> distanceTo
@@ -304,13 +317,16 @@ public final class GameEngine {
         boolean worker = UnitType.WORKER.name().equals(actor.type());
         state.buildings().stream()
                 .filter(building -> building.hp() > 0 && building.type() != BuildingType.MINE)
-                .filter(building -> building.type() == BuildingType.BRIDGE
-                        ? worker
-                        : !sameFaction(state, actor.teamId(), building.teamId()))
+                .filter(building -> switch (building.type()) {
+                    case BRIDGE -> worker;
+                    case ROCK -> true;
+                    default -> !sameFaction(state, actor.teamId(), building.teamId());
+                })
                 .forEach(building -> targets.add(new AttackTarget(
                         building.id(), building.teamId(), List.of(building.position()),
                         distanceTo.applyAsInt(List.of(building.position())), false,
-                        building.type() == BuildingType.BRIDGE)));
+                        building.type() == BuildingType.BRIDGE || building.type() == BuildingType.ROCK,
+                        building.type() == BuildingType.ROCK)));
         return targets;
     }
 
@@ -359,10 +375,16 @@ public final class GameEngine {
                 }
                 // Boss shots only hurt units.
                 boolean unitsOnly = projectile.id().startsWith("projectile:boss:");
-                Building blockingBuilding = unitsOnly ? null : findBuildingAt(buildings, next);
+                Building blockingBuilding = findBuildingAt(buildings, next);
+                if (blockingBuilding != null && blockingBuilding.type() == BuildingType.ROCK
+                        && !blockingBuilding.id().equals(projectile.targetId())) {
+                    // A rock stops every shot; it only takes damage from the one aimed at it.
+                    continue flight;
+                }
+                blockingBuilding = unitsOnly ? null : blockingBuilding;
                 boolean hits = blockingBuilding != null && switch (blockingBuilding.type()) {
                     case MINE -> false;
-                    case BRIDGE -> blockingBuilding.id().equals(projectile.targetId());
+                    case BRIDGE, ROCK -> blockingBuilding.id().equals(projectile.targetId());
                     default -> !sameFaction(state, projectile.teamId(), blockingBuilding.teamId());
                 };
                 if (hits) {
@@ -576,7 +598,8 @@ public final class GameEngine {
                 )));
         state.buildings().stream()
                 .filter(building -> building.hp() > 0 && !building.id().equals(tower.id()))
-                .filter(building -> building.type() != BuildingType.BRIDGE && building.type() != BuildingType.MINE)
+                .filter(building -> building.type() != BuildingType.BRIDGE && building.type() != BuildingType.MINE
+                        && building.type() != BuildingType.ROCK)
                 .filter(building -> !sameFaction(state, tower.teamId(), building.teamId()))
                 .forEach(building -> targets.add(new AttackTarget(
                         building.id(), building.teamId(), List.of(building.position()),
@@ -712,8 +735,8 @@ public final class GameEngine {
                 }
             }
             for (Building building : buildings) {
-                if (building.hp() > 0 && area.contains(building.position())
-                        && building.type() != BuildingType.BRIDGE && building.type() != BuildingType.MINE) {
+                if (building.hp() > 0 && area.contains(building.position()) && building.type() != BuildingType.BRIDGE
+                        && building.type() != BuildingType.MINE && building.type() != BuildingType.ROCK) {
                     Building damaged = building.takeDamage(damage);
                     buildings = damaged.hp() == 0
                             ? removeBuilding(buildings, damaged.id())
@@ -898,10 +921,20 @@ public final class GameEngine {
         return teams.stream().map(team -> team.id().equals(replacement.id()) ? replacement : team).toList();
     }
 
-    /** unit: the target is a unit; bridge: only workers may shoot it and automatic attacks skip it. */
-    private record AttackTarget(String id, String teamId, List<Position> cells, int distance, boolean unit, boolean bridge) {
+    /**
+     * unit: the target is a unit; explicitOnly: a bridge or rock, which a plain hit() skips;
+     * rock: only workers and siege engines may aim at it.
+     */
+    private record AttackTarget(
+            String id, String teamId, List<Position> cells, int distance, boolean unit, boolean explicitOnly,
+            boolean rock
+    ) {
         AttackTarget(String id, String teamId, List<Position> cells, int distance) {
-            this(id, teamId, cells, distance, false, false);
+            this(id, teamId, cells, distance, false, false, false);
+        }
+
+        AttackTarget(String id, String teamId, List<Position> cells, int distance, boolean unit, boolean explicitOnly) {
+            this(id, teamId, cells, distance, unit, explicitOnly, false);
         }
     }
 

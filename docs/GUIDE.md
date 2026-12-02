@@ -243,9 +243,10 @@ Mỗi dòng là một ví dụ riêng; cần chọn đúng bot bằng `bot.selec
 | Chọn bot | `bot.select("w1");` | Quân, HQ hoặc công trình thuộc đội đang điều khiển. |
 | Đi một ô | `bot.go("right");` | Ô đích trống và nằm trong bản đồ; chỉ WORKER đứng được trên ô quặng. |
 | Đứng chờ | `bot.stay();` | Giữ nguyên vị trí một nhịp. |
-| Tự tấn công | `bot.hit();` | Bắn địch gần nhất trong tầm, ưu tiên quân; không có ai thì đứng yên một nhịp. |
-| Tấn công theo hướng | `bot.hit("right");` | Quét sang phải đến hết tầm; mục tiêu đầu tiên trên đường bắn nhận projectile. |
+| Tự tấn công | `bot.hit();` | Bắn địch gần nhất trong tầm, ưu tiên quân; không có ai thì đứng yên một nhịp; không bao giờ tự đánh cầu hay đá. |
+| Tấn công theo hướng | `bot.hit("right");` | Quét sang phải đến hết tầm; mục tiêu đầu tiên trên đường bắn nhận projectile, kể cả đá. |
 | Tấn công một ô | `bot.hit(12, 7);` | Bắn đối tượng ở ô `(12, 7)`; ô trống hoặc ngoài tầm thì bị từ chối. |
+| Phá đá | `bot.hit("right");` hoặc `bot.hit(12, 7);` | Chỉ WORKER và SIEGE; thợ phá một khối trong 2 giây, xe nỏ bắn một phát là vỡ; đá vỡ không rơi tài nguyên. |
 | Tạo quân | `bot.spawn("r1", "ranged", "down");` | Chọn HQ hoặc BARRACKS trước; HQ chỉ tạo `WORKER`, BARRACKS tạo `MELEE`, `RANGED`, `SIEGE` sau khi xây xong; vùng xuất quân phải trống và không có quặng, trừ khi tạo WORKER. |
 | Khai thác | `bot.mine();` | Chỉ WORKER; đứng tại điểm tài nguyên còn trữ lượng; nhận gỗ, thịt hoặc lưu huỳnh theo loại điểm. |
 | Xây doanh trại | `bot.build("bk1", "barracks", "right");` | Chỉ WORKER xây được công trình; ô bên phải trống; giá và thời gian xây xem bảng model. |
@@ -259,6 +260,7 @@ API đầy đủ `GameBot` (`selectUnit`, `move`, `attack`, `attackNearest`, `at
 Nếu không có mục tiêu trên đường bắn trong tầm, server trả `TARGET_NOT_FOUND`.
 Đạn giữ tọa độ của mục tiêu tại lúc khai hỏa, đi từng ô ngang hoặc dọc bám theo đường thẳng tới đích, mỗi nhịp 3 ô, và không đổi hướng khi mục tiêu di chuyển.
 Đạn không đi chéo nên không lọt qua khe giữa hai công trình đặt chéo nhau.
+Đá chặn mọi đường đạn; nó chỉ mất máu khi chính nó là mục tiêu, còn quân khác ngoài thợ và xe nỏ ngắm vào đá thì nhận lỗi `ROCK_NEEDS_WORKER_OR_SIEGE`.
 Quân địch bước vào ô đạn đang bay cũng bị trúng đạn.
 Công trình địch trên đường bay chặn đạn và nhận sát thương; công trình biến mất khi HP về 0.
 TOWER tự bắn mục tiêu địch gần nhất trong phạm vi 5 ô và mỗi tháp khai hỏa tối đa một lần mỗi giây.
@@ -362,6 +364,8 @@ Màu của mỗi dòng trong **Nhật ký lệnh**:
 Nhật ký có cả các lệnh chạy trước lúc mở trang, tối đa 50 dòng gần nhất.
 
 Mỗi phe chỉ thấy trong ánh đuốc của mình: công trình và nhà chính soi 10 ô, thợ 7 ô, kiếm sĩ và cung thủ 4 ô, xe nỏ 8 ô, đồng minh cùng phe chung tầm nhìn.
+Ánh sáng không xuyên vật cản: ô cấm, đá và mọi công trình, kể cả nhà chính và công trình đang xây, làm tối phần phía sau; mặt quay về phía nguồn sáng vẫn được soi.
+Quân, sông, cầu, địa lôi và mỏ không chặn ánh sáng; phá vật cản thì phía sau sáng ra.
 Ngoài vùng sáng bản đồ tối đi, chỉ còn địa hình, vị trí mỏ và công trình địch đã thấy vẽ mờ; `bot.state()` cũng chỉ có những gì phe mình thấy.
 Khán giả thấy toàn bản đồ và chọn **Tầm nhìn** ở góc trên bên trái để xem như một đội.
 

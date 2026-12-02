@@ -32,6 +32,7 @@ final class ErrorMessages {
             Map.entry("WORKER_ONLY", "Chỉ Thợ mới được xây dựng và khai thác."),
             Map.entry("BUILDING_TYPE_UNSUPPORTED", "Loại công trình không được hỗ trợ."),
             Map.entry("COMMAND_QUEUE_FULL", "Hàng chờ của bot đã đầy, lệnh của bot này trong lần gửi bị từ chối."),
+            Map.entry("ROCK_NEEDS_WORKER_OR_SIEGE", "Chỉ thợ và xe nỏ phá được đá."),
             Map.entry("INVALID_COMMAND", "Lệnh không hợp lệ."),
             Map.entry("INVALID_BATCH", "Lần gửi trống hoặc vượt số lệnh cho phép."),
             Map.entry("INVALID_JSON", "Dữ liệu gửi lên không phải JSON hợp lệ."),

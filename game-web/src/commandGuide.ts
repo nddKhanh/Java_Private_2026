@@ -78,8 +78,8 @@ export const GUIDE_SECTIONS: GuideSection[] = [
         details: [
           RANGE,
           'Không có địch trong tầm thì bot đứng yên một nhịp, lệnh không bị từ chối.',
-          'Đạn bay theo đường thẳng tới mục tiêu, kể cả chéo; dừng ở ô cấm hoặc đối tượng địch đầu tiên, bay xuyên quân và công trình đồng minh.',
-          'Boss cũng là mục tiêu; không tự đánh cầu.',
+          'Đạn bay theo đường thẳng tới mục tiêu, kể cả chéo; dừng ở ô cấm, đá hoặc đối tượng địch đầu tiên, bay xuyên quân và công trình đồng minh.',
+          'Boss cũng là mục tiêu; không bao giờ tự đánh cầu hay đá.',
         ],
         example: 'bot.hit();',
       },
@@ -92,6 +92,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
         details: [
           DIRECTION,
           'Thợ đánh được cầu của bất kỳ đội nào.',
+          'Đá đầu tiên trên đường là mục tiêu: Thợ phá trong 2 giây, Xe nỏ bắn một phát là vỡ; quân khác ngắm vào đá thì lệnh bị từ chối.',
         ],
         example: 'bot.hit("left");',
       },
@@ -100,10 +101,11 @@ export const GUIDE_SECTIONS: GuideSection[] = [
         key: 'hit-cell',
         syntax: 'bot.hit(x, y);',
         purpose: 'Tấn công đối tượng ở ô chỉ định.',
-        condition: 'Bot là quân; ô có địch hoặc cầu (với Thợ) và nằm trong tầm.',
+        condition: 'Bot là quân; ô có địch, cầu (với Thợ) hoặc đá (với Thợ và Xe nỏ) và nằm trong tầm.',
         details: [
           RANGE,
           'Đếm ô theo số cột phía trên và số hàng bên trái bản đồ.',
+          'Đá vỡ thì mở lối đi, không rơi tài nguyên.',
         ],
         example: 'bot.hit(12, 7);',
       },

@@ -5,7 +5,7 @@ game:
   profile:
     rules:
       # Rules version stored with every saved match.
-      version: r10-4
+      version: r10-5
       # Living units one team may own at the same time; ten teams share one map.
       max-units-per-team: 30
 
@@ -116,6 +116,11 @@ game:
           sulfur-cost: 20
           damage: 30
           build-ticks: 8
+        # Placed by the map script, never built: blocks units and shots until a worker or siege engine breaks it.
+        # A worker deals 3 a hit, one hit a second, so it breaks a rock in 2 seconds; one siege bolt deals 24.
+        ROCK:
+          hp: 6
+          wood-cost: 0
 
       # Command queues: every bot runs one queued command when it is not busy.
       commands:

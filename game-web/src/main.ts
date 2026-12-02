@@ -6,12 +6,13 @@ import { canvasSize, costParts } from './boardStatus';
 import { addEntries, commandLabel, entityKinds, eventEntry, eventLine, ENTITY_NAMES, filterEntries, hasPending, iconSvg, isPlayerCommand, keepsEvent, rejectionEntry, rejectionLine, selectableSubject, type LogEntry, type LogFilter } from './commandLog';
 import { GameSocket, type ConnectionStatus } from './GameSocket';
 import caveMap from './maps/hang-hai-canh.json';
+import deepCaveMap from './maps/hang-sau.json';
 import { GUIDE_SECTIONS, type GuideIcon } from './commandGuide';
 import { modelDataUrl, type ModelKind } from './models';
 import { PALETTE } from './theme';
 import { newGuideKeys, sameArea, tutorialCardHtml } from './tutorial';
 import type { Account, CommandRejection, Cost, GameEvent, LobbyView, MatchRuntime, MatchState, QueuedCommand, Session, StateUpdatedMessage, TutorialArea, TutorialStart, TutorialView } from './types';
-import { applyVision, FogMemory, type Fog } from './vision';
+import { applyVision, FogMemory, litFromRuns, type Fog } from './vision';
 
 const SAMPLE_MAP = `{
   "map": "12x12",
@@ -46,7 +47,14 @@ const SAMPLE_MAP = `{
 const MAP_PRESETS = [
   { name: 'Nhỏ 12×12 · 2 đội', script: SAMPLE_MAP },
   { name: 'Hang hai cánh 80×80 · 10 đội × 3 người', script: JSON.stringify(caveMap, null, 2) },
+  { name: 'Hang sâu 200×200 · 10 đội rải ngẫu nhiên · đá phá được', script: compactJson(deepCaveMap) },
 ];
+
+/** Indented JSON with every small object, such as a resource or a rock, kept on one line. */
+function compactJson(value: unknown): string {
+  return JSON.stringify(value, null, 2)
+    .replace(/\{\n\s+([^{}[\]]*?)\n\s*\}/g, (_match, body: string) => `{ ${body.replace(/\n\s*/g, ' ')} }`);
+}
 
 const app = document.querySelector<HTMLElement>('#app');
 if (!app) throw new Error('Missing #app element');
@@ -72,7 +80,7 @@ app.innerHTML = `
         <section class="card demo-strip"><div><p class="panel-label">TRẬN ĐANG CHẠY</p><p class="muted-copy">Có thể mở nhanh một trận để quan sát.</p></div><select id="match-select"><option value="match-default">Đang tải…</option></select><button id="watch-match" class="quiet-button" type="button">Xem trận</button></section>
       </section>
 
-      <section id="create-panel" class="card editor-panel hidden"><div class="section-heading"><div><p class="eyebrow">TẠO TRẬN</p><h2>Tạo bản đồ</h2><p class="muted-copy">JSON mô tả bản đồ vuông nxn, tài nguyên, nhà chính, lính, số đội và số tài khoản mỗi đội.</p><p class="muted-copy"><code>terrain</code> gồm n dòng, mỗi ký tự một ô: <code>.</code> đất, <code>#</code> ô cấm (không gì đi hay bắn qua được), <code>~</code> sông (đạn bay qua, quân phải đi trên cầu).</p><p class="muted-copy"><code>bosses</code> đặt trùm hang 2×2 trung lập theo ô góc trên trái; trùm đuổi đánh quân đến gần trong 4 ô, không đánh công trình.</p></div><button class="quiet-button back-dashboard" type="button">Quay lại</button></div><form id="create-form" class="form-stack"><label>Bản đồ mẫu<select id="map-preset">${MAP_PRESETS.map((preset, index) => `<option value="${index}">${preset.name}</option>`).join('')}</select></label><label>Script bản đồ<textarea id="map-script" spellcheck="false"></textarea></label><button type="submit">Tạo phòng chờ</button><p class="form-message" data-message="create"></p></form></section>
+      <section id="create-panel" class="card editor-panel hidden"><div class="section-heading"><div><p class="eyebrow">TẠO TRẬN</p><h2>Tạo bản đồ</h2><p class="muted-copy">JSON mô tả bản đồ vuông nxn, tài nguyên, nhà chính, lính, số đội và số tài khoản mỗi đội.</p><p class="muted-copy"><code>terrain</code> gồm n dòng, mỗi ký tự một ô: <code>.</code> đất, <code>#</code> ô cấm (không gì đi hay bắn qua được), <code>~</code> sông (đạn bay qua, quân phải đi trên cầu).</p><p class="muted-copy"><code>bosses</code> đặt trùm hang 2×2 trung lập theo ô góc trên trái; trùm đuổi đánh quân đến gần trong 4 ô, không đánh công trình.</p><p class="muted-copy"><code>rocks</code> đặt đá phá được theo ô; đá chặn quân và đạn, chỉ Thợ và Xe nỏ ngắm vào mới phá được. <code>"shuffleHeadquarters": true</code> chia ngẫu nhiên các vị trí nhà chính cho các đội, mỗi trận một kiểu.</p></div><button class="quiet-button back-dashboard" type="button">Quay lại</button></div><form id="create-form" class="form-stack"><label>Bản đồ mẫu<select id="map-preset">${MAP_PRESETS.map((preset, index) => `<option value="${index}">${preset.name}</option>`).join('')}</select></label><label>Script bản đồ<textarea id="map-script" spellcheck="false"></textarea></label><button type="submit">Tạo phòng chờ</button><p class="form-message" data-message="create"></p></form></section>
 
       <section id="find-panel" class="card find-panel hidden"><div class="section-heading"><div><p class="eyebrow">TÌM TRẬN</p><h2>Nhập mã để tham gia</h2></div><button class="quiet-button back-dashboard" type="button">Quay lại</button></div><form id="find-form" class="form-stack narrow-form"><label>Mã trận<input name="matchCode" autocomplete="off" maxlength="6" placeholder="ABC234" required></label><button type="submit">Vào phòng chờ</button><p class="form-message" data-message="find"></p></form></section>
 
@@ -692,11 +700,15 @@ function drawBoard(message: StateUpdatedMessage): void {
   let state = message.state;
   let fog: Fog | null = null;
   if (message.vision && team) {
-    const view = applyVision(state, team, message.vision);
+    // A player's light comes from the server, which knows the buildings the player has not seen.
+    const known = message.lit && team === message.viewerTeamId
+      ? litFromRuns(message.lit, state.mapWidth, state.mapHeight) : undefined;
+    const view = applyVision(state, team, message.vision, known);
     ({ state, fog } = fogMemory.merge(view.state, view.lit, team));
   }
   battleScene.updateSnapshot(state, {
     viewerTeamId, queues: latestQueues, speed: message.speed, moveTicks: message.moveTicks, fog, vision: message.vision,
+    hiddenCells: message.tutorial?.hiddenCells ?? [],
   });
 }
 

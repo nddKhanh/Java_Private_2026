@@ -40,6 +40,7 @@ README cấp gốc [`../README.md`](../README.md) chỉ hướng dẫn người 
 - Thợ xây cầu trên sông để quân đi qua; thợ của đội nào cũng phá được cầu, cầu sập thì quân trên cầu chết đuối.
 - Địa lôi ẩn với phe địch và nổ lên 3×3 ô khi có quân bất kỳ bước lên.
 - Mỗi phe chỉ thấy trong ánh đuốc của mình: công trình và nhà chính soi 10 ô, thợ 7 ô, kiếm sĩ và cung thủ 4 ô, xe nỏ 8 ô; quân, boss và mũi tên của phe khác ngoài vùng sáng không được gửi tới người chơi, kể cả bot Java.
+- Ánh sáng không xuyên ô cấm, đá và công trình của bất kỳ ai: phía sau vật cản tối, mặt quay về nguồn sáng vẫn sáng; server tính vùng sáng cho người chơi (`Sightlines.java`), viewer tính cho khán giả bằng cùng cách (`vision.ts`), hai bên kiểm chung `game-web/tests/fixtures/light-cases.json`.
 - Viewer phủ tối ngoài vùng sáng và giữ mờ công trình địch đã thấy; khán giả thấy toàn bản đồ và chọn được tầm nhìn của một đội.
 - Màn **Tạo trận** có sẵn bản đồ mẫu "Hang hai cánh" 80×80 cho 10 đội, mỗi đội 3 người; script sinh bản đồ là `scripts/generate-cave-map.mjs`.
 - Boss trung lập 2×2 do map script đặt, canh mỏ: đuổi đánh quân trong 4 ô với nửa tốc độ, không đánh công trình, hết mục tiêu thì về chỗ canh.
@@ -54,14 +55,15 @@ Java bot → batch → GameClient → WebSocket /game → hàng chờ của từ
 
 Server là nguồn sự thật duy nhất cho movement, damage, HP và winner.
 Phaser chỉ render snapshot và không tự tính gameplay.
-Bot có thể spawn `WORKER`, `MELEE`, `RANGED`, `SIEGE`; lệnh attack không kèm gì thì server chọn địch gần nhất trong tầm (quân trước, công trình sau, bỏ qua cầu), kèm `direction` thì chọn mục tiêu đầu tiên trên đường bắn, kèm `targetX`/`targetY` thì đánh đối tượng ở ô đó.
+Bot có thể spawn `WORKER`, `MELEE`, `RANGED`, `SIEGE`; lệnh attack không kèm gì thì server chọn địch gần nhất trong tầm (quân trước, công trình sau, bỏ qua cầu và đá), kèm `direction` thì chọn mục tiêu đầu tiên trên đường bắn, kèm `targetX`/`targetY` thì đánh đối tượng ở ô đó.
 Tầm đo theo khoảng cách Manhattan như tháp; attack tự chọn không có ai trong tầm thì được chấp nhận, không bắn và chỉ giữ bot một nhịp.
 HQ chỉ sản xuất WORKER; BARRACKS sản xuất MELEE, RANGED và SIEGE.
 Projectile giữ tọa độ đích lúc khai hỏa, đi từng ô ngang hoặc dọc theo đường thẳng, mỗi nhịp 3 ô (`projectile.cells-per-tick` trong `game-rules.yml`), bị công trình địch và ô cấm chặn, bay qua sông và cầu, không đuổi theo mục tiêu.
-TOWER tự bắn mục tiêu địch gần nhất trong phạm vi 5 ô, bỏ qua cầu và địa lôi.
-Map script khai `terrain` (`.` đất, `#` ô cấm, `~` sông) và `bosses`; quân chỉ đi trên đất hoặc cầu, cầu chỉ xây trên sông, công trình khác chỉ xây trên đất.
+TOWER tự bắn mục tiêu địch gần nhất trong phạm vi 5 ô, bỏ qua cầu, địa lôi và đá.
+Map script khai `terrain` (`.` đất, `#` ô cấm, `~` sông), `bosses` và `rocks` (danh sách `{"x", "y"}` của đá phá được, thuộc đội trung lập NEUTRAL); quân chỉ đi trên đất hoặc cầu, cầu chỉ xây trên sông, công trình khác chỉ xây trên đất.
 Chỉ WORKER đứng được trên ô quặng; quân khác, boss và công trình không đè lên quặng, lệnh đi hoặc tạo quân vào đó bị từ chối với `RESOURCE_BLOCKED`.
 Chỉ WORKER tấn công được cầu, của đội nào cũng được; cầu về 0 HP thì quân đứng trên đó chết đuối.
+Đá (`ROCK`, 6 HP) chặn quân và mọi đường đạn; chỉ WORKER (3 sát thương mỗi giây) và SIEGE (24 lên công trình) phá được khi ngắm đúng nó bằng hướng hoặc ô, không ai xây được đá và đá vỡ không rơi tài nguyên.
 Mỗi phe chỉ nhận quân, boss, mũi tên, HQ và công trình của phe khác nằm trong ánh đuốc của mình; mỏ ngoài vùng sáng vẫn có vị trí nhưng không có `amount`.
 Bán kính nằm ở khối `vision` của `game-rules.yml`, đo theo hình tròn từ ô gần nhất của nguồn sáng; `STATE_UPDATED` gửi kèm `vision` để viewer phủ tối, khán giả nhận state đầy đủ.
 Địa lôi tốn gỗ và lưu huỳnh, bị ẩn khỏi state gửi cho phe địch, nổ khi có quân bất kỳ bước lên và gây sát thương cho mọi unit, công trình và HQ trong 3×3 ô.

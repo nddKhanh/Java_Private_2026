@@ -74,7 +74,8 @@ public record RuleSet(
                         BuildingType.TOWER, new BuildingStats(buildingHp, towerCost, 0, 0, 1),
                         BuildingType.WALL, new BuildingStats(buildingHp, wallCost, 0, 0, 1),
                         BuildingType.BRIDGE, new BuildingStats(buildingHp, wallCost, 0, 0, 1),
-                        BuildingType.MINE, new BuildingStats(1, wallCost, 2, 0, 1)
+                        BuildingType.MINE, new BuildingStats(1, wallCost, 2, 0, 1),
+                        BuildingType.ROCK, new BuildingStats(6, 0, 0, 0, 1)
                 ),
                 new TowerStats(1, 5, towerCooldownTicks), new CommandLimits(40, 256), null, 1);
     }
@@ -166,11 +167,12 @@ public record RuleSet(
 
     /**
      * damage is only read for MINE: what its explosion deals to each object in the 3x3 area.
+     * woodCost may be 0 only for ROCK, which nobody builds.
      * buildTicks is how long construction takes; zero means 1.
      */
     public record BuildingStats(int hp, int woodCost, int damage, int sulfurCost, int buildTicks) {
         public BuildingStats {
-            if (hp <= 0 || woodCost <= 0 || damage < 0 || sulfurCost < 0) {
+            if (hp <= 0 || woodCost < 0 || damage < 0 || sulfurCost < 0) {
                 throw new IllegalArgumentException("Invalid building stats");
             }
             buildTicks = Math.max(1, buildTicks);

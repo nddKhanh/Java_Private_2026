@@ -50,7 +50,8 @@ export interface ResourceNode {
 export interface Building {
   id: string;
   teamId: string;
-  type: 'BARRACKS' | 'TOWER' | 'WALL' | 'BRIDGE' | 'MINE';
+  /** ROCK is placed by the map script for the neutral team; only workers and siege engines break it. */
+  type: 'BARRACKS' | 'TOWER' | 'WALL' | 'BRIDGE' | 'MINE' | 'ROCK';
   position: Position;
   hp: number;
   maxHp: number;
@@ -146,6 +147,8 @@ export interface StateUpdatedMessage {
   costs?: Record<string, Cost>;
   /** Current tutorial step; null outside the tutorial. */
   tutorial?: TutorialView | null;
+  /** Cells the player's faction lights, as alternating dark and lit run lengths row by row; players only. */
+  lit?: number[];
   /** Recent command log of the match, sent once when this connection opens. */
   history?: { events: GameEvent[]; rejections: CommandRejection[] };
 }
@@ -190,6 +193,8 @@ export interface TutorialView {
   checks: string[];
   /** Ids of page controls to make blink, such as "run-code". */
   ui: string[];
+  /** Closed cells beside the open area that are not real rock; the board draws them without a wall. */
+  hiddenCells: Array<{ x: number; y: number }>;
 }
 
 export interface TutorialStart {

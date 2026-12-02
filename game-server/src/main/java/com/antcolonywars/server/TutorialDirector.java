@@ -32,7 +32,7 @@ final class TutorialDirector {
             Map.entry("WORKER", "Thợ"), Map.entry("MELEE", "Kiếm sĩ"), Map.entry("RANGED", "Cung thủ"),
             Map.entry("SIEGE", "Xe nỏ"), Map.entry("BOSS", "Trùm hang"), Map.entry("HQ", "Nhà chính"),
             Map.entry("BARRACKS", "Trại lính"), Map.entry("TOWER", "Tháp canh"), Map.entry("WALL", "Tường"),
-            Map.entry("BRIDGE", "Cầu"), Map.entry("MINE", "Địa lôi"));
+            Map.entry("BRIDGE", "Cầu"), Map.entry("MINE", "Địa lôi"), Map.entry("ROCK", "Đá"));
 
     private final TutorialScenario scenario;
     private final MatchCoordinator coordinator;
@@ -58,6 +58,8 @@ final class TutorialDirector {
     private MatchCoordinator.Checkpoint checkpoint;
     private Set<String> checkpointGroups = Set.of();
     private Map<String, Integer> checkpointKills = Map.of();
+    /** Closed cells beside the open area that are not real rock; the page draws them plain, without a wall. */
+    private List<TutorialScenario.Cell> hiddenCells = List.of();
 
     TutorialDirector(TutorialScenario scenario, MatchCoordinator coordinator, String token) {
         this(scenario, coordinator, token, null);
@@ -93,7 +95,7 @@ final class TutorialDirector {
                 stepIndex + 1, scenario.steps().size(), step.id(), step.title(), step.message(), step.example(),
                 hint, step.mode(), !running, finished, step.view(), hintArrow != null ? hintArrow : step.arrow(),
                 step.highlight(), step.guide(),
-                step.checks(), step.ui()
+                step.checks(), step.ui(), hiddenCells
         );
     }
 
@@ -204,6 +206,7 @@ final class TutorialDirector {
         stepIndex = index;
         TutorialScenario.Step step = current();
         activeGroups.addAll(step.activate());
+        hiddenCells = hiddenCells(step.view());
         coordinator.updateState(state -> {
             List<Team> teams = state.teams();
             if (step.grant() != null) {
@@ -353,6 +356,29 @@ final class TutorialDirector {
         return rows;
     }
 
+    /**
+     * Cells outside the open area that touch it on a side and are not rock on the real map. They are rock in the
+     * match state only because the area is closed, so the page must not draw a wall along them.
+     */
+    private List<TutorialScenario.Cell> hiddenCells(TutorialScenario.Area view) {
+        if (view == null) {
+            return List.of();
+        }
+        List<TutorialScenario.Cell> cells = new ArrayList<>();
+        for (int y = 0; y < scenario.size(); y++) {
+            for (int x = 0; x < scenario.size(); x++) {
+                if (view.contains(x, y) || scenario.terrain().get(y).charAt(x) == Terrain.BLOCKED) {
+                    continue;
+                }
+                if (view.contains(x - 1, y) || view.contains(x + 1, y)
+                        || view.contains(x, y - 1) || view.contains(x, y + 1)) {
+                    cells.add(new TutorialScenario.Cell(x, y));
+                }
+            }
+        }
+        return List.copyOf(cells);
+    }
+
     private boolean playerIdle(MatchState state) {
         List<String> subjects = new ArrayList<>();
         state.units().stream().filter(unit -> unit.teamId().equals(TutorialScenario.PLAYER_TEAM) && unit.hp() > 0)
@@ -422,7 +448,8 @@ final class TutorialDirector {
      * What the player's screen shows: step number out of the total, the step's text and example code,
      * the hint when the match stopped short of the goal, whether the match waits for the player,
      * where the open map, the arrow and the highlighted targets are, the guide entries to point at,
-     * what the page checks before Continue and which page controls blink.
+     * what the page checks before Continue, which page controls blink, and the closed cells beside the open area
+     * that are not real rock.
      */
     public record View(
             int step,
@@ -440,7 +467,8 @@ final class TutorialDirector {
             List<String> highlight,
             List<String> guide,
             List<String> checks,
-            List<String> ui
+            List<String> ui,
+            List<TutorialScenario.Cell> hiddenCells
     ) {
     }
 

@@ -191,7 +191,9 @@ public final class MatchCoordinator {
             }
         }
         for (com.antcolonywars.core.BuildingType type : com.antcolonywars.core.BuildingType.values()) {
-            costs.put(type.name(), setup.rules().buildingCost(type));
+            if (type != com.antcolonywars.core.BuildingType.ROCK) {
+                costs.put(type.name(), setup.rules().buildingCost(type));
+            }
         }
         return costs;
     }

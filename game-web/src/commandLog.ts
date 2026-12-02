@@ -26,6 +26,7 @@ export const ENTITY_NAMES: Record<string, { vi: string; en: string }> = {
   WALL: { vi: 'Tường', en: 'Wall' },
   BRIDGE: { vi: 'Cầu', en: 'Bridge' },
   MINE: { vi: 'Địa lôi', en: 'Mine' },
+  ROCK: { vi: 'Đá', en: 'Rock' },
   WOOD: { vi: 'Gỗ', en: 'Wood' },
   MEAT: { vi: 'Thịt', en: 'Meat' },
   SULFUR: { vi: 'Lưu huỳnh', en: 'Sulfur' },
