@@ -19,6 +19,8 @@ Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay 
 - Khung **Kết quả chạy** ghi mỗi lệnh một dòng ✓ hoặc ✗ kèm tên quân, ví dụ `Kiếm sĩ (m1)`, gộp dòng lặp thành `×n`; thư mục project và các tùy chọn nằm trong **⚙ Cài đặt**.
 - Mũi tên bay thẳng và nhanh từ người bắn tới tâm mục tiêu, đầu mũi tên hướng về mục tiêu.
 - Quanh mỗi quân ta có quầng sáng theo tầm nhìn.
+- Đợt địch của màn hướng dẫn là ba Kiếm sĩ xuất phát sát vùng tối, nên chép nguyên code mẫu là hạ hết; test chạy đúng code mẫu từng bước tới hết màn.
+- Tài liệu và bảng Hướng dẫn ghi đúng luật đạn: bay xuyên quân và công trình đồng minh, dừng ở đối tượng địch đầu tiên.
 
 ## 2026-12-01 — Khung Kết quả chạy dưới bản đồ
 

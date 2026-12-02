@@ -149,22 +149,22 @@
       {
         "id": "raider-1",
         "type": "MELEE",
-        "x": 27,
-        "y": 18,
+        "x": 21,
+        "y": 12,
         "group": "wave-1"
       },
       {
         "id": "raider-2",
         "type": "MELEE",
-        "x": 27,
-        "y": 22,
+        "x": 21,
+        "y": 14,
         "group": "wave-1"
       },
       {
         "id": "raider-3",
-        "type": "RANGED",
-        "x": 28,
-        "y": 19,
+        "type": "MELEE",
+        "x": 22,
+        "y": 13,
         "group": "wave-1"
       }
     ]
@@ -493,7 +493,7 @@
       "id": "enemy-wave",
       "hiddenNext": true,
       "title": "Địch tới từ bóng tối",
-      "message": "Phe địch kéo tới từ bóng tối bên phải: hai Kiếm sĩ và một Cung thủ! Chúng nhắm vào quân chiến đấu gần nhất. Đội vừa nhận 120 thịt: tạo thêm hai Cung thủ, cho chúng lên đứng cùng đội, rồi cả đội đánh trả bằng `bot.hit()`. Trận chỉ chạy tiếp khi bạn bấm ▶ Chạy, nên chuẩn bị đủ lệnh trước.",
+      "message": "Phe địch kéo tới từ bóng tối bên phải: ba Kiếm sĩ! Chúng nhắm vào quân chiến đấu gần nhất. Đội vừa nhận 120 thịt: tạo thêm hai Cung thủ, cho chúng lên đứng cùng đội, rồi cả đội đánh trả bằng `bot.hit()`. Trận chỉ chạy tiếp khi bạn bấm ▶ Chạy, nên chuẩn bị đủ lệnh trước.",
       "example": "bot.select(\"bk1\");\nbot.spawn(\"r4\", \"ranged\", \"right\");\nbot.select(\"r4\");\nfor (int i = 0; i < 4; i++) {\n    bot.go(\"up\");\n}\nbot.select(\"bk1\");\nbot.spawn(\"r5\", \"ranged\", \"right\");\nbot.select(\"r5\");\nfor (int i = 0; i < 3; i++) {\n    bot.go(\"up\");\n}\nList<String> army = new ArrayList<>();\narmy.add(\"m1\");\narmy.add(\"m2\");\narmy.add(\"m3\");\narmy.add(\"m4\");\narmy.add(\"r1\");\narmy.add(\"r2\");\narmy.add(\"r3\");\narmy.add(\"r4\");\narmy.add(\"r5\");\nfor (String id : army) {\n    bot.select(id);\n    for (int i = 0; i < 20; i++) {\n        bot.hit();\n    }\n}",
       "hint": "Đợt địch chưa bị hạ hết. Quân địch còn sót sẽ đứng yên; đưa quân tới gần chúng rồi gọi `bot.hit()` nhiều lần. Quân đã chết thì tạo thêm ở Trại lính.",
       "mode": "code",
@@ -526,8 +526,8 @@
     {
       "id": "hunt",
       "title": "Truy lùng địch còn sót",
-      "message": "Vẫn còn quân địch đứng trong bóng tối, ngoài vùng sáng của đội nên bạn chưa thấy. Quân ta chỉ thấy địch ở gần mình, vì vậy phải tiến lên để tìm. Cho cả đội đi sang phải, sau mỗi bước gọi `bot.hit()`: địch lọt vào tầm là đánh ngay, chưa có ai thì đứng một nhịp rồi đi tiếp.",
-      "example": "List<String> army = new ArrayList<>();\narmy.add(\"m1\");\narmy.add(\"m2\");\narmy.add(\"m3\");\narmy.add(\"m4\");\narmy.add(\"r1\");\narmy.add(\"r2\");\narmy.add(\"r3\");\narmy.add(\"r4\");\narmy.add(\"r5\");\nfor (String id : army) {\n    bot.select(id);\n    for (int i = 0; i < 8; i++) {\n        bot.go(\"right\");\n        bot.hit();\n    }\n}",
+      "message": "Vẫn còn quân địch đứng trong bóng tối, ngoài vùng sáng của đội nên bạn chưa thấy. Quân ta chỉ thấy địch ở gần mình, vì vậy phải tiến lên để tìm. Cho quân đứng đầu mỗi hàng đi sang phải, vì quân đi sau trong cùng hàng sẽ bị quân trước chắn; sau mỗi bước gọi `bot.hit()`: địch lọt vào tầm là đánh ngay, chưa có ai thì đứng một nhịp rồi đi tiếp.",
+      "example": "List<String> hunters = new ArrayList<>();\nhunters.add(\"m3\");\nhunters.add(\"r4\");\nhunters.add(\"r5\");\nfor (String id : hunters) {\n    bot.select(id);\n    for (int i = 0; i < 8; i++) {\n        bot.go(\"right\");\n        bot.hit();\n    }\n}",
       "hint": "Địch vẫn còn trong bóng tối. Đi theo hướng mũi tên, sau mỗi bước gọi `bot.hit()`.",
       "mode": "code",
       "view": {
@@ -582,7 +582,7 @@
       "id": "tower",
       "title": "Tháp canh",
       "message": "Tháp canh `\"enemy-tower\"` tự bắn mọi quân địch trong 5 ô. Xe nỏ bắn xa 6 ô, nên đứng cách tháp đúng 6 ô thì bắn được mà tháp không bắn tới. `bot.hit(x, y)` bắn vào ô chỉ định.",
-      "example": "bot.select(\"s1\");\nfor (int i = 0; i < 3; i++) {\n    bot.go(\"down\");\n}\nfor (int i = 0; i < 16; i++) {\n    bot.go(\"right\");\n}\nfor (int i = 0; i < 2; i++) {\n    bot.go(\"up\");\n}\nfor (int i = 0; i < 12; i++) {\n    bot.hit(32, 20);\n}",
+      "example": "bot.select(\"s1\");\nfor (int i = 0; i < 3; i++) {\n    bot.go(\"down\");\n}\nfor (int i = 0; i < 16; i++) {\n    bot.go(\"right\");\n}\nfor (int i = 0; i < 2; i++) {\n    bot.go(\"up\");\n}\nfor (int i = 0; i < 9; i++) {\n    bot.hit(32, 20);\n}",
       "hint": "Tháp vẫn đứng. Đặt Xe nỏ cách tháp 6 ô (tính số ô ngang cộng số ô dọc) rồi gọi `bot.hit(32, 20)`.",
       "mode": "code",
       "view": null,

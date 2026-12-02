@@ -78,7 +78,7 @@ export const GUIDE_SECTIONS: GuideSection[] = [
         details: [
           RANGE,
           'Không có địch trong tầm thì bot đứng yên một nhịp, lệnh không bị từ chối.',
-          'Đạn bay theo đường thẳng tới mục tiêu, kể cả chéo; trúng ô cấm hoặc công trình đầu tiên trên đường.',
+          'Đạn bay theo đường thẳng tới mục tiêu, kể cả chéo; dừng ở ô cấm hoặc đối tượng địch đầu tiên, bay xuyên quân và công trình đồng minh.',
           'Boss cũng là mục tiêu; không tự đánh cầu.',
         ],
         example: 'bot.hit();',
