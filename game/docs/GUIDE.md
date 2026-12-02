@@ -240,13 +240,13 @@ Không xây được công trình lên điểm tài nguyên.
 Sau khi tạo quân mới, gọi `bot.select` với id đã đặt, ví dụ `bot.select("r1");`, để điều khiển quân đó.
 API đầy đủ `GameBot` (`selectUnit`, `move`, `attack`, `attackNearest`, `attackAt`…) vẫn dùng được khi `Main` hiện thực `BotProgram`.
 
-Nếu không có mục tiêu trên đường bắn trong tầm, server trả `TARGET_NOT_FOUND`; nếu đồng minh đứng trước, server trả `FRIENDLY_TARGET`.
+Nếu không có mục tiêu trên đường bắn trong tầm, server trả `TARGET_NOT_FOUND`.
 Đạn giữ tọa độ của mục tiêu tại lúc khai hỏa, đi từng ô ngang hoặc dọc bám theo đường thẳng tới đích và không đổi hướng khi mục tiêu di chuyển.
 Đạn không đi chéo nên không lọt qua khe giữa hai công trình đặt chéo nhau.
 Quân địch bước vào ô đạn đang bay cũng bị trúng đạn.
-Công trình trên đường bay chặn đạn và nhận sát thương; công trình biến mất khi HP về 0.
+Công trình địch trên đường bay chặn đạn và nhận sát thương; công trình biến mất khi HP về 0.
 TOWER tự bắn mục tiêu địch gần nhất trong phạm vi 5 ô và mỗi tháp khai hỏa tối đa một lần mỗi giây.
-Projectile xuyên qua unit, HQ và building cùng phe mà không gây sát thương hoặc dừng lại.
+Đạn của mọi quân và tháp bay xuyên quân, nhà chính và công trình đồng minh mà không gây sát thương hay dừng lại.
 Viewer dùng model riêng cho từng loại quân và công trình; nhãn trên model là ID thực tế, trỏ chuột vào để xem ID đầy đủ kèm `HP/HP tối đa`.
 
 ### Cách khác — chạy kịch bản có sẵn

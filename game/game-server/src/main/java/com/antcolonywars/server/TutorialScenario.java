@@ -116,7 +116,8 @@ public record TutorialScenario(
             ));
         }
         if (!bosses.isEmpty()) {
-            teams.add(new Team(Team.NEUTRAL_ID, "Trung lập", "#9ca3af", Team.NEUTRAL_ID));
+            // Bosses side with the enemy so they never chase the enemy's units waiting in the dark.
+            teams.add(new Team(Team.NEUTRAL_ID, "Trung lập", "#9ca3af", "FACTION_2"));
         }
         List<Building> buildings = new ArrayList<>();
         for (Side side : List.of(player, enemy)) {
