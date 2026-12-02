@@ -1,0 +1,12 @@
+# Playing over the Internet: one local port serves the web page, /api and /game to the tunnel.
+server:
+  address: 127.0.0.1
+
+spring:
+  web:
+    resources:
+      static-locations: ${GAME_WEB_DIST:file:../game-web/dist/}
+
+game:
+  online:
+    enabled: true

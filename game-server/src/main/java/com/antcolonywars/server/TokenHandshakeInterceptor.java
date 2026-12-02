@@ -20,19 +20,22 @@ public class TokenHandshakeInterceptor implements HandshakeInterceptor {
     private final GameProfileProperties profile;
     private final LobbyService lobbyService;
     private final TutorialService tutorialService;
+    private final OnlineProperties online;
 
     public TokenHandshakeInterceptor(
             AccountService accountService,
             MatchRegistry matchRegistry,
             GameProfileProperties profile,
             LobbyService lobbyService,
-            TutorialService tutorialService
+            TutorialService tutorialService,
+            OnlineProperties online
     ) {
         this.accountService = accountService;
         this.matchRegistry = matchRegistry;
         this.profile = profile;
         this.lobbyService = lobbyService;
         this.tutorialService = tutorialService;
+        this.online = online;
     }
 
     @Override
@@ -51,11 +54,15 @@ public class TokenHandshakeInterceptor implements HandshakeInterceptor {
         if (coordinator == null) {
             return false;
         }
+        boolean sampleMatch = profile.matchIds().contains(matchId);
+        if (sampleMatch && online.enabled()) {
+            return false;
+        }
         attributes.put(MATCH_ID_ATTRIBUTE, matchId);
 
         String token = queryParameter(query, "token");
         if (token == null) {
-            return true;
+            return !online.enabled();
         }
         String teamId;
         if (tutorialService.owns(matchId)) {
@@ -63,8 +70,8 @@ public class TokenHandshakeInterceptor implements HandshakeInterceptor {
         } else if (lobbyService.isLobbyMatch(matchId)) {
             teamId = lobbyService.resolveTeamId(matchId, token);
             if (teamId == null) {
-                // A member in the spectator seats watches without control; other tokens are refused.
-                return lobbyService.isMember(matchId, token);
+                // A spectator watches without control; other tokens are refused.
+                return lobbyService.canSpectate(matchId, token);
             }
         } else {
             teamId = accountService.resolveTeamId(token);

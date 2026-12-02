@@ -231,6 +231,8 @@ export interface Session {
 export interface LobbyMember {
   accountId: string;
   username: string;
+  /** May watch the match from the spectator seats. */
+  approved: boolean;
 }
 
 export interface LobbyTeam {

@@ -59,6 +59,15 @@ public final class LobbyController {
         return lobbyService.seat(bearerToken(authorization), matchCode, request.teamId());
     }
 
+    @PostMapping("/{matchCode}/spectators/{accountId}/approve")
+    public LobbyService.LobbyView approveSpectator(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable("matchCode") String matchCode,
+            @PathVariable("accountId") String accountId
+    ) {
+        return lobbyService.approveSpectator(bearerToken(authorization), matchCode, accountId);
+    }
+
     @PostMapping("/{matchCode}/start")
     public LobbyService.LobbyView start(
             @RequestHeader(value = "Authorization", required = false) String authorization,

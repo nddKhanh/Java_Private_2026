@@ -17,6 +17,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import java.time.Clock;
@@ -24,7 +25,7 @@ import java.util.List;
 import java.util.Locale;
 
 @Configuration
-@EnableConfigurationProperties(GameProfileProperties.class)
+@EnableConfigurationProperties({GameProfileProperties.class, OnlineProperties.class})
 public class GameServerConfiguration {
     @Bean
     public StarterPack starterPack(GameProfileProperties profile) {
@@ -108,6 +109,18 @@ public class GameServerConfiguration {
                         .allowedOriginPatterns("*")
                         .allowedMethods("GET", "POST", "PUT", "OPTIONS")
                         .allowedHeaders("*");
+            }
+        };
+    }
+
+    @Bean
+    public WebMvcConfigurer rateLimitConfigurer(OnlineProperties online, Clock clock) {
+        return new WebMvcConfigurer() {
+            @Override
+            public void addInterceptors(InterceptorRegistry registry) {
+                if (online.enabled()) {
+                    registry.addInterceptor(new RateLimitInterceptor(clock)).addPathPatterns("/api/**");
+                }
             }
         };
     }

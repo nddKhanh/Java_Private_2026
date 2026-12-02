@@ -81,7 +81,7 @@ app.innerHTML = `
       <section id="dashboard" class="hidden">
         <div class="section-heading"><div><p class="eyebrow">TRUNG TÂM TRẬN ĐẤU</p><h2 id="welcome">Chọn cách vào trận</h2></div></div>
         <div class="action-grid"><button id="show-create" class="action-card" type="button"><span class="action-icon">＋</span><strong>Tạo trận</strong><small>Nhập script bản đồ và mở phòng chờ mới.</small></button><button id="show-find" class="action-card" type="button"><span class="action-icon">⌕</span><strong>Tìm trận</strong><small>Nhập mã trận rồi chọn ô trống trong đội.</small></button><button class="action-card start-tutorial" type="button"><span class="action-icon">?</span><strong>Màn hướng dẫn</strong><small>Học từng lệnh qua một trận chơi một mình.</small></button></div>
-        <section class="card demo-strip"><div><p class="panel-label">TRẬN ĐANG CHẠY</p><p class="muted-copy">Có thể mở nhanh một trận để quan sát.</p></div><select id="match-select"><option value="match-default">Đang tải…</option></select><button id="watch-match" class="quiet-button" type="button">Xem trận</button></section>
+        <section class="card demo-strip"><div><p class="panel-label">TRẬN ĐANG CHẠY</p><p class="muted-copy">Có thể mở nhanh một trận để quan sát.</p></div><select id="match-select"><option value="">Đang tải…</option></select><button id="watch-match" class="quiet-button" type="button">Xem trận</button></section>
       </section>
 
       <section id="create-panel" class="card editor-panel hidden"><div class="section-heading"><div><p class="eyebrow">TẠO TRẬN</p><h2>Tạo bản đồ</h2><p class="muted-copy">JSON mô tả bản đồ vuông nxn, tài nguyên, nhà chính, lính, số đội và số tài khoản mỗi đội.</p><p class="muted-copy"><code>terrain</code> gồm n dòng, mỗi ký tự một ô: <code>.</code> đất, <code>#</code> ô cấm (không gì đi hay bắn qua được), <code>~</code> sông (đạn bay qua, quân phải đi trên cầu).</p><p class="muted-copy"><code>bosses</code> đặt trùm hang 2×2 trung lập theo ô góc trên trái; trùm đuổi đánh quân đến gần trong 4 ô, không đánh công trình.</p><p class="muted-copy"><code>rocks</code> đặt đá phá được theo ô; đá chặn quân và đạn, chỉ Thợ và Xe nỏ ngắm vào mới phá được. <code>"shuffleHeadquarters": true</code> chia ngẫu nhiên các vị trí nhà chính cho các đội, mỗi trận một kiểu.</p></div><button class="quiet-button back-dashboard" type="button">Quay lại</button></div><form id="create-form" class="form-stack"><label>Bản đồ mẫu<select id="map-preset">${MAP_PRESETS.map((preset, index) => `<option value="${index}">${preset.name}</option>`).join('')}</select></label><label>Script bản đồ<textarea id="map-script" spellcheck="false"></textarea></label><button type="submit">Tạo phòng chờ</button><p class="form-message" data-message="create"></p></form></section>
@@ -110,8 +110,10 @@ const CONSOLE_TOP_KEY = 'acw-console-top';
 const runWatch = {
   pending: false, queued: false, failed: 0, waitingForDesktop: false, early: [] as Array<{ text: string; ok: boolean }>,
 };
-const socketBase = import.meta.env.VITE_GAME_WS_URL ?? `${socketProtocol}://${lanHost}:8080/game`;
-const httpBase = import.meta.env.VITE_GAME_HTTP_URL ?? `${httpProtocol}://${lanHost}:8080`;
+// The built page is served by the game server itself; the dev page finds it on port 8080.
+const serverHost = import.meta.env.DEV ? `${lanHost}:8080` : window.location.host;
+const socketBase = import.meta.env.VITE_GAME_WS_URL ?? `${socketProtocol}://${serverHost}/game`;
+const httpBase = import.meta.env.VITE_GAME_HTTP_URL ?? `${httpProtocol}://${serverHost}`;
 let battleScene = new BattleScene();
 let latestState: MatchState | null = null;
 let latestQueues: Record<string, QueuedCommand[]> = {};
@@ -175,8 +177,10 @@ function bindForms(): void {
   document.querySelectorAll('.back-dashboard').forEach((button) => button.addEventListener('click', showDashboard));
   document.querySelector('#leave-waiting')?.addEventListener('click', showDashboard);
   document.querySelector('#watch-match')?.addEventListener('click', () => {
-    const matchId = document.querySelector<HTMLSelectElement>('#match-select')?.value ?? 'match-default';
-    startMatch(matchId, '');
+    const matchId = document.querySelector<HTMLSelectElement>('#match-select')?.value ?? '';
+    if (!matchId) return;
+    // Online, watching needs the member's session.
+    startMatch(matchId, import.meta.env.DEV ? '' : sessionToken);
   });
   document.querySelector<HTMLFormElement>('#create-form')?.addEventListener('submit', (event) => void createLobby(event));
   document.querySelector<HTMLFormElement>('#find-form')?.addEventListener('submit', (event) => void findLobby(event));
@@ -184,6 +188,10 @@ function bindForms(): void {
   document.querySelector('#team-grid')?.addEventListener('click', (event) => {
     const slot = (event.target as HTMLElement).closest<HTMLElement>('[data-seat-team]');
     if (slot) void takeSeat(slot.dataset.seatTeam ?? null);
+  });
+  document.querySelector('#spectator-list')?.addEventListener('click', (event) => {
+    const button = (event.target as HTMLElement).closest<HTMLElement>('[data-approve]');
+    if (button?.dataset.approve) void approveSpectator(button.dataset.approve);
   });
   document.querySelector('#to-spectator')?.addEventListener('click', () => void takeSeat(null));
   document.querySelector('#open-game')?.addEventListener('click', () => {
@@ -381,6 +389,20 @@ async function takeSeat(teamId: string | null): Promise<void> {
   }
 }
 
+/** Owner only; the approved spectator may open the match and sees the whole map. */
+async function approveSpectator(accountId: string): Promise<void> {
+  if (!currentLobby) return;
+  try {
+    currentLobby = await api<LobbyView>(
+      `/api/lobbies/${encodeURIComponent(currentLobby.matchCode)}/spectators/${encodeURIComponent(accountId)}/approve`,
+      { method: 'POST' },
+    );
+    renderLobby(currentLobby);
+  } catch (error) {
+    setMessage('waiting', errorMessage(error), true);
+  }
+}
+
 async function startLobby(): Promise<void> {
   if (!currentLobby) return;
   setMessage('waiting', 'Đang khởi tạo trận đấu…');
@@ -466,20 +488,36 @@ function renderLobby(lobby: LobbyView): void {
     }).join('');
   }
   setText('#spectator-count', lobby.spectators.length ? `· ${lobby.spectators.length}` : '');
-  setText('#spectator-list', lobby.spectators.length
-    ? lobby.spectators.map((member) => member.accountId === lobby.currentAccountId ? `${member.username} (bạn)` : member.username).join(', ')
-    : 'Chưa có ai.');
+  const spectatorList = document.querySelector<HTMLElement>('#spectator-list');
+  const spectatorHtml = lobby.spectators.map((member) => {
+    const name = escapeHtml(member.username) + (member.accountId === lobby.currentAccountId ? ' (bạn)' : '');
+    if (member.approved) return name;
+    return lobby.owner
+      ? `${name} <button class="quiet-button" type="button" data-approve="${escapeHtml(member.accountId)}">Cho xem trận</button>`
+      : `${name} (chờ chủ phòng duyệt)`;
+  }).join(', ') || 'Chưa có ai.';
+  // Left alone while unchanged, so the refresh does not replace a button being clicked.
+  if (spectatorList && spectatorList.dataset.html !== spectatorHtml) {
+    spectatorList.dataset.html = spectatorHtml;
+    spectatorList.innerHTML = spectatorHtml;
+  }
+  const canOpen = Boolean(ownTeam)
+    || lobby.spectators.some((member) => member.accountId === lobby.currentAccountId && member.approved);
   document.querySelector('#to-spectator')?.classList.toggle('hidden', !waiting || !ownTeam);
   document.querySelector('#start-game')?.classList.toggle('hidden', !lobby.owner || lobby.status !== 'WAITING');
-  document.querySelector('#open-game')?.classList.toggle('hidden', lobby.status !== 'RUNNING');
+  document.querySelector('#open-game')?.classList.toggle('hidden', lobby.status !== 'RUNNING' || !canOpen);
   setMessage('waiting', '');
 }
 
 async function loadMatches(): Promise<void> {
   try {
-    const matches = await api<MatchRuntime[]>('/api/matches', {}, false);
+    const matches = await api<MatchRuntime[]>('/api/matches');
     const select = document.querySelector<HTMLSelectElement>('#match-select');
-    if (!select || matches.length === 0) return;
+    if (!select) return;
+    if (matches.length === 0) {
+      select.innerHTML = '<option value="">Chưa có trận nào</option>';
+      return;
+    }
     select.innerHTML = matches.map((match) => `<option value="${escapeHtml(match.matchId)}">${escapeHtml(match.matchId)} · ${match.status === 'RUNNING' ? 'đang chạy' : 'đã kết thúc'}</option>`).join('');
   } catch {
     // Create and find forms surface their own connection errors.
@@ -1110,6 +1148,8 @@ function errorMessage(error: unknown): string {
     MATCH_ALREADY_STARTED: 'Trận đã bắt đầu, không thể đổi vị trí.',
     NOT_MATCH_OWNER: 'Chỉ chủ phòng mới làm được việc này.',
     MATCH_NOT_STARTED: 'Trận chưa bắt đầu.',
+    TOO_MANY_REQUESTS: 'Bạn thao tác quá nhanh, chờ một lúc rồi thử lại.',
+    SPECTATOR_NOT_FOUND: 'Người này không còn ở ghế khán giả.',
     INVALID_SPEED: 'Tốc độ phải từ 1 đến 8 lệnh mỗi giây.',
   };
   return messages[error.code] ?? error.message;

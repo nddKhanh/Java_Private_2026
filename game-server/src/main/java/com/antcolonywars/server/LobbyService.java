@@ -28,6 +28,7 @@ public class LobbyService {
     private final MatchRegistry matchRegistry;
     private final ObjectMapper objectMapper;
     private final Clock clock;
+    private final OnlineProperties online;
     private final SecureRandom secureRandom = new SecureRandom();
 
     public LobbyService(
@@ -36,7 +37,8 @@ public class LobbyService {
             MapScriptParser mapScriptParser,
             MatchRegistry matchRegistry,
             ObjectMapper objectMapper,
-            Clock clock
+            Clock clock,
+            OnlineProperties online
     ) {
         this.jdbcTemplate = jdbcTemplate;
         this.accountService = accountService;
@@ -44,6 +46,7 @@ public class LobbyService {
         this.matchRegistry = matchRegistry;
         this.objectMapper = objectMapper;
         this.clock = clock;
+        this.online = online;
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -210,6 +213,46 @@ public class LobbyService {
                 .isPresent();
     }
 
+    /** True for a member who may watch; online only the owner and approved members of the spectator seats. */
+    public boolean canSpectate(String matchId, String token) {
+        if (!online.enabled()) {
+            return isMember(matchId, token);
+        }
+        String code = matchId == null ? "" : matchId.trim().toUpperCase(Locale.ROOT);
+        if (!code.matches("[A-Z2-9]{6}")) {
+            return false;
+        }
+        return accountService.findAccount(token).map(account -> {
+            Integer count = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM game_lobby_member lm JOIN game_lobby l ON l.match_code = lm.match_code "
+                            + "WHERE lm.match_code = ? AND lm.account_id = ? AND lm.team_id IS NULL "
+                            + "AND (lm.spectator_approved = TRUE OR l.owner_account_id = lm.account_id)",
+                    Integer.class, code, account.id()
+            );
+            return count != null && count > 0;
+        }).orElse(false);
+    }
+
+    /** Owner only; lets one member of the spectator seats watch the match. */
+    @Transactional
+    public LobbyView approveSpectator(String sessionToken, String matchCode, String accountId) {
+        AccountService.Account account = accountService.requireAccount(sessionToken);
+        String code = normalizeCode(matchCode);
+        LobbyRow lobby = lockLobby(code);
+        if (!lobby.ownerAccountId().equals(account.id())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "NOT_MATCH_OWNER", "Only the match owner can approve spectators");
+        }
+        int updated = jdbcTemplate.update(
+                "UPDATE game_lobby_member SET spectator_approved = TRUE "
+                        + "WHERE match_code = ? AND account_id = ? AND team_id IS NULL",
+                code, accountId
+        );
+        if (updated == 0) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "SPECTATOR_NOT_FOUND", "This account is not in the spectator seats");
+        }
+        return viewFor(account, code);
+    }
+
     /** True when the match was created from a lobby rather than the server profile. */
     public boolean isLobbyMatch(String matchId) {
         String code = matchId == null ? "" : matchId.trim().toUpperCase(Locale.ROOT);
@@ -250,9 +293,13 @@ public class LobbyService {
         String filter = teamId == null ? "lm.team_id IS NULL" : "lm.team_id = ?";
         Object[] arguments = teamId == null ? new Object[]{matchCode} : new Object[]{matchCode, teamId};
         return jdbcTemplate.query(
-                "SELECT a.id, a.username FROM game_lobby_member lm JOIN player_account a ON a.id = lm.account_id "
+                "SELECT a.id, a.username, (lm.spectator_approved OR l.owner_account_id = a.id) AS approved "
+                        + "FROM game_lobby_member lm JOIN player_account a ON a.id = lm.account_id "
+                        + "JOIN game_lobby l ON l.match_code = lm.match_code "
                         + "WHERE lm.match_code = ? AND " + filter + " ORDER BY lm.joined_at_ms",
-                (resultSet, rowNumber) -> new MemberView(resultSet.getString("id"), resultSet.getString("username")),
+                (resultSet, rowNumber) -> new MemberView(
+                        resultSet.getString("id"), resultSet.getString("username"), !online.enabled() || resultSet.getBoolean("approved")
+                ),
                 arguments
         );
     }
@@ -380,7 +427,8 @@ public class LobbyService {
     ) {
     }
 
-    public record MemberView(String accountId, String username) {
+    /** approved: may watch the match from the spectator seats. */
+    public record MemberView(String accountId, String username, boolean approved) {
     }
 
     public record TeamView(

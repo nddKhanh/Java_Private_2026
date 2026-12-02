@@ -6,12 +6,15 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.net.UnknownHostException;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Properties;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Function;
@@ -19,7 +22,7 @@ import java.util.function.Function;
 /**
  * Loopback endpoint the game web page calls: {@code GET /status} tells it Desktop is running,
  * {@code POST /run} compiles and runs the saved Main.java and answers with the output.
- * Only pages served from this machine or the local network may call it, and it never accepts source code.
+ * Only pages served from this machine, the local network or the online game may call it, and it never accepts source code.
  */
 final class LocalRunServer implements AutoCloseable {
     static final int PORT = 17321;
@@ -29,6 +32,7 @@ final class LocalRunServer implements AutoCloseable {
             .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
     private final Function<LocalRunner.Request, LocalRunner.Outcome> runner;
     private final int requestedPort;
+    private final String webOrigin = onlineOrigin();
     private HttpServer server;
     private ExecutorService executor;
 
@@ -69,8 +73,8 @@ final class LocalRunServer implements AutoCloseable {
     private void handle(HttpExchange exchange, String method, Body body) throws IOException {
         try (exchange) {
             String origin = exchange.getRequestHeaders().getFirst("Origin");
-            if (origin != null && !allowedOrigin(origin)) {
-                send(exchange, 403, Map.of("ok", false, "output", "Desktop chỉ nhận yêu cầu từ trang game trong mạng nội bộ."));
+            if (origin != null && !allowedOrigin(origin) && !sameOrigin(origin, webOrigin)) {
+                send(exchange, 403, Map.of("ok", false, "output", "Desktop chỉ nhận yêu cầu từ trang game."));
                 return;
             }
             if (origin != null) {
@@ -112,6 +116,24 @@ final class LocalRunServer implements AutoCloseable {
         exchange.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
         exchange.sendResponseHeaders(status, bytes.length);
         exchange.getResponseBody().write(bytes);
+    }
+
+    /** web.origin in online.properties; empty when the game is not online. */
+    private static String onlineOrigin() {
+        Properties properties = new Properties();
+        try (InputStream input = LocalRunServer.class.getResourceAsStream("/online.properties")) {
+            if (input != null) {
+                properties.load(input);
+            }
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
+        return properties.getProperty("web.origin", "").trim();
+    }
+
+    static boolean sameOrigin(String origin, String webOrigin) {
+        String expected = webOrigin.endsWith("/") ? webOrigin.substring(0, webOrigin.length() - 1) : webOrigin;
+        return expected.startsWith("https://") && expected.equalsIgnoreCase(origin);
     }
 
     /** Pages served from this machine or a private network address, such as the game web on the LAN. */

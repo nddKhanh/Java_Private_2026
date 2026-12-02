@@ -11,3 +11,4 @@ dist/
 data/
 student-bot-template/.env
 .local/
+.env.online

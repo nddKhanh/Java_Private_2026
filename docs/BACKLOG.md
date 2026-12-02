@@ -47,7 +47,18 @@ Mục nào xong thì xóa hẳn khỏi file, không ghi lại diễn biến.
 
 1. **Code Java của người chơi không được sandbox:** `BotProcessRunner` chỉ giới hạn heap, thời gian và output; tiến trình vẫn đọc/ghi file và gọi mạng theo tài khoản OS.
    Chấp nhận được khi mỗi người chỉ chạy code của chính mình trên máy riêng.
-2. **Xác thực chưa đủ cho Internet:** `AccountService.validatePassword()` chấp nhận mật khẩu dài 1 ký tự, chưa có throttling đăng nhập, WebSocket dùng `ws://`, CORS và origin mở rộng.
+2. **CORS và origin mở rộng:** API và WebSocket nhận yêu cầu từ mọi trang.
+
+## D. Chơi online
+
+Tạm gác để tập trung chơi offline; `scripts/start-online.ps1` chỉ chạy khi `.env.online` có `ONLINE_ENABLED=true`.
+
+1. **Chạy thử phần mã online:** chưa thử duyệt khán giả, khóa trận mẫu và giới hạn số lần gọi khi bật online.
+2. **Tên miền và tunnel:** điền `web.origin` trong `game-desktop/src/main/resources/online.properties`, cài `cloudflared`, tạo Cloudflare Tunnel trỏ về `http://127.0.0.1:8080` và điền mã vào `.env.online`.
+3. **Thử nút Chạy trên tên miền thật:** trình duyệt có thể hỏi quyền hoặc chặn trang gọi Desktop ở `127.0.0.1`.
+4. **Mật khẩu:** `AccountService.validatePassword()` chấp nhận 1 ký tự; nâng tối thiểu lên 8.
+5. **Màn hướng dẫn:** cả server giữ tối đa 20 màn, người thứ 21 làm mất màn cũ nhất; nâng lên 200.
+6. **Tài liệu:** thêm mục "Chơi qua Internet" vào `GUIDE.md` cho người mở server và người chơi, viết sau khi đã thử trên tên miền thật.
 
 ## Không làm
 
