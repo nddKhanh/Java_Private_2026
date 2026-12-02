@@ -9,10 +9,10 @@ public abstract class Product {
     private static int count;
 
     public Product(String id, String name, double price, int stock) {
-        this.id = id;
-        this.name = name;
-        this.price = price;
-        this.stock = stock;
+        setId(id);
+        setName(name);
+        setPrice(price);
+        setStock(stock);
         count++;
     }
 
@@ -22,8 +22,7 @@ public abstract class Product {
 
     public void setId(String id) {
         if (id == null || id.isBlank()) {
-            System.out.println("Mã sản phẩm không được rỗng");
-            return;
+            throw new IllegalArgumentException("Mã sản phẩm không được rỗng");
         }
         this.id = id;
     }
@@ -34,8 +33,7 @@ public abstract class Product {
 
     public void setName(String name) {
         if (name == null || name.isBlank()) {
-            System.out.println("Tên sản phẩm không được rỗng");
-            return;
+            throw new IllegalArgumentException("Tên sản phẩm không được rỗng");
         }
         this.name = name;
     }
@@ -46,8 +44,7 @@ public abstract class Product {
 
     public void setPrice(double price) {
         if (!Double.isFinite(price) || price <= 0) {
-            System.out.println("Giá phải lớn hơn 0");
-            return;
+            throw new IllegalArgumentException("Giá phải lớn hơn 0");
         }
         this.price = price;
     }
@@ -58,8 +55,7 @@ public abstract class Product {
 
     public void setStock(int stock) {
         if (stock < 0) {
-            System.out.println("Tồn kho không được âm");
-            return;
+            throw new IllegalArgumentException("Tồn kho không được âm");
         }
         this.stock = stock;
     }
@@ -70,8 +66,7 @@ public abstract class Product {
 
     public static void setCount(int count) {
         if (count < 0) {
-            System.out.println("Số lượng sản phẩm không được âm");
-            return;
+            throw new IllegalArgumentException("Số lượng sản phẩm không được âm");
         }
         Product.count = count;
     }

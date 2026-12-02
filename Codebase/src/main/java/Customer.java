@@ -4,9 +4,9 @@ public class Customer {
     private String phone;
 
     public Customer(String id, String name, String phone) {
-        this.id = id;
-        this.name = name;
-        this.phone = phone;
+        setId(id);
+        setName(name);
+        setPhone(phone);
     }
 
     public String getId() {
@@ -15,8 +15,7 @@ public class Customer {
 
     public void setId(String id) {
         if (id == null || id.isBlank()) {
-            System.out.println("Mã khách hàng không được rỗng");
-            return;
+            throw new IllegalArgumentException("Mã khách hàng không được rỗng");
         }
         this.id = id;
     }
@@ -27,8 +26,7 @@ public class Customer {
 
     public void setName(String name) {
         if (name == null || name.isBlank()) {
-            System.out.println("Tên khách hàng không được rỗng");
-            return;
+            throw new IllegalArgumentException("Tên khách hàng không được rỗng");
         }
         this.name = name;
     }
@@ -39,8 +37,7 @@ public class Customer {
 
     public void setPhone(String phone) {
         if (phone == null || phone.isBlank()) {
-            System.out.println("Số điện thoại không được rỗng");
-            return;
+            throw new IllegalArgumentException("Số điện thoại không được rỗng");
         }
         this.phone = phone;
     }

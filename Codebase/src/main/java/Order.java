@@ -5,10 +5,10 @@ public class Order {
     private int quantity;
 
     public Order(String id, Customer customer, Product product, int quantity) {
-        this.id = id;
-        this.customer = customer;
-        this.product = product;
-        this.quantity = quantity;
+        setId(id);
+        setCustomer(customer);
+        setProduct(product);
+        setQuantity(quantity);
     }
 
     public String getId() {
@@ -17,8 +17,7 @@ public class Order {
 
     public void setId(String id) {
         if (id == null || id.isBlank()) {
-            System.out.println("Mã đơn hàng không được rỗng");
-            return;
+            throw new IllegalArgumentException("Mã đơn hàng không được rỗng");
         }
         this.id = id;
     }
@@ -29,8 +28,7 @@ public class Order {
 
     public void setCustomer(Customer customer) {
         if (customer == null) {
-            System.out.println("Khách hàng không hợp lệ");
-            return;
+            throw new IllegalArgumentException("Khách hàng không hợp lệ");
         }
         this.customer = customer;
     }
@@ -41,13 +39,11 @@ public class Order {
 
     public void setProduct(Product product) {
         if (product == null) {
-            System.out.println("Sản phẩm không hợp lệ");
-            return;
+            throw new IllegalArgumentException("Sản phẩm không hợp lệ");
         }
 
         if (quantity > product.getStock()) {
-            System.out.println("Số lượng hiện tại vượt tồn kho sản phẩm mới");
-            return;
+            throw new IllegalArgumentException("Số lượng hiện tại vượt tồn kho sản phẩm mới");
         }
 
         this.product = product;
@@ -59,13 +55,11 @@ public class Order {
 
     public void setQuantity(int quantity) {
         if (quantity <= 0) {
-            System.out.println("Số lượng phải lớn hơn 0");
-            return;
+            throw new IllegalArgumentException("Số lượng phải lớn hơn 0");
         }
 
         if (quantity > product.getStock()) {
-            System.out.println("Số lượng vượt tồn kho");
-            return;
+            throw new IllegalArgumentException("Số lượng vượt tồn kho");
         }
 
         this.quantity = quantity;
