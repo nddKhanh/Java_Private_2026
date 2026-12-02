@@ -80,7 +80,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     @Override
     public synchronized void afterConnectionEstablished(WebSocketSession session) throws Exception {
         sessions.add(session);
-        sendState(session, coordinator(session).state(), List.of(), List.of());
+        sendState(session, coordinator(session).state(), List.of(), List.of(), true);
     }
 
     @Override
@@ -422,6 +422,17 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             List<GameEvent> events,
             List<CommandRejection> rejections
     ) throws IOException {
+        sendState(session, state, events, rejections, false);
+    }
+
+    /** withHistory adds the match's recent command log, for a viewer who has just connected. */
+    private void sendState(
+            WebSocketSession session,
+            MatchState state,
+            List<GameEvent> events,
+            List<CommandRejection> rejections,
+            boolean withHistory
+    ) throws IOException {
         String viewerTeamId = teamId(session);
         Map<String, List<QueuedCommandView>> queues = new LinkedHashMap<>();
         if (viewerTeamId != null) {
@@ -452,15 +463,23 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
         // The tutorial keeps what lies outside its open area off the player's screen.
         Set<String> closed = tutorial(state.matchId()).map(director -> director.closedIds(state)).orElse(Set.of());
         hidden.addAll(closed);
-        List<GameEvent> visibleEvents = events.stream()
-                .filter(event -> !hidden.contains(event.unitId())
-                        && (event.targetId() == null || !hidden.contains(event.targetId())))
-                .toList();
+        java.util.function.Predicate<GameEvent> shown = event -> !hidden.contains(event.unitId())
+                && (event.targetId() == null || !hidden.contains(event.targetId()));
+        List<GameEvent> visibleEvents = events.stream().filter(shown).toList();
         ObjectNode payload = objectMapper.valueToTree(StateUpdatedMessage.from(
                 viewerTeamId, visible, visibleEvents, queues, ownRejections, coordinator.speed(),
                 coordinator.maxUnitsPerTeam(), coordinator.moveTicks(), vision, coordinator.costs(),
                 tutorial(state.matchId()).map(TutorialDirector::view).orElse(null)
         ));
+        if (withHistory) {
+            MatchCoordinator.Log log = coordinator.recentLog();
+            ObjectNode history = payload.putObject("history");
+            history.set("events", objectMapper.valueToTree(log.events().stream().filter(shown).toList()));
+            history.set("rejections", objectMapper.valueToTree(log.rejections().stream()
+                    .filter(rejection -> rejection.teamId().equals(viewerTeamId))
+                    .map(RejectionMessage::onTurn)
+                    .toList()));
+        }
         if (!hidden.isEmpty() && payload.path("state").path("buildings") instanceof com.fasterxml.jackson.databind.node.ArrayNode buildings) {
             for (int index = buildings.size() - 1; index >= 0; index--) {
                 if (hidden.contains(buildings.get(index).path("id").asText())) {

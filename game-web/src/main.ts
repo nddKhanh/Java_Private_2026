@@ -746,6 +746,8 @@ function receiveState(message: StateUpdatedMessage): void {
   battleScene.markRejected(newRejections.map((rejection) => rejection.subjectId));
   if (viewerTeamId) followRun(message.events ?? [], newRejections, latestQueues);
   logEntries = addEntries(logEntries, [
+    ...(message.history?.events ?? []).filter((event) => keepsEvent(event, viewerTeamId)).map(eventEntry),
+    ...(message.history?.rejections ?? []).map((rejection) => rejectionEntry(rejection, viewerTeamId)),
     ...(message.events ?? []).filter((event) => keepsEvent(event, viewerTeamId)).map(eventEntry),
     ...(message.rejections ?? []).map((rejection) => rejectionEntry(rejection, viewerTeamId)),
   ]);

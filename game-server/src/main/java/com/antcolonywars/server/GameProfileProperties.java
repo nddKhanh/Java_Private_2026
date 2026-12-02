@@ -59,7 +59,8 @@ public record GameProfileProperties(
             Tower tower,
             Commands commands,
             RuleSet.BossRules boss,
-            Vision vision
+            Vision vision,
+            Projectile projectile
     ) {
         public RuleSet toRuleSet(int tickMillis) {
             return new RuleSet(
@@ -69,7 +70,8 @@ public record GameProfileProperties(
                             Math.max(1, (int) Math.ceil(tower.cooldownMillis() / (double) tickMillis))),
                     new RuleSet.CommandLimits(commands.maxPerBot(), commands.maxPerBatch()),
                     boss,
-                    economy.harvestTicks()
+                    economy.harvestTicks(),
+                    projectile == null ? 1 : projectile.cellsPerTick()
             );
         }
     }
@@ -96,6 +98,9 @@ public record GameProfileProperties(
     }
 
     public record Tower(int damage, int range, int cooldownMillis) {
+    }
+
+    public record Projectile(int cellsPerTick) {
     }
 
     public record Commands(int maxPerBot, int maxPerBatch) {

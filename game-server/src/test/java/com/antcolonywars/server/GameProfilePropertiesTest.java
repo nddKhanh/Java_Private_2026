@@ -15,7 +15,7 @@ class GameProfilePropertiesTest {
                 "custom-match",
                 List.of("custom-match"),
                 new GameProfileProperties.Board(4, 4),
-                new GameProfileProperties.Rules("custom-1", 5, null, null, java.util.Map.of(), java.util.Map.of(), null, null, null, null),
+                new GameProfileProperties.Rules("custom-1", 5, null, null, java.util.Map.of(), java.util.Map.of(), null, null, null, null, null),
                 List.of(new GameProfileProperties.TeamProfile(
                         "GREEN", "Green", "#00ff00", "custom-token", "CUSTOM")),
                 List.of(),

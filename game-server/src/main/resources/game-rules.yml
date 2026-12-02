@@ -141,6 +141,11 @@ game:
         # Time between two shots of the same tower, rounded up to whole simulation ticks.
         cooldown-millis: 1000
 
+      # Flight of every arrow and bolt, from units and towers alike.
+      projectile:
+        # Cells of its path a shot covers in one simulation tick.
+        cells-per-tick: 3
+
       # Torchlight: each team sees only cells lit by its faction, measured as a circle from the nearest cell of the source.
       # Units, bosses, buildings and arrows of other factions outside the light are not sent to players; spectators see everything.
       vision:
