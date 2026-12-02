@@ -113,6 +113,64 @@ class MapScriptParserTest {
         assertFalse(owners(setup).equals(owners(real.parse("CAVE02", script).setup())));
     }
 
+    @Test
+    void shufflingKeepsAlliesOnTheSpotsGroupedForThem() {
+        StringBuilder spots = new StringBuilder();
+        for (int team = 1; team <= 10; team++) {
+            spots.append(team == 1 ? "" : ",").append("{\"team\": ").append(team).append(", \"x\": ")
+                    .append(team * 2).append(", \"y\": 3}");
+        }
+        String script = """
+                {"map": "30x30", "teams": 10, "accountsPerTeam": 1, "shuffleHeadquarters": true,
+                 "factions": ["A", "A", "B", "B", "C", "C", "D", "D", "E", "E"], "headquarters": [%s]}
+                """.formatted(spots);
+
+        for (String code : List.of("AAA111", "BBB222", "CCC333", "DDD444")) {
+            MatchSetup setup = parser.parse(code, script).setup();
+            List<String> owners = owners(setup);
+            for (int pair = 0; pair < 5; pair++) {
+                String first = owners.get(pair * 2);
+                String second = owners.get(pair * 2 + 1);
+                assertEquals(faction(setup, first), faction(setup, second), "spots " + pair + " hold allies in " + code);
+            }
+        }
+    }
+
+    @Test
+    void everyTeamMayBeItsOwnFaction() {
+        MatchSetup setup = parser.parse("FFA", """
+                {"map": "30x30", "teams": 3, "accountsPerTeam": 1, "factions": ["A", "B", "C"]}
+                """).setup();
+
+        assertEquals(3, setup.teams().stream().map(Team::factionId).distinct().count());
+        assertThrows(ApiException.class, () -> parser.parse("ONE", """
+                {"map": "30x30", "teams": 2, "accountsPerTeam": 1, "factions": ["A", "A"]}
+                """));
+    }
+
+    @Test
+    void theHundredCellPresetsLoadWithTheirFactions() throws IOException {
+        var sources = new YamlPropertySourceLoader().load("app", new ClassPathResource("application.yml"));
+        StarterPack starterPack = new Binder(ConfigurationPropertySources.from(sources))
+                .bind("game.profile.starter-pack", StarterPack.class)
+                .get();
+        MapScriptParser real = new MapScriptParser(new ObjectMapper(), template, starterPack);
+        for (var preset : java.util.Map.of("hang-tu-do.json", 10L, "hang-dong-minh.json", 5L).entrySet()) {
+            String script = java.nio.file.Files.readString(
+                    java.nio.file.Path.of("..", "game-web", "src", "maps", preset.getKey()));
+
+            MatchSetup setup = real.parse("CAVE03", script).setup();
+
+            assertEquals(100, setup.mapWidth(), preset.getKey());
+            assertEquals(preset.getValue(), setup.teams().stream().filter(team -> !team.id().equals(Team.NEUTRAL_ID))
+                    .map(Team::factionId).distinct().count(), preset.getKey());
+        }
+    }
+
+    private static String faction(MatchSetup setup, String teamId) {
+        return setup.teams().stream().filter(team -> team.id().equals(teamId)).findFirst().orElseThrow().factionId();
+    }
+
     /** Team of the headquarters at each spot, in the order the script lists the spots. */
     private static List<String> owners(MatchSetup setup) {
         return setup.headquarters().stream()

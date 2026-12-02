@@ -51,7 +51,7 @@ export interface Building {
   id: string;
   teamId: string;
   /** ROCK is placed by the map script for the neutral team; only workers and siege engines break it. */
-  type: 'BARRACKS' | 'TOWER' | 'WALL' | 'BRIDGE' | 'MINE' | 'ROCK';
+  type: 'BARRACKS' | 'TOWER' | 'WALL' | 'BRIDGE' | 'MINE' | 'ROCK' | 'TORCH';
   position: Position;
   hp: number;
   maxHp: number;
@@ -151,6 +151,8 @@ export interface StateUpdatedMessage {
   lit?: number[];
   /** Recent command log of the match, sent once when this connection opens. */
   history?: { events: GameEvent[]; rejections: CommandRejection[] };
+  /** Cells of the mines that blew up in this update, hidden enemy mines included. */
+  explosions?: Position[];
 }
 
 export interface Cost {

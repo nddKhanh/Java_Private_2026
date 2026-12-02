@@ -29,7 +29,8 @@ final class Sightlines {
             }
         }
         for (Building building : state.buildings()) {
-            if (building.hp() > 0 && building.type() != BuildingType.BRIDGE && building.type() != BuildingType.MINE) {
+            if (building.hp() > 0 && building.type() != BuildingType.BRIDGE && building.type() != BuildingType.MINE
+                    && building.type() != BuildingType.TORCH) {
                 mark(blocked, building.position().x(), building.position().y());
             }
         }

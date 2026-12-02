@@ -77,13 +77,14 @@ final class VisionFilter {
         }
         for (Headquarters hq : state.headquarters()) {
             if (teams.contains(hq.teamId()) && hq.hp() > 0) {
-                Sightlines.light(lit, blocked, hq.position().x(), hq.position().y(), 1, 1, vision.buildings());
+                Sightlines.light(lit, blocked, hq.position().x(), hq.position().y(), 1, 1,
+                        vision.headquartersRadius());
             }
         }
         for (Building building : state.buildings()) {
             if (teams.contains(building.teamId())) {
                 Sightlines.light(lit, blocked, building.position().x(), building.position().y(), 1, 1,
-                        vision.buildings());
+                        vision.building(building.type()));
             }
         }
         return lit;

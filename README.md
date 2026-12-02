@@ -1,7 +1,7 @@
 # Ant Colony Wars
 
 Ant Colony Wars là trò chơi học lập trình Java: bạn viết code điều khiển một đội quân, còn trận đấu hiện trên bản đồ trong trình duyệt.
-Màn hướng dẫn dẫn bạn qua 17 bước, từ tạo người thợ đầu tiên tới phá nhà chính của phe địch.
+Màn hướng dẫn dẫn bạn qua 19 bước, từ tạo người thợ đầu tiên tới phá nhà chính của phe địch.
 Màn chơi trên một máy, không cần tài khoản và không cần Internet sau lần cài đầu tiên.
 
 ## Cần cài trước

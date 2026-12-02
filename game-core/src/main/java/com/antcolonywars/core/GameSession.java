@@ -45,6 +45,11 @@ public final class GameSession {
     public QueueTickResult advanceTick(CommandQueue queue) {
         List<GameEvent> events = new ArrayList<>();
         List<CommandRejection> rejections = new ArrayList<>();
+        // A mine leaves the board only by blowing up, so the mines gone after the tick are the ones that exploded.
+        java.util.Map<String, Position> minesBefore = new java.util.HashMap<>();
+        state.buildings().stream()
+                .filter(building -> building.type() == BuildingType.MINE)
+                .forEach(mine -> minesBefore.put(mine.id(), mine.position()));
         // Constructions lost with an in-memory queue, such as after a restart, start their timer again.
         for (Building building : state.buildings()) {
             if (building.constructing() && !queue.isConstructing(building.id())) {
@@ -86,7 +91,8 @@ public final class GameSession {
         if (state.status() == MatchStatus.FINISHED) {
             queue.clearAll();
         }
-        return new QueueTickResult(state, events, rejections);
+        state.buildings().forEach(building -> minesBefore.remove(building.id()));
+        return new QueueTickResult(state, events, rejections, List.copyOf(minesBefore.values()));
     }
 
     /**

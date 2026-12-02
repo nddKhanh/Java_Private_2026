@@ -54,7 +54,7 @@ final class TutorialMoves {
                 .forEach(unit -> cells.addAll(cells(unit.position(), unit.width())));
         state.buildings().stream()
                 .filter(building -> building.hp() > 0 && building.teamId().equals(teamId)
-                        && building.type() != BuildingType.MINE)
+                        && building.type() != BuildingType.MINE && building.type() != BuildingType.TORCH)
                 .forEach(building -> cells.add(building.position()));
         state.headquarters().stream().filter(hq -> hq.hp() > 0 && hq.teamId().equals(teamId))
                 .forEach(hq -> cells.add(hq.position()));

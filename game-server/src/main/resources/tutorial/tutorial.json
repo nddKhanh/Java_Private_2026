@@ -417,7 +417,7 @@
     {
       "id": "darkness",
       "title": "Bóng tối",
-      "message": "Bản đồ vừa mở rộng, nhưng phần lớn chìm trong bóng tối. Mỗi phe chỉ thấy trong ánh đuốc của mình:\n1. Nhà chính và mọi công trình soi 10 ô.\n2. Thợ soi 7 ô; Kiếm sĩ và Cung thủ soi 4 ô; Xe nỏ soi 8 ô.\nVòng sáng quanh mỗi quân trên bản đồ cho biết nó soi tới đâu. Quân, Quái và mũi tên nằm ngoài vùng sáng thì bạn không thấy. Phía trên bên phải có một con Quái canh đường; bấm Tiếp tục để đi tìm nó.",
+      "message": "Bản đồ vừa mở rộng, nhưng phần lớn chìm trong bóng tối. Mỗi phe chỉ thấy trong ánh đuốc của mình:\n1. Nhà chính soi 10 ô, Tháp canh 12 ô, Đuốc và các công trình khác 10 ô.\n2. Thợ soi 7 ô; Kiếm sĩ và Cung thủ soi 4 ô; Xe nỏ soi 8 ô.\nVòng sáng quanh mỗi quân trên bản đồ cho biết nó soi tới đâu. Quân, Quái và mũi tên nằm ngoài vùng sáng thì bạn không thấy. Phía trên bên phải có một con Quái canh đường; bấm Tiếp tục để soi đường tới nó.",
       "mode": "continue",
       "view": {
         "x": 1,
@@ -428,6 +428,35 @@
       "arrow": {
         "x": 18,
         "y": 10
+      }
+    },
+    {
+      "id": "torch",
+      "title": "Cắm đuốc",
+      "message": "Quái vẫn nằm trong bóng tối. Đuốc (`\"torch\"`) là công trình rẻ nhất để soi đường: 10 gỗ và 5 lưu huỳnh, đội vừa nhận đủ. Đuốc soi 10 ô, quân đi xuyên qua được và không che ánh sáng; nhưng chỉ có 1 máu: quân địch giẫm lên hoặc ngắm đánh trúng là đuốc tắt. Cho Thợ `\"w1\"` đi lên 9 ô, sang trái 1 ô rồi cắm đuốc ở ô bên trái, ánh sáng sẽ chạm tới chỗ Quái.",
+      "example": "bot.select(\"w1\");\nfor (int i = 0; i < 9; i++) {\n    bot.go(\"up\");\n}\nbot.go(\"left\");\nbot.build(\"t1\", \"torch\", \"left\");",
+      "hint": "Đuốc chưa cháy. Thợ phải đứng cạnh một ô đất trống rồi gọi `bot.build` với loại `\"torch\"`; đuốc xây xong mới soi sáng.",
+      "mode": "code",
+      "view": {
+        "x": 1,
+        "y": 7,
+        "w": 20,
+        "h": 22
+      },
+      "arrow": {
+        "x": 10,
+        "y": 15
+      },
+      "guide": [
+        "build-torch"
+      ],
+      "grant": {
+        "wood": 10,
+        "meat": 0,
+        "sulfur": 5
+      },
+      "done": {
+        "buildingDone": "TORCH"
       }
     },
     {
@@ -603,16 +632,53 @@
       }
     },
     {
-      "id": "march",
-      "title": "Tiến về Nhà chính địch",
-      "message": "Tháp đã đổ. Nhà chính địch `\"enemy-hq\"` ở mép phải bản đồ. Đội vừa nhận 60 thịt: tạo một Kiếm sĩ mới `\"m9\"` và đưa nó tới ô có mũi tên, ngay trước Nhà chính địch.",
-      "example": "bot.select(\"bk1\");\nbot.spawn(\"m9\", \"melee\", \"right\");\nbot.select(\"m9\");\nbot.go(\"down\");\nfor (int i = 0; i < 24; i++) {\n    bot.go(\"right\");\n}",
-      "hint": "Chưa tới nơi. Rê chuột lên quân để xem tọa độ, rồi tính số bước tới ô có mũi tên.",
+      "id": "gather",
+      "title": "Tập hợp đội xung kích",
+      "message": "Tháp đã đổ. Nhà chính địch `\"enemy-hq\"` ở mép phải bản đồ. Đội vừa nhận 180 thịt: tạo ba Kiếm sĩ `\"m9\"`, `\"m10\"`, `\"m11\"` và cho cả ba đứng thành một hàng dọc ở cột có mũi tên, từ ô (30, 19) tới ô (30, 21). Quân tạo trước đi xuống sâu hơn để nhường chỗ cho quân sau.",
+      "example": "List<String> squad = new ArrayList<>();\nsquad.add(\"m9\");\nsquad.add(\"m10\");\nsquad.add(\"m11\");\nfor (int k = 0; k < squad.size(); k++) {\n    String id = squad.get(k);\n    bot.select(\"bk1\");\n    bot.spawn(id, \"melee\", \"right\");\n    bot.select(id);\n    for (int i = 0; i < 20; i++) {\n        bot.go(\"right\");\n    }\n    for (int i = 0; i < 3 - k; i++) {\n        bot.go(\"down\");\n    }\n}",
+      "hint": "Chưa đủ ba Kiếm sĩ trong cột có mũi tên. Rê chuột lên quân để xem tọa độ.",
+      "mode": "code",
+      "view": null,
+      "arrow": {
+        "x": 30,
+        "y": 20
+      },
+      "highlight": [
+        "enemy-hq"
+      ],
+      "guide": [
+        "spawn-melee",
+        "go"
+      ],
+      "done": {
+        "unitInArea": {
+          "area": {
+            "x": 30,
+            "y": 19,
+            "w": 1,
+            "h": 3
+          },
+          "type": "MELEE",
+          "min": 3
+        }
+      },
+      "grant": {
+        "wood": 0,
+        "meat": 180,
+        "sulfur": 0
+      }
+    },
+    {
+      "id": "charge",
+      "title": "Xung phong",
+      "message": "Cả hàng cùng tiến sang phải 5 bước về phía Nhà chính địch. Mọi lệnh trong một lần chạy bắt đầu cùng lúc, nên ba Kiếm sĩ bước song song. Hãy để ý khoảng đất trước Nhà chính.",
+      "example": "List<String> squad = new ArrayList<>();\nsquad.add(\"m9\");\nsquad.add(\"m10\");\nsquad.add(\"m11\");\nfor (String id : squad) {\n    bot.select(id);\n    for (int i = 0; i < 5; i++) {\n        bot.go(\"right\");\n    }\n}",
+      "hint": "Cho cả ba Kiếm sĩ đi sang phải.",
       "mode": "code",
       "view": null,
       "arrow": {
         "x": 34,
-        "y": 19
+        "y": 20
       },
       "highlight": [
         "enemy-hq"
@@ -621,33 +687,13 @@
         "go"
       ],
       "done": {
-        "any": [
-          {
-            "mineExploded": true
-          },
-          {
-            "unitInArea": {
-              "area": {
-                "x": 33,
-                "y": 18,
-                "w": 4,
-                "h": 5
-              },
-              "type": ""
-            }
-          }
-        ]
-      },
-      "grant": {
-        "wood": 0,
-        "meat": 60,
-        "sulfur": 0
+        "mineExploded": true
       }
     },
     {
       "id": "destroy-hq",
       "title": "Địa lôi và trận cuối",
-      "message": "Bùm! Đó là Địa lôi. Phe địch chôn mìn ẩn, bạn không nhìn thấy được; quân bất kỳ bước lên là nổ, gây 30 sát thương cho mọi thứ trong 3×3 ô. Xe nỏ bắn được Nhà chính từ xa mà không phải dẫm lên mìn. Hạ Nhà chính địch để thắng màn.",
+      "message": "Bùm! Đó là Địa lôi. Phe địch chôn mìn ẩn, bạn không nhìn thấy được; quân bất kỳ bước lên là nổ trên 3×3 ô quanh nó: Thợ, Kiếm sĩ và Cung thủ trong vùng nổ chết ngay, Xe nỏ, công trình và Nhà chính mất 30 máu. Xe nỏ bắn được Nhà chính từ xa mà không phải dẫm lên mìn. Hạ Nhà chính địch để thắng màn.",
       "example": "bot.select(\"s1\");\nfor (int i = 0; i < 4; i++) {\n    bot.go(\"right\");\n}\nfor (int i = 0; i < 20; i++) {\n    bot.hit(36, 20);\n}",
       "hint": "Nhà chính địch vẫn còn. Đưa Xe nỏ tới cách Nhà chính 6 ô rồi bắn `bot.hit(36, 20)`.",
       "mode": "code",

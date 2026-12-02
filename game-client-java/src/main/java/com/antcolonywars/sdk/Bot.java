@@ -13,7 +13,7 @@ public interface Bot {
 
     /**
      * Attacks the nearest enemy in range, units before buildings; with nobody in range the bot stands still.
-     * It never hits a bridge or a rock: aim at those with hit(direction) or hit(x, y).
+     * It never hits a bridge or a torch, and only a worker picks a rock: aim at those with hit(direction) or hit(x, y).
      */
     void hit();
 

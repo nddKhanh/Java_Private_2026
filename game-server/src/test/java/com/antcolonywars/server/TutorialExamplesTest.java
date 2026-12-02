@@ -124,6 +124,8 @@ class TutorialExamplesTest {
         assertTrue(director.view().finished(), "stuck at " + director.view().id() + ": " + director.view().hint()
                 + " | " + describe(coordinator.state()));
         assertEquals(List.of(), refused);
+        assertTrue(coordinator.state().retiredUnitIds().containsAll(List.of("m9", "m10", "m11")),
+                "the mines kill the whole squad: " + describe(coordinator.state()));
     }
 
     /** Compiles one example as the body of main and records the commands its calls make. */

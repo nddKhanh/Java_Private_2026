@@ -85,7 +85,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     @Override
     public synchronized void afterConnectionEstablished(WebSocketSession session) throws Exception {
         sessions.add(session);
-        sendState(session, coordinator(session).state(), List.of(), List.of(), true);
+        sendState(session, coordinator(session).state(), List.of(), List.of(), true, List.of());
     }
 
     @Override
@@ -272,7 +272,8 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                 result.state(),
                 session -> !result.events().isEmpty() || rejectedTeams.contains(teamId(session)),
                 result.events(),
-                result.rejections()
+                result.rejections(),
+                result.explosions()
         );
     }
 
@@ -393,6 +394,17 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             List<GameEvent> events,
             List<CommandRejection> rejections
     ) {
+        broadcast(state, audience, events, rejections, List.of());
+    }
+
+    /** explosions are the cells of the mines that blew up, shown to everybody: hidden mines included. */
+    private void broadcast(
+            MatchState state,
+            java.util.function.Predicate<WebSocketSession> audience,
+            List<GameEvent> events,
+            List<CommandRejection> rejections,
+            List<com.antcolonywars.core.Position> explosions
+    ) {
         sessions.removeIf(session -> {
             if (!session.isOpen()) {
                 return true;
@@ -402,7 +414,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                 return false;
             }
             try {
-                sendState(session, state, events, rejections);
+                sendState(session, state, events, rejections, false, explosions);
                 return false;
             } catch (IOException | IllegalStateException exception) {
                 // The socket closed after the isOpen check; drop it and keep serving the others.
@@ -427,7 +439,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             List<GameEvent> events,
             List<CommandRejection> rejections
     ) throws IOException {
-        sendState(session, state, events, rejections, false);
+        sendState(session, state, events, rejections, false, List.of());
     }
 
     /** withHistory adds the match's recent command log, for a viewer who has just connected. */
@@ -436,7 +448,8 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             MatchState state,
             List<GameEvent> events,
             List<CommandRejection> rejections,
-            boolean withHistory
+            boolean withHistory,
+            List<com.antcolonywars.core.Position> explosions
     ) throws IOException {
         String viewerTeamId = teamId(session);
         Map<String, List<QueuedCommandView>> queues = new LinkedHashMap<>();
@@ -485,6 +498,9 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             stateNode.remove("terrain");
         }
         session.getAttributes().put(SENT_TERRAIN_ATTRIBUTE, state.terrain());
+        if (!explosions.isEmpty()) {
+            payload.set("explosions", objectMapper.valueToTree(explosions));
+        }
         if (lit != null) {
             // The page cannot work the light out itself: buildings the player has not seen also block it.
             payload.set("lit", objectMapper.valueToTree(VisionFilter.runs(lit)));

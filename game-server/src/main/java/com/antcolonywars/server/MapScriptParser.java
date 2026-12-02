@@ -82,8 +82,11 @@ public final class MapScriptParser {
             }
             teams.add(new Team(teamId(index), "Team " + index, COLORS.get(index - 1), factionId));
         }
-        if (teams.stream().map(Team::factionId).distinct().count() != 2) {
-            throw invalid("teams must belong to exactly two factions");
+        if (teams.stream().map(Team::factionId).distinct().count() < 2) {
+            throw invalid("teams must belong to at least two factions");
+        }
+        if (teams.stream().anyMatch(team -> Team.NEUTRAL_ID.equals(team.factionId()))) {
+            throw invalid("the neutral faction is kept for bosses and rocks");
         }
 
         List<String> terrain = list(script.terrain());
@@ -115,7 +118,7 @@ public final class MapScriptParser {
             if (shuffled) {
                 // Seeded by the match code: every match deals the spots out differently, and parsing the same
                 // match again after a restart deals them out the same way.
-                java.util.Collections.shuffle(owners, new java.util.Random(matchCode.hashCode()));
+                owners = shuffleByFaction(owners, teams, new java.util.Random(matchCode.hashCode()));
             }
             int hqIndex = 0;
             for (HeadquartersSpec spec : script.headquarters()) {
@@ -267,6 +270,38 @@ public final class MapScriptParser {
             List<PositionSpec> rocks,
             Boolean shuffleHeadquarters
     ) {
+    }
+
+    /**
+     * Deals the headquarters spots out again while allies keep the spots the script grouped for them: the spots of
+     * one faction go as a block to a faction of the same size, and its teams are shuffled inside the block.
+     * With one team per faction this is a plain shuffle.
+     */
+    static List<Integer> shuffleByFaction(List<Integer> owners, List<Team> teams, java.util.Random random) {
+        java.util.function.IntFunction<String> factionOf = team -> teams.get(team - 1).factionId();
+        java.util.Map<String, List<Integer>> spots = new java.util.LinkedHashMap<>();
+        java.util.Map<String, List<Integer>> members = new java.util.LinkedHashMap<>();
+        for (int spot = 0; spot < owners.size(); spot++) {
+            String faction = factionOf.apply(owners.get(spot));
+            spots.computeIfAbsent(faction, key -> new ArrayList<>()).add(spot);
+            members.computeIfAbsent(faction, key -> new ArrayList<>()).add(owners.get(spot));
+        }
+        java.util.Map<Integer, List<String>> bySize = new java.util.TreeMap<>();
+        spots.forEach((faction, cells) -> bySize.computeIfAbsent(cells.size(), key -> new ArrayList<>()).add(faction));
+        Integer[] dealt = new Integer[owners.size()];
+        for (List<String> factions : bySize.values()) {
+            List<String> receivers = new ArrayList<>(factions);
+            java.util.Collections.shuffle(receivers, random);
+            for (int index = 0; index < factions.size(); index++) {
+                List<Integer> block = spots.get(factions.get(index));
+                List<Integer> team = new ArrayList<>(members.get(receivers.get(index)));
+                java.util.Collections.shuffle(team, random);
+                for (int slot = 0; slot < block.size(); slot++) {
+                    dealt[block.get(slot)] = team.get(slot);
+                }
+            }
+        }
+        return List.of(dealt);
     }
 
     /** Top-left cell of a 2x2 boss, or the cell of a rock. */

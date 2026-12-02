@@ -5,7 +5,7 @@ game:
   profile:
     rules:
       # Rules version stored with every saved match.
-      version: r10-5
+      version: r10-7
       # Living units one team may own at the same time; ten teams share one map.
       max-units-per-team: 30
 
@@ -28,7 +28,7 @@ game:
       # Stats per unit type.
       # hp: hit points of a newly spawned unit.
       # damage: damage dealt by one ATTACK projectile.
-      # range: max distance (in cells) an ATTACK can reach.
+      # range: max distance (in cells) an ATTACK can reach; a range of 1 takes in the diagonal neighbors too.
       # meat-cost / wood-cost: resources paid when the unit is spawned.
       # size: side of the square footprint in cells (2 means 2x2).
       # move-ticks: ticks one MOVE takes, so a higher value is slower.
@@ -109,7 +109,8 @@ game:
           wood-cost: 40
           build-ticks: 16
         # Hidden from enemies; explodes when a unit steps on it.
-        # damage: dealt to every unit, building and headquarters in the 3x3 area around the mine.
+        # damage: dealt to siege engines, bosses, buildings and headquarters in the 3x3 area around the mine;
+        # workers, swordsmen and archers in it die outright.
         MINE:
           hp: 1
           wood-cost: 10
@@ -121,6 +122,13 @@ game:
         ROCK:
           hp: 6
           wood-cost: 0
+        # Cheap light: units walk through it; a unit of another faction stepping on it puts it out, and a hit aimed
+        # at it breaks it. Plain hit() and towers never pick it.
+        TORCH:
+          hp: 1
+          wood-cost: 10
+          sulfur-cost: 5
+          build-ticks: 4
 
       # Command queues: every bot runs one queued command when it is not busy.
       commands:
@@ -154,8 +162,13 @@ game:
       # Torchlight: each team sees only cells lit by its faction, measured as a circle from the nearest cell of the source.
       # Units, bosses, buildings and arrows of other factions outside the light are not sent to players; spectators see everything.
       vision:
-        # Radius of every headquarters and building, finished or not.
+        # Radius of every headquarters.
+        headquarters: 10
+        # Radius of every building, finished or not, unless building-types gives its type another one.
         buildings: 10
+        building-types:
+          TOWER: 12
+          TORCH: 10
         # Radius per unit type; bosses give no light.
         units:
           WORKER: 7

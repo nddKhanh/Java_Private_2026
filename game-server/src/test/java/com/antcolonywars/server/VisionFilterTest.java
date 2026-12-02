@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class VisionFilterTest {
     private static final GameProfileProperties.Vision VISION = new GameProfileProperties.Vision(
-            10, Map.of(UnitType.WORKER, 7, UnitType.MELEE, 4, UnitType.RANGED, 4, UnitType.SIEGE, 8));
+            10, 10, Map.of(BuildingType.TOWER, 12), Map.of(UnitType.WORKER, 7, UnitType.MELEE, 4, UnitType.RANGED, 4, UnitType.SIEGE, 8));
     private static final List<Team> TEAMS = List.of(
             new Team("BLUE", "Blue", "#00f", "NORTH"),
             new Team("GREEN", "Green", "#0f0", "NORTH"),
@@ -39,6 +39,26 @@ class VisionFilterTest {
         assertTrue(lit[24][25], "5,4 is inside a radius of 7");
         assertFalse(lit[25][25], "5,5 is outside a radius of 7");
         assertFalse(lit[20][28]);
+    }
+
+    @Test
+    void towersSeeTwelveCellsHeadquartersAndTorchesTenAndTorchesCastNoShadow() {
+        MatchState state = state(List.of(),
+                List.of(new Headquarters("hq", "BLUE", new Position(10, 30), 100)),
+                List.of(new Building("tower", "BLUE", BuildingType.TOWER, new Position(30, 45), 450),
+                        new Building("torch", "BLUE", BuildingType.TORCH, new Position(10, 10), 1),
+                        new Building("red-torch", "RED", BuildingType.TORCH, new Position(31, 30), 1),
+                        new Building("own-light", "BLUE", BuildingType.TORCH, new Position(35, 30), 1)));
+
+        boolean[][] lit = VisionFilter.lit(state, VisionFilter.factionTeams(state, "BLUE"), VISION);
+
+        assertTrue(lit[45][42], "a tower sees 12 cells");
+        assertFalse(lit[45][43]);
+        assertTrue(lit[30][20], "a headquarters sees 10 cells");
+        assertFalse(lit[30][21]);
+        assertTrue(lit[10][20], "a torch sees 10 cells");
+        assertFalse(lit[10][21]);
+        assertTrue(lit[30][27], "light passes an enemy torch to the cell behind it");
     }
 
     @Test

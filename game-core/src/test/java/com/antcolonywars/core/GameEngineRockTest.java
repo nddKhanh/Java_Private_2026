@@ -8,6 +8,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -29,7 +30,8 @@ class GameEngineRockTest {
                     BuildingType.WALL, new RuleSet.BuildingStats(300, 10, 0, 0, 8),
                     BuildingType.BRIDGE, new RuleSet.BuildingStats(150, 40, 0, 0, 16),
                     BuildingType.MINE, new RuleSet.BuildingStats(1, 10, 30, 20, 8),
-                    BuildingType.ROCK, new RuleSet.BuildingStats(6, 0, 0, 0, 1)
+                    BuildingType.ROCK, new RuleSet.BuildingStats(6, 0, 0, 0, 1),
+                    BuildingType.TORCH, new RuleSet.BuildingStats(1, 10, 0, 5, 4)
             ),
             new RuleSet.TowerStats(6, 5, 4), new RuleSet.CommandLimits(40, 256), null, 4, 3
     );
@@ -89,15 +91,18 @@ class GameEngineRockTest {
     }
 
     @Test
-    void aPlainHitNeverAimsAtARock() {
-        GameSession session = session(new Unit("w", "BLUE", "WORKER", new Position(1, 2), 25, Direction.RIGHT));
+    void aWorkersPlainHitFindsTheRockButOtherUnitsLeaveIt() {
+        GameSession session = session(
+                new Unit("w", "BLUE", "WORKER", new Position(1, 2), 25, Direction.RIGHT),
+                new Unit("s", "s", "BLUE", "SIEGE", new Position(4, 2), 50, Direction.LEFT, 2, 2));
 
-        ApplyResult result = session.apply(new AttackCommand("auto", "BLUE", "w", null, null));
+        ApplyResult worker = session.apply(new AttackCommand("auto-w", "BLUE", "w", null, null));
+        ApplyResult siege = session.apply(new AttackCommand("auto-s", "BLUE", "s", null, null));
         session.advanceTick();
 
-        assertTrue(result.accepted());
-        assertNull(result.events().getFirst().targetId());
-        assertEquals(6, rock(session.state()).hp());
+        assertEquals("rock", worker.events().getFirst().targetId());
+        assertNotEquals("rock", siege.events().getFirst().targetId());
+        assertEquals(3, rock(session.state()).hp());
     }
 
     @Test

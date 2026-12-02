@@ -75,12 +75,10 @@ test('only lines of the viewer team select a bot on the board', () => {
   assert.equal(selectableSubject(eventEntry(event(3, 'MOVE', 'BLUE', 'blue-3')), null), null);
 });
 
-test('the log is drawn from the shared module and escapes every server string', async () => {
+test('the page takes command labels from the shared module and has no command log panel', async () => {
   const main = await readFile(new URL('../src/main.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(main, /const ACTION_LABELS/);
-  assert.match(main, /escapeHtml\(entry\.title\)/);
-  assert.match(main, /escapeHtml\(entry\.detail\)/);
-  assert.match(main, /escapeHtml\(team\.displayName\)/);
+  assert.doesNotMatch(main, /id="(toggle-log|log-panel|command-log)"/);
 });
 
 const kinds = { w1: 'WORKER', m1: 'MELEE', 'boss-1': 'BOSS' };

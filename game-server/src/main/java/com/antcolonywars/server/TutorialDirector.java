@@ -32,7 +32,8 @@ final class TutorialDirector {
             Map.entry("WORKER", "Thợ"), Map.entry("MELEE", "Kiếm sĩ"), Map.entry("RANGED", "Cung thủ"),
             Map.entry("SIEGE", "Xe nỏ"), Map.entry("BOSS", "Trùm hang"), Map.entry("HQ", "Nhà chính"),
             Map.entry("BARRACKS", "Trại lính"), Map.entry("TOWER", "Tháp canh"), Map.entry("WALL", "Tường"),
-            Map.entry("BRIDGE", "Cầu"), Map.entry("MINE", "Địa lôi"), Map.entry("ROCK", "Đá"));
+            Map.entry("BRIDGE", "Cầu"), Map.entry("MINE", "Địa lôi"), Map.entry("ROCK", "Đá"),
+            Map.entry("TORCH", "Đuốc"));
 
     private final TutorialScenario scenario;
     private final MatchCoordinator coordinator;

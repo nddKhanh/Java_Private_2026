@@ -1,26 +1,52 @@
-// Generates the "Hang sâu" map script: a 200×200 cave for ten teams whose bases lie scattered, about the same
-// distance apart. The cave comes from smoothed noise; winding tunnels join the bases, side chambers hold large
+// Generates the cave map scripts: ten teams whose bases lie scattered in a cave, about the same distance apart. The cave comes from smoothed noise; winding tunnels join the bases, side chambers hold large
 // mines guarded by bosses, a few lakes break up the floor, and rock plugs (breakable rocks) close shortcut tunnels.
 // The script checks its own map: every base reaches every other one with a 2×2 siege engine before any rock is
 // broken, and the walk to the nearest base is about the same everywhere. A seed that fails is skipped for the next.
-// Usage: node scripts/generate-deep-cave-map.mjs [seed]  → writes game-web/src/maps/hang-sau.json
+// Usage: node scripts/generate-deep-cave-map.mjs [preset] [seed]  → writes game-web/src/maps/<preset>.json
+//   hang-sau        200×200, two factions of five teams (the default)
+//   hang-tu-do      100×100, every team on its own
+//   hang-dong-minh  100×100, five alliances of two teams whose bases sit side by side
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const SIZE = 200;
+/**
+ * spacing: distance the bases are pushed toward; nearest: shortest and longest walk from a base to its nearest enemy
+ * base, and how much they may differ; mineDistance: walking distance from a base to its own wood and meat;
+ * hubs: large mines with their count, distance from bases and from each other, chamber radius and amounts;
+ * alliances: teams per faction (1 for every team on its own, 0 for two halves).
+ */
+const PRESETS = {
+  'hang-sau': {
+    size: 200, spacing: 58, baseRadius: 8, edge: 14, nearest: [45, 90, 1.4], mineDistance: [11, 15],
+    hubs: { count: 4, fromBase: 30, apart: 45, radius: 6, ore: 600, food: 1500 },
+    lakes: { count: 5, fromBase: 18, fromHub: 12, radius: [2.5, 5] }, shortcuts: 5, alliances: 0, seed: 2026,
+  },
+  'hang-tu-do': {
+    size: 100, spacing: 29, baseRadius: 5, edge: 8, nearest: [22, 50, 1.6], mineDistance: [7, 10],
+    hubs: { count: 2, fromBase: 16, apart: 30, radius: 4, ore: 400, food: 1000 },
+    lakes: { count: 3, fromBase: 10, fromHub: 8, radius: [1.5, 3] }, shortcuts: 4, alliances: 1, seed: 100,
+  },
+  'hang-dong-minh': {
+    size: 100, spacing: 29, baseRadius: 5, edge: 8, nearest: [22, 55, 1.7], mineDistance: [7, 10],
+    hubs: { count: 2, fromBase: 16, apart: 30, radius: 4, ore: 400, food: 1000 },
+    lakes: { count: 3, fromBase: 10, fromHub: 8, radius: [1.5, 3] }, shortcuts: 4, alliances: 2, seed: 200,
+  },
+};
+const NAME = process.argv[2] ?? 'hang-sau';
+const PRESET = PRESETS[NAME];
+if (!PRESET) throw new Error(`Unknown preset ${NAME}; use one of ${Object.keys(PRESETS).join(', ')}`);
+const SIZE = PRESET.size;
 const TEAMS = 10;
-/** Distance the bases are pushed toward; 50–60 cells is about 30 seconds of walking for a worker. */
-const SPACING = 58;
-const BASE_RADIUS = 8;
+const SPACING = PRESET.spacing;
+const BASE_RADIUS = PRESET.baseRadius;
 /** Share of rock in the starting noise; more rock leaves separate caves that only the tunnels join. */
 const ROCK_SHARE = Number(process.env.ROCK_SHARE ?? 0.52);
-const EDGE = 14;
-/** Shortest and longest walk from a base to its nearest neighbor, and how much they may differ. */
-const NEAREST_MIN = 45;
-const NEAREST_MAX = 90;
-const NEAREST_RATIO = 1.4;
-/** Walking distance from a base to its own wood and meat. */
-const MINE_DISTANCE = [11, 15];
+const EDGE = PRESET.edge;
+const [NEAREST_MIN, NEAREST_MAX, NEAREST_RATIO] = PRESET.nearest;
+const MINE_DISTANCE = PRESET.mineDistance;
+/** Faction of each team in order; null leaves the server's default of two halves. */
+const FACTIONS = PRESET.alliances === 0 ? null
+  : Array.from({ length: TEAMS }, (_, index) => `FACTION_${Math.floor(index / PRESET.alliances) + 1}`);
 
 function generate(seed) {
   const random = mulberry32(seed);
@@ -64,6 +90,25 @@ function generate(seed) {
     }
   }
   bases.forEach((base) => { base.x = Math.round(base.x); base.y = Math.round(base.y); });
+  // Allies take bases next to each other: the closest free pair goes to the next alliance, and so on.
+  if (PRESET.alliances === 2) {
+    const left = [...bases];
+    const paired = [];
+    while (left.length) {
+      let best = null;
+      for (let a = 0; a < left.length; a += 1) {
+        for (let b = a + 1; b < left.length; b += 1) {
+          const d = Math.hypot(left[a].x - left[b].x, left[a].y - left[b].y);
+          if (!best || d < best.d) best = { a, b, d };
+        }
+      }
+      paired.push(left[best.a], left[best.b]);
+      left.splice(best.b, 1);
+      left.splice(best.a, 1);
+    }
+    bases.splice(0, TEAMS, ...paired);
+  }
+  const factionOf = (index) => (FACTIONS ? FACTIONS[index] : index < TEAMS / 2 ? 'FACTION_1' : 'FACTION_2');
 
   const disk = (cx, cy, radius, cell, only) => {
     for (let y = Math.floor(cy - radius); y <= Math.ceil(cy + radius); y += 1) {
@@ -109,6 +154,8 @@ function generate(seed) {
     linked.add(best.b);
     edges.add(key(best.a, best.b));
   }
+  // Allies share a tunnel of their own.
+  if (PRESET.alliances === 2) for (let index = 0; index < TEAMS; index += 2) edges.add(key(index, index + 1));
   bases.forEach((base, index) => {
     const second = bases.map((other, j) => ({ j, d: Math.hypot(base.x - other.x, base.y - other.y) }))
       .filter((item) => item.j !== index).sort((p, q) => p.d - q.d)[1];
@@ -121,14 +168,15 @@ function generate(seed) {
 
   // 4. Large mines in side chambers far from every base, each guarded by a boss and joined to its two nearest bases.
   const hubs = [];
-  for (let attempt = 0; attempt < 4000 && hubs.length < 4; attempt += 1) {
-    const point = { x: Math.round(20 + random() * (SIZE - 40)), y: Math.round(20 + random() * (SIZE - 40)) };
-    if (bases.some((base) => Math.hypot(base.x - point.x, base.y - point.y) < 30)) continue;
-    if (hubs.some((hub) => Math.hypot(hub.x - point.x, hub.y - point.y) < 45)) continue;
+  const margin = Math.round(SIZE / 10);
+  for (let attempt = 0; attempt < 4000 && hubs.length < PRESET.hubs.count; attempt += 1) {
+    const point = { x: Math.round(margin + random() * (SIZE - 2 * margin)), y: Math.round(margin + random() * (SIZE - 2 * margin)) };
+    if (bases.some((base) => Math.hypot(base.x - point.x, base.y - point.y) < PRESET.hubs.fromBase)) continue;
+    if (hubs.some((hub) => Math.hypot(hub.x - point.x, hub.y - point.y) < PRESET.hubs.apart)) continue;
     hubs.push(point);
   }
   for (const hub of hubs) {
-    disk(hub.x, hub.y, 6, '.');
+    disk(hub.x, hub.y, PRESET.hubs.radius, '.');
     bases.map((base) => ({ base, d: Math.hypot(base.x - hub.x, base.y - hub.y) }))
       .sort((p, q) => p.d - q.d).slice(0, 2).forEach(({ base }) => tunnel(hub, base));
   }
@@ -154,8 +202,9 @@ function generate(seed) {
   for (const hub of hubs) {
     bosses.push({ x: hub.x, y: hub.y });
     for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) take(hub.x + dx, hub.y + dy);
-    for (const [dx, dy, type, amount] of [[-2, 0, 'SULFUR', 600], [3, 1, 'SULFUR', 600], [0, -2, 'WOOD', 1500],
-      [1, 3, 'MEAT', 1500]]) {
+    const { ore, food } = PRESET.hubs;
+    for (const [dx, dy, type, amount] of [[-2, 0, 'SULFUR', ore], [3, 1, 'SULFUR', ore], [0, -2, 'WOOD', food],
+      [1, 3, 'MEAT', food]]) {
       resources.push({ x: hub.x + dx, y: hub.y + dy, amount, type });
       take(hub.x + dx, hub.y + dy);
     }
@@ -188,12 +237,12 @@ function generate(seed) {
   });
 
   // 6. Lakes on open floor away from the bases; a lake that cuts a base off is taken back.
-  for (let lake = 0, attempt = 0; lake < 5 && attempt < 200; attempt += 1) {
+  for (let lake = 0, attempt = 0; lake < PRESET.lakes.count && attempt < 200; attempt += 1) {
     const point = { x: Math.round(10 + random() * (SIZE - 20)), y: Math.round(10 + random() * (SIZE - 20)) };
-    if (at(point.x, point.y) !== '.' || bases.some((base) => Math.hypot(base.x - point.x, base.y - point.y) < 18)) continue;
-    if (hubs.some((hub) => Math.hypot(hub.x - point.x, hub.y - point.y) < 12)) continue;
+    if (at(point.x, point.y) !== '.' || bases.some((base) => Math.hypot(base.x - point.x, base.y - point.y) < PRESET.lakes.fromBase)) continue;
+    if (hubs.some((hub) => Math.hypot(hub.x - point.x, hub.y - point.y) < PRESET.lakes.fromHub)) continue;
     const before = grid.map((row) => [...row]);
-    const radius = 2.5 + random() * 2.5;
+    const radius = PRESET.lakes.radius[0] + random() * (PRESET.lakes.radius[1] - PRESET.lakes.radius[0]);
     disk(point.x, point.y, radius, '~', (cell) => cell === '.');
     for (const [x, y] of [...occupied].map((cell) => cell.split(',').map(Number))) if (grid[y]?.[x] === '~') grid[y][x] = '.';
     if (connected()) lake += 1;
@@ -210,7 +259,7 @@ function generate(seed) {
     }
   }
   pairs.sort((p, q) => p.d - q.d);
-  for (const { a, b } of pairs.slice(0, 5)) {
+  for (const { a, b } of pairs.slice(0, PRESET.shortcuts)) {
     const path = tunnel(bases[a], bases[b]);
     const middle = path.slice(Math.floor(path.length * 0.35), Math.ceil(path.length * 0.65))
       .filter((cell) => bases.every((base) => Math.hypot(base.x - cell.x, base.y - cell.y) > BASE_RADIUS + 4));
@@ -233,10 +282,12 @@ function generate(seed) {
   }
   if (!connected()) return { failed: 'a base cannot reach another one' };
 
-  // 8. Every base reaches every other one, and its nearest neighbor is about as far as anybody's.
-  const nearest = headquarters.map((hq) => {
+  // 8. Every base reaches every other one, and its nearest neighbor (an enemy, where allies sit side by side) is
+  // about as far as anybody's.
+  const nearest = headquarters.map((hq, index) => {
     const distance = walk(grid, hq, 2, siegeBlocked);
-    return Math.min(...headquarters.filter((other) => other !== hq).map((other) => nearBase(distance, other)));
+    return Math.min(...headquarters.filter((other, j) => j !== index && (PRESET.alliances !== 2 || factionOf(j) !== factionOf(index)))
+      .map((other) => nearBase(distance, other)));
   });
   const low = Math.min(...nearest);
   const high = Math.max(...nearest);
@@ -250,6 +301,7 @@ function generate(seed) {
       map: `${SIZE}x${SIZE}`,
       teams: TEAMS,
       accountsPerTeam: 3,
+      ...(FACTIONS ? { factions: FACTIONS } : {}),
       shuffleHeadquarters: true,
       headquarters,
       resources,
@@ -347,7 +399,7 @@ function mulberry32(seed) {
   };
 }
 
-const first = Number(process.argv[2] ?? 2026);
+const first = Number(process.argv[3] ?? PRESET.seed);
 let result = null;
 for (let seed = first; seed < first + 200 && !result; seed += 1) {
   const attempt = generate(seed);
@@ -357,5 +409,5 @@ for (let seed = first; seed < first + 200 && !result; seed += 1) {
 if (!result) throw new Error('No seed passed the checks');
 const out = fileURLToPath(new URL('../game-web/src/maps/', import.meta.url));
 mkdirSync(out, { recursive: true });
-writeFileSync(`${out}hang-sau.json`, `${JSON.stringify(result.script)}\n`);
-console.log('written', `${out}hang-sau.json`, JSON.stringify(result.stats));
+writeFileSync(`${out}${NAME}.json`, `${JSON.stringify(result.script)}\n`);
+console.log('written', `${out}${NAME}.json`, JSON.stringify(result.stats));

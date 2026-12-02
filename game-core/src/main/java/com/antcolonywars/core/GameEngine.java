@@ -119,8 +119,9 @@ public final class GameEngine {
                 stats.hp(), command.direction(), footprint, footprint
         ));
         List<Team> teams = replaceTeam(state.teams(), team.spend(cost));
+        List<Building> buildings = putOutTorches(state, state.buildings(), destinationCells, command.actorTeamId());
         return accept(state, units, state.retiredUnitIds(), state.headquarters(), state.status(),
-                state.resourceNodes(), state.buildings(), teams, state.projectiles(),
+                state.resourceNodes(), buildings, teams, state.projectiles(),
                 state.winnerTeamId(), command, null);
     }
 
@@ -230,7 +231,9 @@ public final class GameEngine {
         } else {
             units = replaceUnit(units, moved);
         }
-        Impact impact = new Impact(state, units, retiredUnitIds, state.buildings(), state.headquarters());
+        List<Building> standing = moved.hp() == 0 ? state.buildings()
+                : putOutTorches(state, state.buildings(), destinationCells, actor.teamId());
+        Impact impact = new Impact(state, units, retiredUnitIds, standing, state.headquarters());
         String explodedMineId = null;
         for (Position cell : destinationCells) {
             Building mine = buildingAt(impact.buildings, cell, BuildingType.MINE);
@@ -247,16 +250,20 @@ public final class GameEngine {
     private ApplyResult applyAttack(MatchState state, Unit actor, AttackCommand command, RuleSet rules) {
         int range = rules.attackRangeFor(actor.type());
         List<Position> actorCells = cells(actor);
+        // A reach of one cell takes in the diagonal neighbors too; longer reaches count steps along the grid.
+        java.util.function.ToIntFunction<List<Position>> reach = range <= 1
+                ? targetCells -> chebyshev(actorCells, targetCells)
+                : targetCells -> distance(actorCells, targetCells);
         AttackTarget target;
         if (command.direction() != null) {
             target = closestTarget(attackCandidates(state, actor,
                     targetCells -> distanceInDirection(actorCells, targetCells, command.direction())), range);
         } else if (command.target() != null) {
-            target = closestTarget(attackCandidates(state, actor, targetCells -> distance(actorCells, targetCells)).stream()
+            target = closestTarget(attackCandidates(state, actor, reach).stream()
                     .filter(candidate -> candidate.cells().contains(command.target()))
                     .toList(), range);
         } else {
-            List<AttackTarget> enemies = attackCandidates(state, actor, targetCells -> distance(actorCells, targetCells)).stream()
+            List<AttackTarget> enemies = attackCandidates(state, actor, reach).stream()
                     .filter(candidate -> !candidate.explicitOnly())
                     .toList();
             target = closestTarget(enemies.stream().filter(AttackTarget::unit).toList(), range);
@@ -289,6 +296,12 @@ public final class GameEngine {
                 state.winnerTeamId(), command, target.id());
     }
 
+    /** Workers, swordsmen and archers: the units a mine kills outright. */
+    private static boolean onFoot(Unit unit) {
+        return UnitType.WORKER.name().equals(unit.type()) || UnitType.MELEE.name().equals(unit.type())
+                || UnitType.RANGED.name().equals(unit.type());
+    }
+
     /** Workers and siege engines are the only units that can break a rock. */
     private static boolean breaksRocks(Unit actor) {
         return UnitType.WORKER.name().equals(actor.type()) || UnitType.SIEGE.name().equals(actor.type());
@@ -296,9 +309,10 @@ public final class GameEngine {
 
     /**
      * Everything the actor may shoot, with its distance as measured by the given function:
-     * units, headquarters and buildings of other factions (never mines), any bridge when the actor is a worker,
+     * units, headquarters and buildings of other factions (never mines; torches only when aimed at), any bridge
+     * when the actor is a worker,
      * and every rock. A rock is listed for every actor so aiming at one is refused instead of shooting past it;
-     * bridges and rocks are only hit when aimed at, never by a plain hit().
+     * bridges, torches and rocks are only hit when aimed at, except that a worker's plain hit() picks rocks too.
      */
     private List<AttackTarget> attackCandidates(
             MatchState state, Unit actor, java.util.function.ToIntFunction<List<Position>> distanceTo
@@ -325,7 +339,8 @@ public final class GameEngine {
                 .forEach(building -> targets.add(new AttackTarget(
                         building.id(), building.teamId(), List.of(building.position()),
                         distanceTo.applyAsInt(List.of(building.position())), false,
-                        building.type() == BuildingType.BRIDGE || building.type() == BuildingType.ROCK,
+                        building.type() == BuildingType.BRIDGE || building.type() == BuildingType.TORCH
+                                || building.type() == BuildingType.ROCK && !worker,
                         building.type() == BuildingType.ROCK)));
         return targets;
     }
@@ -384,7 +399,7 @@ public final class GameEngine {
                 blockingBuilding = unitsOnly ? null : blockingBuilding;
                 boolean hits = blockingBuilding != null && switch (blockingBuilding.type()) {
                     case MINE -> false;
-                    case BRIDGE, ROCK -> blockingBuilding.id().equals(projectile.targetId());
+                    case BRIDGE, ROCK, TORCH -> blockingBuilding.id().equals(projectile.targetId());
                     default -> !sameFaction(state, projectile.teamId(), blockingBuilding.teamId());
                 };
                 if (hits) {
@@ -516,6 +531,7 @@ public final class GameEngine {
         }
         Unit moved = current.moveTo(current.position().move(chosen), chosen);
         impact.units = replaceUnit(impact.units, moved);
+        impact.buildings = putOutTorches(state, impact.buildings, cells(moved), moved.teamId());
         for (Position cell : cells(moved)) {
             Building mine = buildingAt(impact.buildings, cell, BuildingType.MINE);
             if (mine != null) {
@@ -599,7 +615,7 @@ public final class GameEngine {
         state.buildings().stream()
                 .filter(building -> building.hp() > 0 && !building.id().equals(tower.id()))
                 .filter(building -> building.type() != BuildingType.BRIDGE && building.type() != BuildingType.MINE
-                        && building.type() != BuildingType.ROCK)
+                        && building.type() != BuildingType.ROCK && building.type() != BuildingType.TORCH)
                 .filter(building -> !sameFaction(state, tower.teamId(), building.teamId()))
                 .forEach(building -> targets.add(new AttackTarget(
                         building.id(), building.teamId(), List.of(building.position()),
@@ -675,9 +691,18 @@ public final class GameEngine {
                 .anyMatch(positions::contains)
                 || state.buildings().stream()
                 .filter(building -> building.hp() > 0 && building.type() != BuildingType.BRIDGE
-                        && building.type() != BuildingType.MINE)
+                        && building.type() != BuildingType.MINE && building.type() != BuildingType.TORCH)
                 .map(Building::position)
                 .anyMatch(positions::contains);
+    }
+
+    /** Torches of other factions under the given cells go out as a unit of teamId steps there. */
+    private List<Building> putOutTorches(MatchState state, List<Building> buildings, List<Position> cells, String teamId) {
+        List<Building> kept = buildings.stream()
+                .filter(building -> building.type() != BuildingType.TORCH || building.hp() <= 0
+                        || !cells.contains(building.position()) || sameFaction(state, teamId, building.teamId()))
+                .toList();
+        return kept.size() == buildings.size() ? buildings : kept;
     }
 
     /** Only workers may stand on a resource node. */
@@ -725,13 +750,16 @@ public final class GameEngine {
             this.winnerTeamId = state.winnerTeamId();
         }
 
-        /** Removes the mine and damages every unit, building and headquarters touching its 3x3 area. */
+        /**
+         * Removes the mine and damages every unit, building and headquarters touching its 3x3 area; foot soldiers
+         * (workers, swordsmen and archers) in it die outright.
+         */
         private void explode(Building mine, int damage) {
             buildings = removeBuilding(buildings, mine.id());
             List<Position> area = cells(new Position(mine.position().x() - 1, mine.position().y() - 1), 3, 3);
             for (Unit unit : units) {
                 if (unit.hp() > 0 && cells(unit).stream().anyMatch(area::contains)) {
-                    damageUnit(unit.id(), damage);
+                    damageUnit(unit.id(), onFoot(unit) ? unit.hp() : damage);
                 }
             }
             for (Building building : buildings) {

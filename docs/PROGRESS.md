@@ -1,5 +1,22 @@
 # Tiến độ dự án
 
+## 2026-12-02 — Đuốc, địa lôi kết liễu và bản đồ hang 100×100
+
+- **Trạng thái:** `IMPLEMENTED`; Maven 158 test, `npm test` 73/73 và `tsc` đạt.
+- **Đã đạt:** Công trình Đuốc soi 10 ô, có hào quang; tháp canh soi 12 ô, nhà chính 10 ô; vách hang luôn tối.
+- **Đã đạt:** Địa lôi giết ngay lính đi bộ và có hoạt ảnh nổ thấy được cả với mìn ẩn; kiếm sĩ đánh ô chéo.
+- **Đã đạt:** Màn hướng dẫn 19 bước, có bước Cắm đuốc, Tập hợp đội xung kích và Xung phong.
+- **Đã đạt:** Bản đồ Hang tự do và Hang đồng minh 100×100 cho 10 đội; kịch bản nhận nhiều phe; phòng chờ xếp đội theo số.
+- **Đã đạt:** Bỏ nút Nhật ký lệnh.
+- **Bằng chứng:**
+  - `GameEngineTorchTest` và `GameEngineMineTest` kiểm luật đuốc, mìn và tầm đánh chéo.
+  - `TutorialExamplesTest` chạy code mẫu hết màn và kiểm cả đội xung kích chết vì mìn.
+  - `MapScriptParserTest` nạp hai bản đồ 100×100 với đúng 10 và 5 phe.
+  - `LobbyTeamOrderTest` kiểm phòng chờ xếp đội theo số.
+- **Chưa kiểm chứng:**
+  - Chưa xem trên trình duyệt: hào quang đuốc, hoạt ảnh nổ và hai bước mới.
+  - `docs/images/ui-arena.png` chưa chụp lại.
+
 ## 2026-12-02 — Màn hướng dẫn cho người mới (B-08)
 
 - **Trạng thái:** `IMPLEMENTED`, test server, SDK, Desktop và web đạt.

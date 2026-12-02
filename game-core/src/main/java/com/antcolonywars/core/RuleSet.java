@@ -75,7 +75,8 @@ public record RuleSet(
                         BuildingType.WALL, new BuildingStats(buildingHp, wallCost, 0, 0, 1),
                         BuildingType.BRIDGE, new BuildingStats(buildingHp, wallCost, 0, 0, 1),
                         BuildingType.MINE, new BuildingStats(1, wallCost, 2, 0, 1),
-                        BuildingType.ROCK, new BuildingStats(6, 0, 0, 0, 1)
+                        BuildingType.ROCK, new BuildingStats(6, 0, 0, 0, 1),
+                        BuildingType.TORCH, new BuildingStats(1, wallCost, 0, 0, 1)
                 ),
                 new TowerStats(1, 5, towerCooldownTicks), new CommandLimits(40, 256), null, 1);
     }

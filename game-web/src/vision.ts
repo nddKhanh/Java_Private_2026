@@ -1,8 +1,13 @@
 import type { Building, Headquarters, MatchState } from './types';
 
-/** Torchlight radius in cells for every building and headquarters, and per unit type. */
+/**
+ * Torchlight radius in cells: buildings for every building type not in buildingTypes, headquarters for every
+ * headquarters (buildings when missing), and per unit type.
+ */
 export interface VisionRules {
   buildings: number;
+  headquarters?: number | null;
+  buildingTypes?: Record<string, number>;
   units: Record<string, number>;
 }
 
@@ -23,7 +28,8 @@ export function factionTeams(state: MatchState, teamId: string): Set<string> {
 
 /**
  * Cells light cannot pass through, one flag per cell row by row: blocked terrain and every standing building and
- * headquarters, whoever owns them and finished or not; bridges, mines, units, rivers and resources let light through.
+ * headquarters, whoever owns them and finished or not; bridges, mines, torches, units, rivers and resources let
+ * light through.
  * Same rule as Sightlines.java on the server; both are checked against tests/fixtures/light-cases.json.
  */
 export function blockers(state: MatchState): Uint8Array {
@@ -40,7 +46,9 @@ export function blockers(state: MatchState): Uint8Array {
     if (x >= 0 && y >= 0 && x < width && y < height) blocked[y * width + x] = 1;
   };
   state.buildings.forEach((building) => {
-    if (building.hp > 0 && building.type !== 'BRIDGE' && building.type !== 'MINE') mark(building.position.x, building.position.y);
+    if (building.hp > 0 && building.type !== 'BRIDGE' && building.type !== 'MINE' && building.type !== 'TORCH') {
+      mark(building.position.x, building.position.y);
+    }
   });
   state.headquarters.forEach((hq) => {
     if (hq.hp > 0) mark(hq.position.x, hq.position.y);
@@ -124,10 +132,12 @@ export function litCells(state: MatchState, teams: Set<string>, vision: VisionRu
     if (teams.has(unit.teamId)) light(unit.position.x, unit.position.y, unit.width, unit.height, vision.units[unit.type] ?? 0);
   });
   state.headquarters.forEach((hq) => {
-    if (teams.has(hq.teamId) && hq.hp > 0) light(hq.position.x, hq.position.y, 1, 1, vision.buildings);
+    if (teams.has(hq.teamId) && hq.hp > 0) light(hq.position.x, hq.position.y, 1, 1, vision.headquarters ?? vision.buildings);
   });
   state.buildings.forEach((building) => {
-    if (teams.has(building.teamId)) light(building.position.x, building.position.y, 1, 1, vision.buildings);
+    if (teams.has(building.teamId)) {
+      light(building.position.x, building.position.y, 1, 1, vision.buildingTypes?.[building.type] ?? vision.buildings);
+    }
   });
   return lit;
 }

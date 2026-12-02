@@ -3,6 +3,39 @@
 Ghi các thay đổi đã hoàn thành theo kết quả cuối cùng.
 Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay đổi.
 
+## 2026-12-02 — Đuốc và tầm nhìn theo công trình
+
+### Added
+
+- Đuốc (`bot.build(id, "torch", hướng)`) giá 10 gỗ và 5 lưu huỳnh, soi sáng 10 ô; quân đi xuyên qua, quân phe khác bước lên thì tắt, bị ngắm đánh trúng thì vỡ.
+- Màn hướng dẫn có bước **Cắm đuốc** sau bước Bóng tối.
+- Màn hướng dẫn thay bước **Tiến về Nhà chính địch** bằng hai bước **Tập hợp đội xung kích** và **Xung phong**: ba Kiếm sĩ cùng dẫm bãi mìn và chết ngay; màn có 19 bước.
+- Đuốc có hào quang ấm như nhà chính, và vùng sáng của đội vẽ cả quanh đuốc.
+- Vụ nổ địa lôi có chớp sáng, quả cầu lửa 3×3 ô, sóng xung kích, tia lửa, khói, rung màn hình và chữ "Địa lôi!"; mọi người xem đều thấy, kể cả mìn ẩn của phe địch.
+- Bản đồ mẫu **Hang tự do 100×100** cho 10 đội mỗi đội một phe và **Hang đồng minh 100×100** cho 5 cặp đội đồng minh, sinh bằng `scripts/generate-deep-cave-map.mjs <preset>`.
+- Bảng Hướng dẫn có mục giới thiệu Đá phá được, GUIDE.md có ảnh và dòng Đá trong bảng model.
+
+### Changed
+
+- Tháp canh soi 12 ô, nhà chính 10 ô; bán kính đặt riêng được theo loại công trình ở `vision.building-types` và `vision.headquarters`.
+- `hit()` tự chọn mục tiêu và tháp canh không nhắm vào đuốc; riêng Thợ dùng `hit()` tự tìm đá kề bên để phá.
+- Đá phá được cùng màu vách hang, mép và vết nứt phát sáng cam, không hiện thanh máu.
+- Kịch bản bản đồ nhận từ hai phe trở lên; trộn vị trí nhà chính giữ đồng minh ở các ô kịch bản xếp cho họ.
+- Địa lôi giết ngay thợ, kiếm sĩ và cung thủ trong vùng nổ; xe nỏ, boss, công trình và nhà chính vẫn mất 30 máu.
+- Quân tầm đánh 1 ô (kiếm sĩ, thợ) đánh được cả ô chéo.
+- Vách hang luôn tối, kể cả trong vùng sáng; chỉ ô trống quanh nó sáng lên.
+- Luật đổi phiên bản thành `r10-7`.
+
+### Removed
+
+- Nút và bảng **Nhật ký lệnh** trên trang trận; lệnh bị từ chối vẫn hiện trong khung Kết quả chạy.
+
+### Fixed
+
+- Phòng chờ xếp Đội 10 sau Đội 9 thay vì ngay sau Đội 1.
+- Giới thiệu lệnh mới trong màn hướng dẫn chờ bàn cờ chạy xong và cho đọc Kết quả chạy rồi mới tối màn hình.
+- `Main.java` mẫu có sẵn một dòng trống thụt lề trong `main`.
+
 ## 2026-12-02 — Đá phá được, tầm nhìn bị che và bản đồ 200×200
 
 ### Added
