@@ -72,6 +72,21 @@ class MatchCoordinatorTest {
     }
 
     @Test
+    void keepsTheLatestEventsForViewersWhoConnectLater() {
+        MatchCoordinator coordinator = new MatchCoordinator(DefaultMatchSetup.create(), LIMITS, Clock.systemUTC());
+        int extra = 5;
+        for (int index = 0; index < MatchCoordinator.LOG_HISTORY + extra; index++) {
+            coordinator.enqueue("BLUE", "batch-" + index, List.of(new WaitCommand("wait-" + index, "BLUE", "worker-blue")));
+            coordinator.advanceTick();
+        }
+
+        List<GameEvent> kept = coordinator.recentLog().events();
+
+        assertEquals(MatchCoordinator.LOG_HISTORY, kept.size());
+        assertEquals("wait-" + extra, kept.getFirst().commandId());
+    }
+
+    @Test
     void refusesABotsShareWhenItsQueueWouldOverflow() {
         MatchCoordinator coordinator = new MatchCoordinator(DefaultMatchSetup.create(), LIMITS, Clock.systemUTC());
         List<WaitCommand> tooMany = java.util.stream.IntStream.rangeClosed(1, 41)

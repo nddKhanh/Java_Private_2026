@@ -4,9 +4,47 @@ MVP game chiến thuật 2D trong đó chương trình Java gửi command và Ph
 
 **Trạng thái:** Phase 00–05, Desktop D00–D05 và R1–R6 `VERIFIED`; R8.1–R8.4 đã triển khai trong web viewer.
 
-README cấp gốc [`../README.md`](../README.md) là điểm vào chính của dự án.
-Khi thay đổi README cấp gốc về cách dùng, chức năng, trạng thái hoặc quy trình, phải cập nhật đồng thời `GUIDE.md`, `README.md` này và `CHANGELOG.md`.
+README cấp gốc [`../README.md`](../README.md) chỉ hướng dẫn người mới tải repo và chơi màn hướng dẫn offline; tài liệu này là tài liệu kỹ thuật đầy đủ.
 `GUIDE.md` chỉ liệt kê khả năng người chơi có thể cảm nhận và cách tương tác hiện tại, không liệt kê chi tiết triển khai hệ thống.
+
+### Quy tắc đồng bộ tài liệu
+
+- Thay đổi cách dùng, chức năng, trạng thái hoặc quy trình thì cập nhật đồng thời `GUIDE.md`, `README.md` này và `CHANGELOG.md`; README cấp gốc chỉ sửa khi cách cài hoặc cách chơi màn hướng dẫn đổi.
+- Thay đổi làm lệch phase, tiêu chí nghiệm thu hoặc giới hạn kiểm chứng thì cập nhật thêm `roadmap.md`, `PROGRESS.md` và `../plan.md`.
+- Mỗi thay đổi tài liệu giữ link, command, số test và trạng thái chức năng nhất quán giữa các file liên quan.
+- Sau khi cập nhật, chạy `git diff --check` và ghi commit bằng tiếng Anh, không thêm trailer `Co-Authored-By`.
+
+## Chức năng hiện có
+
+- Chức năng gồm MOVE, WAIT, ATTACK, SPAWN, HARVEST, BUILD và GET_STATE; SPAWN hỗ trợ WORKER, MELEE, RANGED và SIEGE.
+- ATTACK có ba cách: `hit()` tự đánh địch gần nhất trong tầm, ưu tiên quân rồi mới tới công trình, không có ai thì đứng yên một nhịp; `hit(hướng)` đánh mục tiêu đầu tiên theo hướng; `hit(x, y)` đánh đối tượng ở ô chỉ định.
+- Tầm đánh tính bằng số ô ngang cộng số ô dọc; đạn bay thẳng tới ô đích, kể cả chéo, mỗi nhịp đi 3 ô, và dừng ở ô cấm hoặc đối tượng địch đầu tiên trên đường.
+- Đạn của mọi quân và Tháp canh bay xuyên quân, nhà chính và công trình đồng minh.
+- Server là nguồn sự thật duy nhất cho vị trí, HP, damage, resource, building, revision và winner.
+- Mỗi unit, HQ và công trình có hàng chờ lệnh riêng trên server; bot chạy lệnh kế tiếp khi xong lệnh trước.
+- Mỗi lệnh mất số nhịp theo luật: quân đi nhanh chậm khác nhau, có thời gian hồi giữa hai đòn, khai thác, xây và luyện quân đều mất thời gian.
+- Công trình đang xây hiện dạng mờ, nhận đòn nhưng chưa hoạt động; thợ bận tới khi xây xong.
+- Mỗi ô chỉ chứa tối đa một quân; chỉ thợ đứng được trên ô quặng, quân khác và công trình không đè lên quặng; xe nỏ gây gấp đôi sát thương lên công trình và nhà chính.
+- Chủ phòng chỉnh tốc độ trận từ 1 đến 8 nhịp mỗi giây, mặc định 4 nhịp mỗi giây (250 ms một nhịp).
+- Mỗi lần Run chỉ nối lệnh vào cuối hàng chờ; lệnh lỗi khi tới lượt sẽ bỏ các lệnh còn lại của đúng bot đó trong đúng lần gửi đó.
+- Bấm vào bot của đội mình trên viewer để xem hàng chờ và xóa toàn bộ lệnh đang chờ; lệnh bị từ chối hiện màu cam trong nhật ký.
+- Nhật ký lệnh của người chơi chỉ giữ lệnh của đội mình; khán giả thấy mọi đội.
+- Account, đăng nhập, lobby team, session token và H2/Flyway phục hồi state cùng lịch sử trận sau khi khởi động lại.
+- 10 đội chia 2 phe, nhiều match độc lập, tối đa 5 account cùng đội và reconnect theo snapshot mới nhất.
+- Web có đăng ký/đăng nhập, tạo trận từ JSON map script, tìm trận bằng mã, phòng chờ theo slot và bảng trạng thái trận.
+- Một máy phát server và viewer để nhiều máy cùng Wi-Fi truy cập trực tiếp, không qua dịch vụ trung gian.
+- Desktop chạy ngầm trên máy người chơi: nhận yêu cầu từ trang web qua `127.0.0.1`, biên dịch và chạy `Main.java` đã lưu, rồi trả lỗi hoặc output về khung **Kết quả chạy**.
+- Tài nguyên gồm gỗ, thịt và lưu huỳnh: quân tốn thịt, công trình tốn gỗ, SIEGE tốn cả thịt và gỗ, địa lôi tốn thêm lưu huỳnh; mỗi đội chỉ nhận kho của chính đội mình, kể cả với đồng minh.
+- HQ tự đặt ở góc và dọc mép bản đồ; mỗi đội nhận một quân thợ ở ô ngẫu nhiên sát HQ cùng mỏ gỗ, mỏ thịt và mỏ lưu huỳnh.
+- Map script khai địa hình theo lưới ký tự: ô cấm chặn mọi thứ, sông chặn quân và công trình nhưng để đạn bay qua.
+- Thợ xây cầu trên sông để quân đi qua; thợ của đội nào cũng phá được cầu, cầu sập thì quân trên cầu chết đuối.
+- Địa lôi ẩn với phe địch và nổ lên 3×3 ô khi có quân bất kỳ bước lên.
+- Mỗi phe chỉ thấy trong ánh đuốc của mình: công trình và nhà chính soi 10 ô, thợ 7 ô, kiếm sĩ và cung thủ 4 ô, xe nỏ 8 ô; quân, boss và mũi tên của phe khác ngoài vùng sáng không được gửi tới người chơi, kể cả bot Java.
+- Viewer phủ tối ngoài vùng sáng và giữ mờ công trình địch đã thấy; khán giả thấy toàn bản đồ và chọn được tầm nhìn của một đội.
+- Màn **Tạo trận** có sẵn bản đồ mẫu "Hang hai cánh" 80×80 cho 10 đội, mỗi đội 3 người; script sinh bản đồ là `scripts/generate-cave-map.mjs`.
+- Boss trung lập 2×2 do map script đặt, canh mỏ: đuổi đánh quân trong 4 ô với nửa tốc độ, không đánh công trình, hết mục tiêu thì về chỗ canh.
+- Viewer vẽ bản đồ như hang đá có đuốc cùng model SVG tự vẽ theo màu đội; có thanh máu, đèn trạng thái bot, số tọa độ, phóng to và kéo, mũi tên bay thẳng, quầng sáng theo tầm nhìn, hiệu ứng trúng đòn, bị phá và mìn nổ; font và model nằm trong repo.
+- Thông số cân bằng (HP, sát thương, tầm, giá, tháp, tốc độ đạn, kinh tế) nằm trong `game-server/src/main/resources/game-rules.yml`.
 
 ## Kiến trúc
 
@@ -19,7 +57,7 @@ Phaser chỉ render snapshot và không tự tính gameplay.
 Bot có thể spawn `WORKER`, `MELEE`, `RANGED`, `SIEGE`; lệnh attack không kèm gì thì server chọn địch gần nhất trong tầm (quân trước, công trình sau, bỏ qua cầu), kèm `direction` thì chọn mục tiêu đầu tiên trên đường bắn, kèm `targetX`/`targetY` thì đánh đối tượng ở ô đó.
 Tầm đo theo khoảng cách Manhattan như tháp; attack tự chọn không có ai trong tầm thì được chấp nhận, không bắn và chỉ giữ bot một nhịp.
 HQ chỉ sản xuất WORKER; BARRACKS sản xuất MELEE, RANGED và SIEGE.
-Projectile giữ tọa độ đích lúc khai hỏa, đi từng ô ngang hoặc dọc theo đường thẳng, bị công trình và ô cấm chặn, bay qua sông và cầu, không đuổi theo mục tiêu.
+Projectile giữ tọa độ đích lúc khai hỏa, đi từng ô ngang hoặc dọc theo đường thẳng, mỗi nhịp 3 ô (`projectile.cells-per-tick` trong `game-rules.yml`), bị công trình địch và ô cấm chặn, bay qua sông và cầu, không đuổi theo mục tiêu.
 TOWER tự bắn mục tiêu địch gần nhất trong phạm vi 5 ô, bỏ qua cầu và địa lôi.
 Map script khai `terrain` (`.` đất, `#` ô cấm, `~` sông) và `bosses`; quân chỉ đi trên đất hoặc cầu, cầu chỉ xây trên sông, công trình khác chỉ xây trên đất.
 Chỉ WORKER đứng được trên ô quặng; quân khác, boss và công trình không đè lên quặng, lệnh đi hoặc tạo quân vào đó bị từ chối với `RESOURCE_BLOCKED`.
@@ -108,12 +146,20 @@ Sau đó mở terminal thứ ba và để nó chạy suốt trận:
 ```
 
 1. Mở `student-bot-template` bằng IntelliJ với JDK 21, sửa `src/main/java/Main.java` rồi lưu.
+   Tệp mẫu đã import sẵn `java.util.*`, `java.util.stream.*`, `com.antcolonywars.core.*` và `GameState`.
 2. Trên trang trận đấu của chính máy này, bấm **Chạy**.
-3. Bảng **Kết quả chạy** hiện lỗi biên dịch, output Java, số lệnh đã xếp và các lệnh bị từ chối ngay khi gửi.
+3. Khung **Kết quả chạy** dưới bản đồ hiện lỗi biên dịch, output Java và mỗi lệnh một dòng ✓ hoặc ✗ kèm tên quân, ví dụ `Kiếm sĩ (m1)`.
 4. Quan sát Phaser cập nhật theo từng nhịp; bấm vào bot để xem hàng chờ của nó.
 
-Project ở thư mục khác thì nhập đường dẫn vào ô **Thư mục project**; trình duyệt nhớ giá trị này trên máy đó.
-API ngắn gồm `select`, `go`, `hit`, `mine`, `build`, `spawn`, `stay` và `state`.
+**⚙ Cài đặt** của khung có ô **Thư mục project** cho project ở thư mục khác, tùy chọn xóa code trong `main` sau khi chạy và tùy chọn đặt khung lên trên bản đồ; trình duyệt nhớ các lựa chọn này trên máy đó.
+API ngắn gồm `select`, `go`, `hit`, `mine`, `build`, `spawn`, `stay` và `state`; hướng viết bằng chữ như `"right"` hoặc bằng số.
+
+## Màn hướng dẫn
+
+Bật server, web và Desktop như trên rồi bấm **Chơi màn hướng dẫn** ở sảnh; không cần tài khoản.
+`POST /api/tutorial` tạo một trận hướng dẫn riêng trong bộ nhớ server cho trình duyệt đó; tải lại trang thì tiếp tục đúng trận.
+Màn có 17 bước, kịch bản (bản đồ, luật ghi đè, nhóm địch, lời dẫn, code mẫu, điều kiện xong) nằm ở `game-server/src/main/resources/tutorial/tutorial.json`; sửa tệp này thì khởi động lại server.
+Phần bản đồ chưa mở là đá trong trạng thái trận và không được gửi về người chơi.
 `spawn(id, type, dir)` dùng HQ hoặc BARRACKS đã chọn làm nguồn sản xuất.
 API đầy đủ phải truyền `sourceId`; overload cũ không có nguồn sẽ báo lỗi tại client trước khi gửi request.
 Desktop chỉ gửi batch sau khi chương trình kết thúc bình thường.
@@ -221,6 +267,7 @@ Không dùng các token này cho môi trường public hoặc production.
 - Account, lobby membership, session, snapshot và event history được lưu bằng H2/Flyway; file database mặc định nằm trong `game-server/data/`.
 - Hai match được route độc lập theo `matchId`; reconnect nhận snapshot authoritative mới nhất.
 - Chưa có danh sách phòng công khai, matchmaking tự động, email verification, quên mật khẩu, backup hoặc database production.
+- Chưa có load test quy mô lớn hoặc kiểm thử trực quan projectile trên nhiều trình duyệt.
 - Desktop chỉ biên dịch và chạy source trên máy local; source/class không được gửi lên server.
 - JVM con có heap 64 MB, timeout 30 giây và output giới hạn 64 KiB mỗi stream.
 - Các giới hạn process không phải sandbox an toàn cho code không tin cậy.

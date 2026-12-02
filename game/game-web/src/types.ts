@@ -142,6 +142,60 @@ export interface StateUpdatedMessage {
   moveTicks?: Record<string, number>;
   /** Torchlight radii; null when the whole map is shown. */
   vision?: VisionRules | null;
+  /** Price of each unit and building type under this match's rules. */
+  costs?: Record<string, Cost>;
+  /** Current tutorial step; null outside the tutorial. */
+  tutorial?: TutorialView | null;
+  /** Recent command log of the match, sent once when this connection opens. */
+  history?: { events: GameEvent[]; rejections: CommandRejection[] };
+}
+
+export interface Cost {
+  wood: number;
+  meat: number;
+  sulfur: number;
+}
+
+/** Cells x..x+w-1 by y..y+h-1. */
+export interface TutorialArea {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** One tutorial step as the server sends it. */
+export interface TutorialView {
+  step: number;
+  stepCount: number;
+  id: string;
+  title: string;
+  message: string;
+  example: string | null;
+  /** Why the match stopped short of the goal; null otherwise. */
+  hint: string | null;
+  /** "code" waits for the player's code, "continue" for the Continue button. */
+  mode: 'code' | 'continue';
+  /** The match is paused on this step. */
+  waiting: boolean;
+  finished: boolean;
+  /** Open part of the map; null when all of it is open. */
+  view: TutorialArea | null;
+  arrow: { x: number; y: number } | null;
+  /** Ids of units, buildings, headquarters or resources to make stand out. */
+  highlight: string[];
+  /** Keys of the guide entries the step uses. */
+  guide: string[];
+  /** What the page confirms before Continue, such as "desktop" for Desktop running on this machine. */
+  checks: string[];
+  /** Ids of page controls to make blink, such as "run-code". */
+  ui: string[];
+}
+
+export interface TutorialStart {
+  matchId: string;
+  token: string;
+  resumed: boolean;
 }
 
 export interface MatchRuntime {

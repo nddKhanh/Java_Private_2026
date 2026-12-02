@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { diffEntities, headquartersFell, MOVE_MS, projectileOrigin, snapshotEntities } from '../src/boardDiff.ts';
+import { diffEntities, headquartersFell, MOVE_MS, headingOf, projectileOrigin, projectileTarget, snapshotEntities } from '../src/boardDiff.ts';
 
 const unit = (id, x, y, hp = 3, extra = {}) => ({
   id, displayName: id, teamId: 'BLUE', type: 'WORKER', position: { x, y }, hp, facing: 'RIGHT', width: 1, height: 1, maxHp: 3, ...extra,
@@ -81,4 +81,14 @@ test('the board keeps objects by id and skips piled-up animations when the tab r
   assert.match(source, /if \(!document\.hidden\) this\.skipToLatest\(\);/);
   assert.match(source, /this\.tweens\.killAll\(\);/);
   assert.match(source, /this\.sync\(state, !document\.hidden\)/);
+});
+
+test('a shot flies to the center of the entity it was fired at and points at it', () => {
+  const shot = { id: 'p', teamId: 'BLUE', sourceUnitId: 'archer', targetId: 'boss', position: { x: 1, y: 0 }, targetPosition: { x: 4, y: 2 }, damage: 1 };
+  const boss = unit('boss', 4, 2, 3, { width: 2, height: 2 });
+
+  assert.deepEqual(projectileTarget(state({ units: [boss], projectiles: [shot] }), 'p'), { x: 4.5, y: 2.5 });
+  assert.deepEqual(projectileTarget(state({ projectiles: [shot] }), 'p'), { x: 4, y: 2 });
+  assert.equal(headingOf({ x: 0, y: 0 }, { x: 4, y: 2 }), (Math.atan2(2, 4) * 180) / Math.PI);
+  assert.equal(headingOf({ x: 3, y: 3 }, { x: 0, y: 3 }), 180);
 });

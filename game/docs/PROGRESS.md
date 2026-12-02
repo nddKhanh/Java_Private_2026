@@ -1,5 +1,17 @@
 # Tiến độ dự án
 
+## 2026-12-02 — Màn hướng dẫn cho người mới (B-08)
+
+- **Trạng thái:** `IMPLEMENTED`, test server, SDK, Desktop và web đạt.
+- **Đã đạt:** Màn 17 bước chơi trên một máy, không cần tài khoản: lời dẫn, code mẫu, mục tiêu đọc từ bản đồ, gợi ý chỉ chỗ địch còn sót, thử lại bước và đợt địch do kịch bản điều khiển.
+- **Đã đạt:** SDK nhận hướng bằng chữ, `Main.java` mẫu import sẵn thư viện thường dùng, khung Kết quả chạy ghi từng lệnh kèm tên quân.
+- **Đã đạt:** Đạn mỗi nhịp bay 3 ô; nhật ký lệnh có 50 dòng gần nhất khi mở trang muộn; README chỉ hướng dẫn clone repo và chơi offline; `GUIDE.md` có banner, ảnh màn hướng dẫn và khung Kết quả chạy.
+- **Bằng chứng:** `TutorialPlaythroughTest` cho máy tự chơi hết màn; `TutorialExamplesTest` chép nguyên code mẫu từng bước tới hết màn mà không có lệnh bị từ chối ngoài ý muốn; `GameEngineAttackTest` kiểm đạn bay nhiều ô mỗi nhịp, `MatchCoordinatorTest` kiểm nhật ký giữ 50 dòng; `npm test` và `tsc` đạt.
+- **Bằng chứng:** `capture-guide-images.mjs` chụp ảnh màn hướng dẫn sau khi Desktop chạy code mẫu bước 2.
+- **Bằng chứng:** Chạy thật code mẫu cả 17 bước qua web và Desktop; mũi tên bay thẳng, dòng lặp gộp `×n`, đợt địch dừng sau 2 lần hạ quân.
+- **Chưa kiểm chứng:** Chơi lại trên trình duyệt sau khi đổi đợt địch và tăng tốc đạn; code mẫu bước truy lùng mới chỉ được biên dịch, chưa chạy trong trận; mũi tên bay chéo.
+- **Tiếp theo:** Chủ dự án tự xem tay các mục còn lại của BACKLOG B; phác thảo màn đấu với bot.
+
 ## 2026-12-01 — Chạy code từ web qua Desktop chạy ngầm
 
 - **Trạng thái:** `VERIFIED` bằng `mvnw install`, test web, production build và Edge headless trên server thật.

@@ -19,17 +19,20 @@ public class TokenHandshakeInterceptor implements HandshakeInterceptor {
     private final MatchRegistry matchRegistry;
     private final GameProfileProperties profile;
     private final LobbyService lobbyService;
+    private final TutorialService tutorialService;
 
     public TokenHandshakeInterceptor(
             AccountService accountService,
             MatchRegistry matchRegistry,
             GameProfileProperties profile,
-            LobbyService lobbyService
+            LobbyService lobbyService,
+            TutorialService tutorialService
     ) {
         this.accountService = accountService;
         this.matchRegistry = matchRegistry;
         this.profile = profile;
         this.lobbyService = lobbyService;
+        this.tutorialService = tutorialService;
     }
 
     @Override
@@ -55,7 +58,9 @@ public class TokenHandshakeInterceptor implements HandshakeInterceptor {
             return true;
         }
         String teamId;
-        if (lobbyService.isLobbyMatch(matchId)) {
+        if (tutorialService.owns(matchId)) {
+            teamId = tutorialService.resolveTeamId(matchId, token);
+        } else if (lobbyService.isLobbyMatch(matchId)) {
             teamId = lobbyService.resolveTeamId(matchId, token);
             if (teamId == null) {
                 // A member in the spectator seats watches without control; other tokens are refused.

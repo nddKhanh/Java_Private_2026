@@ -13,7 +13,9 @@ import java.util.Map;
  * rejections lists the viewer's commands that failed on their turn during this update;
  * speed is the number of ticks per second; maxUnitsPerTeam is the unit cap of every team;
  * moveTicks is how many ticks one step takes for each unit type;
- * vision holds the torchlight radii, or null when the whole map is shown.
+ * vision holds the torchlight radii, or null when the whole map is shown;
+ * costs is the price of each unit and building type under the match's rules;
+ * tutorial is the current tutorial step, or null outside the tutorial.
  */
 public record StateUpdatedMessage(
         String type,
@@ -29,9 +31,12 @@ public record StateUpdatedMessage(
         int speed,
         int maxUnitsPerTeam,
         Map<String, Integer> moveTicks,
-        GameProfileProperties.Vision vision
+        GameProfileProperties.Vision vision,
+        Map<String, com.antcolonywars.core.Cost> costs,
+        TutorialDirector.View tutorial
 ) {
     public StateUpdatedMessage {
+        costs = costs == null ? Map.of() : Map.copyOf(costs);
         events = List.copyOf(events);
         queues = Map.copyOf(queues);
         rejections = List.copyOf(rejections);
@@ -47,7 +52,9 @@ public record StateUpdatedMessage(
             int speed,
             int maxUnitsPerTeam,
             Map<String, Integer> moveTicks,
-            GameProfileProperties.Vision vision
+            GameProfileProperties.Vision vision,
+            Map<String, com.antcolonywars.core.Cost> costs,
+            TutorialDirector.View tutorial
     ) {
         return new StateUpdatedMessage(
                 "STATE_UPDATED",
@@ -63,7 +70,9 @@ public record StateUpdatedMessage(
                 speed,
                 maxUnitsPerTeam,
                 moveTicks,
-                vision
+                vision,
+                costs,
+                tutorial
         );
     }
 }

@@ -16,7 +16,16 @@ public final class DesktopMain {
             System.out.println(outcome.ok() ? "Xong." : "Lỗi:" + System.lineSeparator() + outcome.output());
             return outcome;
         }, LocalRunServer.PORT);
-        server.start();
+        try {
+            server.start();
+        } catch (java.net.BindException alreadyRunning) {
+            // Usually a second Desktop started on the same machine; the first one keeps serving the page.
+            System.out.println("Cổng " + LocalRunServer.PORT + " đang bận: có thể Desktop đã chạy sẵn trong một cửa sổ khác.");
+            System.out.println("Nếu trang trận đấu báo Desktop đang chạy thì cứ dùng cửa sổ đó; nếu không, đóng chương trình đang giữ cổng rồi chạy lại.");
+            runner.close();
+            System.exit(1);
+            return;
+        }
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             server.close();
             runner.close();

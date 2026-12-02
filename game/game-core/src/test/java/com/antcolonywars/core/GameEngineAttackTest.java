@@ -204,6 +204,32 @@ class GameEngineAttackTest {
     }
 
     @Test
+    void projectileCoversSeveralCellsPerTickAndStillStopsAtTheFirstEnemy() {
+        RuleSet slow = new RuleSet("fast-shot", 1, 6);
+        RuleSet fast = new RuleSet(slow.version(), slow.maxUnitsPerTeam(), slow.startingWood(), slow.startingMeat(),
+                slow.harvestAmount(), slow.harvestRange(), slow.headquartersHp(), slow.units(), slow.buildings(),
+                slow.tower(), slow.commands(), slow.boss(), slow.harvestTicks(), 3);
+        MatchSetup base = combatSetup(new Position(0, 1), new Position(4, 1), fast, new Position(4, 4));
+        MatchSetup setup = new MatchSetup(
+                base.setupId(), base.matchId(), base.mapWidth(), base.mapHeight(), base.rules(),
+                base.teams(), base.units(), base.headquarters(), base.resourceNodes(),
+                List.of(new Building("wall-blue", "BLUE", BuildingType.WALL, new Position(2, 1), 2))
+        );
+        GameSession session = new GameSession(setup);
+
+        assertTrue(session.apply(new AttackCommand(
+                "fast-shot", "BLUE", "worker-blue", Direction.RIGHT
+        )).accepted());
+        MatchState flying = session.advanceTick().state();
+        assertEquals(new Position(3, 1), flying.projectiles().getFirst().position());
+
+        MatchState hit = session.advanceTick().state();
+        assertTrue(hit.projectiles().isEmpty());
+        assertEquals(2, unit(hit, "worker-red").hp());
+        assertEquals(2, hit.buildings().getFirst().hp());
+    }
+
+    @Test
     void buildingBlocksProjectileTakesDamageAndIsRemovedAtZeroHp() {
         MatchSetup base = combatSetup(
                 new Position(1, 1), new Position(4, 1), new RuleSet("building-hit", 2, 4), new Position(4, 4)

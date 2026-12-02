@@ -594,7 +594,8 @@ Người dùng xác nhận trực tiếp Compile → Run, console bot hoàn tấ
 
 - **Đã triển khai R8.1–R8.4 và LAN:** viewer responsive, đăng ký/đăng nhập, tạo trận từ JSON map script, tìm bằng mã + token đội, phòng chờ theo slot và nối WebSocket theo match động.
 - **Đã triển khai Desktop pairing:** mỗi lobby có key riêng; Desktop tự tìm server LAN, đăng nhập rồi điền match và token điều khiển của tài khoản.
-- Pixel art, animation, tutorial trong trận, replay và log chi tiết vẫn còn phía sau.
+- Đã có màn hướng dẫn 17 bước chơi offline trên một máy; người mới clone repo và làm theo README.
+- Pixel art, replay và log chi tiết vẫn còn phía sau.
 - Cân bằng HP, damage, chi phí, map và thời lượng trận.
 - Danh sách phòng công khai, matchmaking tự động, xếp hạng và vận hành production nếu sản phẩm cần.
 

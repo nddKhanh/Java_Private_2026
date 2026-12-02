@@ -1,5 +1,7 @@
 # Ant Colony Wars — Hướng dẫn chơi và mẫu kiểm thử
 
+![Ant Colony Wars](images/banner.png)
+
 Tài liệu này mô tả những gì người chơi có thể nhìn thấy và thực hiện trong các kịch bản hiện tại.
 Đây cũng là mẫu checklist dùng lại sau mỗi lần cập nhật game.
 
@@ -7,26 +9,26 @@ Tài liệu này mô tả những gì người chơi có thể nhìn thấy và 
 Đánh dấu `[~]` khi dùng được nhưng còn giới hạn đã ghi rõ.
 Đánh dấu `[ ]` khi chưa dùng được hoặc chưa có bằng chứng kiểm tra.
 
-## 1. Trạng thái hiện tại
+## <img src="images/models/hq.png" width="28" alt=""> 1. Trạng thái hiện tại
 
-- Ngày cập nhật: 2026-11-27.
-- Kịch bản đã hoàn thành: R1, R2, R3, R4, R4.1, R5, R6 và R8.1–R8.4.
+- Ngày cập nhật: 2026-12-02.
+- Kịch bản đã hoàn thành: R1, R2, R3, R4, R4.1, R5, R6, R8.1–R8.4 và màn hướng dẫn 17 bước.
 - Người chơi viết chương trình Java trong `student-bot-template`, lưu tệp rồi bấm **Chạy** trên trang trận đấu; Desktop chạy ngầm trên cùng máy để biên dịch và chạy.
 - Phaser là màn hình quan sát bản đồ và trạng thái trận đấu.
 - Máy chủ giữ kết quả chính thức của mọi hành động.
 - Web viewer mở đầu bằng phòng chọn trận, tự đọc danh sách từ `/api/matches` và cho phép nhập mã session token.
-- Trong trận, cột phải hiện tài nguyên và số quân từng loại của đội mình; thông tin trận và nhật ký lệnh mở bằng hai nút ở góc trên bên trái màn hình.
+- Trong trận, cột phải hiện tài nguyên, số quân từng loại và bảng giá của đội mình; nút **Chạy**, **Thông tin trận** và **Nhật ký lệnh** ở góc trên bên trái, bảng **Hướng dẫn** mở ở góc trên bên phải.
 
-Khi README cấp gốc thay đổi về cách dùng, chức năng, trạng thái hoặc quy trình, phải cập nhật lại tài liệu này cùng `docs/README.md` và `docs/CHANGELOG.md`.
+Khi cách dùng, chức năng, trạng thái hoặc quy trình thay đổi, phải cập nhật lại tài liệu này cùng `docs/README.md` và `docs/CHANGELOG.md`.
 
-## 2. Chuẩn bị
+## <img src="images/models/worker.png" width="28" alt=""> 2. Chuẩn bị
 
 - [ ] Cài JDK 21.
 - [ ] Cài Node.js 22.18 trở lên.
 - [ ] Mở PowerShell tại thư mục gốc của dự án.
 - [ ] Đã tải xong các thư viện Maven và npm.
 
-## 3. Bắt đầu một trận
+## <img src="images/models/barracks.png" width="28" alt=""> 3. Bắt đầu một trận
 
 Mở ba cửa sổ PowerShell tại thư mục gốc.
 
@@ -37,11 +39,9 @@ Mở ba cửa sổ PowerShell tại thư mục gốc.
 ```
 
 Lệnh này dùng database H2 dạng file và tiếp tục account, lobby cùng trận đã lưu sau khi khởi động lại.
-Để chạy một trận tạm thời từ state seed mà không đụng database đã lưu, thay lệnh trên bằng:
 
-```powershell
-.\scripts\start-server.ps1 -Fresh
-```
+> [!TIP]
+> Muốn chạy một trận tạm thời từ state seed mà không đụng database đã lưu, thay lệnh trên bằng `.\scripts\start-server.ps1 -Fresh`.
 
 ### Cửa sổ 2 — bật màn hình bản đồ
 
@@ -87,7 +87,10 @@ Mở `http://127.0.0.1:5173/` và chờ dòng trạng thái trực tuyến.
 Một máy làm máy chủ và chạy cả server lẫn web viewer.
 Tìm địa chỉ IPv4 của máy đó bằng `ipconfig`, ví dụ `192.168.1.23`.
 Chạy `.\scripts\start-server.ps1`, sau đó chạy `.\scripts\start-web.ps1`.
-Mở cổng TCP `8080` và `5173` trên Windows Firewall nếu máy khác không truy cập được.
+
+> [!WARNING]
+> Mở cổng TCP `8080` và `5173` trên Windows Firewall nếu máy khác không truy cập được.
+
 Người chơi khác cùng Wi-Fi mở `http://192.168.1.23:5173/` bằng địa chỉ IPv4 vừa tìm.
 Viewer tự nối API và WebSocket về đúng máy đang phát trang, nên không cần sửa mã nguồn hay đặt `localhost` thủ công.
 LAN nhanh hơn đường Internet vì dữ liệu đi thẳng trong mạng nội bộ.
@@ -100,19 +103,48 @@ LAN nhanh hơn đường Internet vì dữ liệu đi thẳng trong mạng nội
 
 Desktop không có giao diện; cửa sổ PowerShell này báo `Desktop đã sẵn sàng` rồi in kết quả mỗi lần chạy.
 Giữ cả ba cửa sổ PowerShell hoạt động trong khi chơi; mỗi cửa sổ chạy một lệnh ở trên.
-Desktop chỉ nghe tại `127.0.0.1:17321`, nên mở trang trận đấu trên chính máy chạy Desktop thì mới bấm **Chạy** được.
+
+> [!NOTE]
+> Desktop chỉ nghe tại `127.0.0.1:17321`, nên mở trang trận đấu trên chính máy chạy Desktop thì mới bấm **Chạy** được.
 
 ### Viết bot trong IntelliJ
 
 1. Mở thư mục `student-bot-template` bằng IntelliJ (hoặc trình soạn thảo bất kỳ) và chọn JDK 21.
 2. Viết chương trình trong `src/main/java/Main.java` với entry point `public static void main(Bot bot)` rồi lưu tệp.
+   Tệp mẫu đã import sẵn `java.util.*`, `java.util.stream.*`, `com.antcolonywars.core.*` và `GameState`, nên chỉ cần viết trong `main`.
 3. Trên trang trận đấu, bấm **Chạy** ở góc trên bên trái.
-4. Lỗi biên dịch, lỗi khi chạy và các dòng `System.out` hiện trong bảng **Kết quả chạy**; bảng tự mở khi có lỗi.
+4. Khung **Kết quả chạy** dưới bản đồ hiện lỗi biên dịch, lỗi khi chạy, các dòng `System.out` và mỗi lệnh một dòng: ✓ khi đã chạy, ✗ kèm lý do khi bị từ chối.
+   Mỗi dòng ghi tên quân kèm id, ví dụ `✓ Tấn công · Kiếm sĩ (m1) → Trùm hang (boss-1)`; dòng lặp lại liên tiếp gộp thành `×n`.
 
 Desktop đọc `Main.java` đã lưu, biên dịch, chạy trên máy này bằng phiên đăng nhập của trang web, rồi xếp lệnh vào hàng chờ của đội tài khoản đó.
 Không cần đăng nhập lại hay nhập mã nào ở Desktop; source không được upload lên game server.
-Project ở thư mục khác thì nhập đường dẫn vào ô **Thư mục project** trong bảng **Kết quả chạy**; trình duyệt nhớ đường dẫn này.
+Nút **⚙ Cài đặt** của khung **Kết quả chạy** có ô **Thư mục project** cho project ở thư mục khác, tùy chọn xóa code trong `main` sau mỗi lần chạy thành công (bản vừa chạy lưu ở `target/last-run/Main.java`) và tùy chọn đặt khung lên trên bản đồ; trình duyệt nhớ các lựa chọn này.
 Desktop chỉ nhận yêu cầu từ trang mở trên máy này hoặc trong mạng LAN và chỉ chạy một lần mỗi lúc; mỗi lần chạy tối đa 30 giây.
+
+### Màn hướng dẫn cho người mới
+
+Bấm **Chơi màn hướng dẫn** ở sảnh; không cần tài khoản, chỉ cần server, web và Desktop chạy trên cùng máy.
+Màn có 17 bước trên bản đồ 40×40: tạo thợ, lấy gỗ và thịt, xây trại lính, tạo quân, đánh boss trong bóng tối, chặn đợt địch, truy lùng địch còn sót, tạo xe nỏ, phá tháp canh, đi qua bãi mìn và phá nhà chính địch.
+
+- Cột trái hiện lời dẫn và code mẫu của bước; nút chép lấy đúng phần cần dán vào `main`.
+- Trận đứng yên tới khi bấm **Chạy**; đạt mục tiêu thì sang bước kế, chưa đạt mà mọi quân đã dừng thì trận dừng kèm gợi ý.
+- Gợi ý của bước cần hạ địch nêu tên và ô của con còn lại, mũi tên trên bản đồ chỉ tới đó.
+  Ở đợt địch, nếu con còn sót đều đứng trong bóng tối thì màn chuyển sang bước truy lùng.
+- **Thử lại bước này** đưa trận về đầu bước; trận đang chơi được giữ khi tải lại trang.
+- Bước dùng lệnh chưa gặp sẽ giới thiệu lệnh đó trước, bảng **Hướng dẫn** đánh dấu các lệnh của bước.
+
+![Màn hướng dẫn ở bước 3](images/ui-tutorial.png)
+
+1. **Thẻ của bước:** lời dẫn, code mẫu với nút **Chép code**, lệnh cần tra trong bảng Hướng dẫn và nút **Thử lại bước này**.
+2. **Chạy:** gửi `Main.java` đã lưu qua Desktop; trận chỉ chạy tiếp sau khi bấm.
+3. **Bản đồ:** chỉ phần đã mở của màn; phần còn lại là đá.
+4. **Kết quả chạy:** dòng in ra từ `System.out` và mỗi lệnh một dòng ✓ hoặc ✗.
+5. **Lực lượng:** số quân, công trình và giá của từng loại.
+
+> [!TIP]
+> Bật **⚙ Cài đặt** → **Xóa code trong main sau khi chạy** để mỗi lần chỉ gửi lệnh của bước mới; bản vừa chạy vẫn lưu ở `target/last-run/Main.java`.
+
+Kịch bản nằm ở `game-server/src/main/resources/tutorial/tutorial.json`; sửa tệp này thì khởi động lại server.
 
 ### Tùy chọn — đăng nhập và join team thay cho demo token
 
@@ -147,26 +179,33 @@ Account phải join team trước khi session token được phép điều khi�
 Có thể tạo tối đa năm account và join cùng BLUE; tất cả account dùng chung state của đội.
 Account thứ sáu bị từ chối với mã `TEAM_FULL`.
 
-## 4. Viết và chạy chương trình điều khiển
+## <img src="images/models/ranged.png" width="28" alt=""> 4. Viết và chạy chương trình điều khiển
 
 API IntelliJ được khuyến nghị cho người học mới:
 
 ```java
+import com.antcolonywars.client.GameState;
+import com.antcolonywars.core.*;
 import com.antcolonywars.sdk.Bot;
+import java.util.*;
+import java.util.stream.*;
 
 public final class Main {
     public static void main(Bot bot) {
-        bot.select("worker-blue");
-        bot.go(2);
+        bot.select("hq-1");
+        bot.spawn("w1", "worker", "right");
+        bot.select("w1");
+        bot.go("right");
         bot.stay();
     }
 }
 ```
 
-Các hướng của `go` là `1` lên, `2` phải, `3` xuống và `4` trái.
+Hướng viết bằng chữ `"up"`, `"right"`, `"down"`, `"left"`, hoặc bằng số `1` lên, `2` phải, `3` xuống, `4` trái.
 API ngắn còn có `hit`, `mine`, `build`, `spawn` và `state`.
 `bot.hit()` tự đánh địch gần nhất trong tầm, `bot.hit(hướng)` đánh theo hướng, `bot.hit(x, y)` đánh đối tượng ở ô `(x, y)`.
 Để tạo quân, chọn HQ hoặc BARRACKS trước rồi gọi `bot.spawn(id, type, dir)`.
+Tên loại quân và công trình viết thường, ví dụ `"worker"`, `"barracks"`; viết hoa cũng được.
 HQ chỉ tạo WORKER; BARRACKS chỉ tạo MELEE, RANGED hoặc SIEGE; TOWER và WALL không thể tạo quân.
 Hai overload `spawn` cũ không có `sourceId` đã deprecated và báo lỗi ngay tại client; dùng overload đầy đủ có ID HQ/BARRACKS.
 
@@ -174,7 +213,7 @@ Hai overload `spawn` cũ không có `sourceId` đã deprecated và báo lỗi ng
 
 1. Sửa `Main.java`, lưu tệp, rồi bấm **Chạy** trên trang trận đấu.
 2. Desktop gom các hành động của lần chạy thành một batch rồi xếp vào hàng chờ của từng bot trên server.
-3. Trên bản đồ, quân xanh đi sang phải một ô rồi đứng chờ.
+3. Trên bản đồ, nhà chính tạo thợ `w1`, thợ đi sang phải một ô rồi đứng chờ; id nhà chính hiện trên nhãn của nó, ví dụ `hq-1`.
    Quân thợ khởi đầu ở một ô ngẫu nhiên sát HQ, nên đọc vị trí từ `bot.state()` trước khi tính đường đi.
 
 Mỗi unit, HQ và công trình có hàng chờ riêng; bot chạy lệnh kế tiếp khi xong lệnh trước, các bot khác nhau chạy song song.
@@ -188,7 +227,7 @@ Lỗi biên dịch thường gặp có thêm một câu giải thích ngay dư�
 Lệnh tạo quân từ nhà lính vừa xây, hoặc lệnh của quân vừa tạo, tự chờ tới khi lệnh xây hay lệnh tạo quân trước nó chạy xong.
 Các lời gọi đọc state trong lúc tạo batch dùng snapshot nhận tại đầu lần chạy, chưa tính lệnh còn trong hàng chờ.
 Batch chỉ được gửi sau khi `main` kết thúc bình thường; exception trước thời điểm đó bỏ toàn bộ batch chưa gửi.
-Bảng **Kết quả chạy** báo số lệnh đã xếp và nêu số lệnh, ID bot, hành động cùng nguyên nhân của lệnh bị từ chối ngay khi gửi.
+Khung **Kết quả chạy** báo lệnh bị từ chối ngay khi gửi, rồi thêm một dòng cho mỗi lệnh khi nó chạy hoặc bị từ chối lúc tới lượt.
 
 Muốn hủy lệnh đã vào hàng chờ, bấm vào bot trên viewer rồi chọn **Xóa toàn bộ lệnh**.
 Khởi động lại server mặc định sẽ phục hồi trận đã lưu.
@@ -201,29 +240,29 @@ Mỗi dòng là một ví dụ riêng; cần chọn đúng bot bằng `bot.selec
 
 | Muốn thực hiện | Lệnh trong `Main.main` | Điều kiện hoặc kết quả |
 |---|---|---|
-| Chọn bot | `bot.select("worker-blue");` | Quân, HQ hoặc công trình thuộc đội đang điều khiển. |
-| Đi một ô | `bot.go(2);` | Ô đích trống và nằm trong bản đồ; chỉ WORKER đứng được trên ô quặng. |
+| Chọn bot | `bot.select("w1");` | Quân, HQ hoặc công trình thuộc đội đang điều khiển. |
+| Đi một ô | `bot.go("right");` | Ô đích trống và nằm trong bản đồ; chỉ WORKER đứng được trên ô quặng. |
 | Đứng chờ | `bot.stay();` | Giữ nguyên vị trí một nhịp. |
 | Tự tấn công | `bot.hit();` | Bắn địch gần nhất trong tầm, ưu tiên quân; không có ai thì đứng yên một nhịp. |
-| Tấn công theo hướng | `bot.hit(2);` | Quét sang phải đến hết tầm; mục tiêu đầu tiên trên đường bắn nhận projectile. |
+| Tấn công theo hướng | `bot.hit("right");` | Quét sang phải đến hết tầm; mục tiêu đầu tiên trên đường bắn nhận projectile. |
 | Tấn công một ô | `bot.hit(12, 7);` | Bắn đối tượng ở ô `(12, 7)`; ô trống hoặc ngoài tầm thì bị từ chối. |
-| Tạo quân | `bot.spawn("ranged-blue-1", "RANGED", 3);` | Chọn HQ hoặc BARRACKS trước; HQ chỉ tạo `WORKER`, BARRACKS tạo `MELEE`, `RANGED`, `SIEGE` sau khi xây xong; vùng xuất quân phải trống và không có quặng, trừ khi tạo WORKER. |
+| Tạo quân | `bot.spawn("r1", "ranged", "down");` | Chọn HQ hoặc BARRACKS trước; HQ chỉ tạo `WORKER`, BARRACKS tạo `MELEE`, `RANGED`, `SIEGE` sau khi xây xong; vùng xuất quân phải trống và không có quặng, trừ khi tạo WORKER. |
 | Khai thác | `bot.mine();` | Chỉ WORKER; đứng tại điểm tài nguyên còn trữ lượng; nhận gỗ, thịt hoặc lưu huỳnh theo loại điểm. |
-| Xây doanh trại | `bot.build("barracks-blue", "BARRACKS", 2);` | Chỉ WORKER xây được công trình; ô bên phải trống; giá và thời gian xây xem bảng model. |
-| Xây tháp | `bot.build("tower-blue", "TOWER", 3);` | Ô bên dưới trống. |
-| Xây tường | `bot.build("wall-blue", "WALL", 4);` | Ô bên trái trống. |
+| Xây doanh trại | `bot.build("bk1", "barracks", "right");` | Chỉ WORKER xây được công trình; ô bên phải trống; giá và thời gian xây xem bảng model. |
+| Xây tháp | `bot.build("tw1", "tower", "down");` | Ô bên dưới trống. |
+| Xây tường | `bot.build("wl1", "wall", "left");` | Ô bên trái trống. |
 
 Không xây được công trình lên điểm tài nguyên.
-Sau khi tạo quân mới, gọi `bot.select("ranged-blue-1");` để điều khiển quân đó.
+Sau khi tạo quân mới, gọi `bot.select` với id đã đặt, ví dụ `bot.select("r1");`, để điều khiển quân đó.
 API đầy đủ `GameBot` (`selectUnit`, `move`, `attack`, `attackNearest`, `attackAt`…) vẫn dùng được khi `Main` hiện thực `BotProgram`.
 
-Nếu không có mục tiêu trên đường bắn trong tầm, server trả `TARGET_NOT_FOUND`; nếu đồng minh đứng trước, server trả `FRIENDLY_TARGET`.
-Đạn giữ tọa độ của mục tiêu tại lúc khai hỏa, đi từng ô ngang hoặc dọc bám theo đường thẳng tới đích và không đổi hướng khi mục tiêu di chuyển.
+Nếu không có mục tiêu trên đường bắn trong tầm, server trả `TARGET_NOT_FOUND`.
+Đạn giữ tọa độ của mục tiêu tại lúc khai hỏa, đi từng ô ngang hoặc dọc bám theo đường thẳng tới đích, mỗi nhịp 3 ô, và không đổi hướng khi mục tiêu di chuyển.
 Đạn không đi chéo nên không lọt qua khe giữa hai công trình đặt chéo nhau.
 Quân địch bước vào ô đạn đang bay cũng bị trúng đạn.
-Công trình trên đường bay chặn đạn và nhận sát thương; công trình biến mất khi HP về 0.
+Công trình địch trên đường bay chặn đạn và nhận sát thương; công trình biến mất khi HP về 0.
 TOWER tự bắn mục tiêu địch gần nhất trong phạm vi 5 ô và mỗi tháp khai hỏa tối đa một lần mỗi giây.
-Projectile xuyên qua unit, HQ và building cùng phe mà không gây sát thương hoặc dừng lại.
+Đạn của mọi quân và tháp bay xuyên quân, nhà chính và công trình đồng minh mà không gây sát thương hay dừng lại.
 Viewer dùng model riêng cho từng loại quân và công trình; nhãn trên model là ID thực tế, trỏ chuột vào để xem ID đầy đủ kèm `HP/HP tối đa`.
 
 ### Cách khác — chạy kịch bản có sẵn
@@ -244,7 +283,7 @@ Nếu muốn thử nhanh mà không viết Java, mở một cửa sổ PowerShel
 
 Khởi động lại máy chủ trước mỗi kịch bản độc lập.
 
-## 5. Các khả năng người chơi có thể sử dụng
+## <img src="images/models/melee.png" width="28" alt=""> 5. Các khả năng người chơi có thể sử dụng
 
 ### Quân, công trình và tài nguyên
 
@@ -268,7 +307,7 @@ Thời gian tính bằng nhịp; ở tốc độ mặc định 4 nhịp mỗi gi
 | <img src="images/models/wood.png" width="48" alt="WOOD"> | Mỏ gỗ (`WOOD`) | Mỗi lệnh khai thác lấy 8 gỗ. | — | — | — | — | khai thác 4 |
 | <img src="images/models/meat.png" width="48" alt="MEAT"> | Mỏ thịt (`MEAT`) | Mỗi lệnh khai thác lấy 8 thịt. | — | — | — | — | khai thác 4 |
 | <img src="images/models/sulfur.png" width="48" alt="SULFUR"> | Mỏ lưu huỳnh (`SULFUR`) | Mỗi lệnh khai thác lấy 8 lưu huỳnh; dùng để chế tạo địa lôi. | — | — | — | — | khai thác 4 |
-| <img src="images/models/projectile.png" width="48" alt="PROJECTILE"> | Mũi tên (`PROJECTILE`) | Bay mỗi nhịp một ô theo đường thẳng tới ô đích; sát thương theo quân bắn. | — | — | — | — | — |
+| <img src="images/models/projectile.png" width="48" alt="PROJECTILE"> | Mũi tên (`PROJECTILE`) | Bay mỗi nhịp 3 ô theo đường thẳng tới ô đích, xuyên qua đồng minh; sát thương theo quân bắn. | — | — | — | — | — |
 <!-- model-table:end -->
 
 ### Bản đồ và hệ tọa độ
@@ -304,14 +343,29 @@ Bản đồ 50×50 có 10 đội, HQ đặt ở góc và dọc mép bản đồ.
 3. **Thông tin trận** (nút góc trên bên trái): trạng thái, mã trận, tốc độ, lượt cập nhật, đội thắng và nhịp mô phỏng.
 4. **Nhật ký lệnh** (nút góc trên bên trái): lệnh vừa chạy của đội mình, lọc chỉ lỗi.
 5. **Tài nguyên:** gỗ, thịt và lưu huỳnh của đội mình.
-6. **Lực lượng:** số quân trên giới hạn, số quân từng loại và số công trình từng loại của đội; bấm bot trên bản đồ để xem hàng chờ lệnh.
-7. **Chạy** và **Kết quả chạy** (góc trên bên trái, chỉ người chơi thấy): gửi `Main.java` đã lưu qua Desktop và xem lỗi hoặc output.
+6. **Lực lượng:** số quân trên giới hạn, số quân từng loại, số công trình từng loại và bảng giá của trận; bấm bot trên bản đồ để xem hàng chờ lệnh.
+7. **Chạy** (góc trên bên trái), chỉ người chơi thấy: gửi `Main.java` đã lưu qua Desktop.
+8. **Kết quả chạy** (dưới bản đồ): lỗi biên dịch, output và kết quả từng lệnh của lần chạy gần nhất.
+
+Màu của mỗi dòng trong **Nhật ký lệnh**:
+
+| Màu | Loại lệnh |
+|---|---|
+| 🟦 Xanh dương | Đi |
+| 🟥 Đỏ | Tấn công |
+| 🟩 Xanh lá | Khai thác |
+| 🟨 Vàng | Xây dựng |
+| 🟪 Tím | Tạo quân |
+| ⬜ Xám | Đứng chờ |
+| 🟧 Cam | Lệnh bị từ chối, kèm lý do và số lệnh bị bỏ theo |
+
+Nhật ký có cả các lệnh chạy trước lúc mở trang, tối đa 50 dòng gần nhất.
 
 Mỗi phe chỉ thấy trong ánh đuốc của mình: công trình và nhà chính soi 10 ô, thợ 7 ô, kiếm sĩ và cung thủ 4 ô, xe nỏ 8 ô, đồng minh cùng phe chung tầm nhìn.
 Ngoài vùng sáng bản đồ tối đi, chỉ còn địa hình, vị trí mỏ và công trình địch đã thấy vẽ mờ; `bot.state()` cũng chỉ có những gì phe mình thấy.
 Khán giả thấy toàn bản đồ và chọn **Tầm nhìn** ở góc trên bên trái để xem như một đội.
 
-Nút **Hướng dẫn** cạnh nhật ký lệnh liệt kê lệnh Java cho từng việc: chọn bot, đi, tấn công, khai thác, xuất quân, xây dựng, kèm chức năng của lệnh; mục **Chi tiết** ghi điều kiện, các ý cần biết và lệnh mẫu.
+Nút **Hướng dẫn** mở bảng ở góc trên bên phải, liệt kê lệnh Java cho từng việc: chọn bot, đi, tấn công, khai thác, xuất quân, xây dựng, kèm chức năng của lệnh; mục **Chi tiết** ghi điều kiện, các ý cần biết và lệnh mẫu.
 
 - [x] Mở bản đồ và xem trạng thái kết nối.
 - [x] Xem vị trí, tên, loại quân và HP của từng quân.
@@ -329,7 +383,7 @@ Nút **Hướng dẫn** cạnh nhật ký lệnh liệt kê lệnh Java cho từ
 - [x] Đọc số cột phía trên và số hàng bên trái bản đồ để đếm ô khi viết lệnh MOVE.
 - [x] Phóng to bằng lăn chuột, nút −/+ ở góc dưới bên phải hoặc phím `+`, `-`; bấm **Vừa khung** hoặc phím `0` để xem cả bản đồ; kéo chuột để di chuyển.
 - [x] Xem quân trượt sang ô mới, nháy đỏ kèm số HP mất khi trúng đòn, vỡ thành mảnh khi bị phá; HQ bị phá để lại tàn tích mờ.
-- [ ] Xem đạn bay từ quân bắn tới mục tiêu.
+- [x] Xem đạn bay từ quân bắn tới mục tiêu.
 - [ ] Ẩn tab rồi quay lại khi trận đang chạy: bản đồ nhảy thẳng tới trạng thái mới, không chạy bù hiệu ứng.
 - [x] Theo dõi số lần thay đổi trạng thái của trận đấu.
 - [x] Theo dõi đội thắng khi toàn bộ HQ của phe đối phương bị phá hủy.
@@ -405,11 +459,12 @@ Nút **Hướng dẫn** cạnh nhật ký lệnh liệt kê lệnh Java cho từ
 - [x] Reconnect nhận lại snapshot mới nhất; `matchId` tách biệt giữa các match.
 - [x] Snapshot cùng event history được ghi vào H2 qua Flyway migration.
 - [x] State đã lưu được nạp lại và tiếp tục revision, processed command cùng simulation state.
-- [x] Bấm **Chạy** trên trang trận đấu để Desktop biên dịch và chạy `Main.java` đã lưu bằng phiên đăng nhập web; lỗi hiện trong bảng **Kết quả chạy**.
+- [x] Bấm **Chạy** trên trang trận đấu để Desktop biên dịch và chạy `Main.java` đã lưu bằng phiên đăng nhập web; lỗi và kết quả từng lệnh hiện trong khung **Kết quả chạy**.
+- [~] Bấm **Chơi màn hướng dẫn** ở sảnh và đi hết 17 bước; test máy tự chơi đi hết màn, chạy thật code mẫu qua Desktop mới kiểm tới bước 12.
 - [x] Vào phòng chờ chỉ cần mã trận; người mới ngồi ghế khán giả rồi chọn ô trống, khi trận đã chạy thì không đổi vị trí được.
 - [~] Demo token `blue-token`/`red-token` vẫn dùng được cho `match-default`.
 
-## 6. Những khả năng chưa có
+## <img src="images/models/mine.png" width="28" alt=""> 6. Những khả năng chưa có
 
 - [ ] Công trình tự sản xuất quân; TOWER đã tự bắn trong tầm 5.
 - [x] Hai match chạy đồng thời với route WebSocket riêng và endpoint tick latency.
@@ -418,7 +473,7 @@ Nút **Hướng dẫn** cạnh nhật ký lệnh liệt kê lệnh Java cho từ
 - [ ] Backup, HA và database production.
 - [ ] Kiểm tra hình ảnh trên nhiều trình duyệt hoặc thiết bị.
 
-## 7. Mẫu ghi nhận một lần kiểm thử
+## <img src="images/models/wall.png" width="28" alt=""> 7. Mẫu ghi nhận một lần kiểm thử
 
 ### Thông tin lần kiểm thử
 
@@ -456,7 +511,7 @@ Nút **Hướng dẫn** cạnh nhật ký lệnh liệt kê lệnh Java cho từ
 | Xây dựng | `[ ] ĐẠT` `[ ] KHÔNG ĐẠT` |  |  |  |
 | Hành động không hợp lệ | `[ ] ĐẠT` `[ ] KHÔNG ĐẠT` |  |  |  |
 
-## 8. Kiểm tra tự động trước khi kiểm tra bằng tay
+## <img src="images/models/tower.png" width="28" alt=""> 8. Kiểm tra tự động trước khi kiểm tra bằng tay
 
 ```powershell
 .\scripts\test-all.ps1

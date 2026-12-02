@@ -1,7 +1,9 @@
 package com.antcolonywars.server;
 
 import com.antcolonywars.core.ActionCommand;
+import com.antcolonywars.core.CommandRejection;
 import com.antcolonywars.core.CommandQueue;
+import com.antcolonywars.core.GameEvent;
 import com.antcolonywars.core.GameSession;
 import com.antcolonywars.core.MatchSetup;
 import com.antcolonywars.core.MatchState;
@@ -9,6 +11,8 @@ import com.antcolonywars.core.MatchStatus;
 import com.antcolonywars.core.QueueTickResult;
 
 import java.time.Clock;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 
@@ -16,13 +20,19 @@ import java.util.Map;
 public final class MatchCoordinator {
     /** Base ticks of the scheduler per second; a match at speed n runs n of them each second. */
     public static final int MAX_SPEED = 8;
+    /** Latest events and failed commands kept for viewers who connect later. */
+    static final int LOG_HISTORY = 50;
 
     private GameSession session;
     private int speed;
     private int speedBudget;
+    /** A paused match runs no ticks; the tutorial pauses between its steps. */
+    private boolean paused;
     private CommandQueue queue;
     private final MatchSetup setup;
     private final MatchPersistence persistence;
+    private final Deque<GameEvent> recentEvents = new ArrayDeque<>();
+    private final Deque<CommandRejection> recentRejections = new ArrayDeque<>();
 
     public MatchCoordinator(MatchSetup setup) {
         this(setup, new GameProfileProperties.Limits(250), Clock.systemUTC());
@@ -67,6 +77,9 @@ public final class MatchCoordinator {
 
     /** Called on every base tick; true when this match should advance now. */
     public synchronized boolean dueForTick() {
+        if (paused) {
+            return false;
+        }
         speedBudget += speed;
         if (speedBudget < MAX_SPEED) {
             return false;
@@ -107,7 +120,54 @@ public final class MatchCoordinator {
         }
         session = candidate;
         queue = candidateQueue;
+        remember(recentEvents, result.events());
+        remember(recentRejections, result.rejections());
         return result;
+    }
+
+    /** What the command log of a viewer who connects now starts with, oldest first. */
+    public synchronized Log recentLog() {
+        return new Log(List.copyOf(recentEvents), List.copyOf(recentRejections));
+    }
+
+    private static <T> void remember(Deque<T> kept, List<T> added) {
+        added.forEach(kept::addLast);
+        while (kept.size() > LOG_HISTORY) {
+            kept.removeFirst();
+        }
+    }
+
+    public synchronized boolean paused() {
+        return paused;
+    }
+
+    public synchronized void setPaused(boolean paused) {
+        this.paused = paused;
+    }
+
+    /** State and queues to come back to, such as at the start of a tutorial step. */
+    public synchronized Checkpoint checkpoint() {
+        return new Checkpoint(session.state(), queue.copy());
+    }
+
+    public synchronized void restore(Checkpoint checkpoint) {
+        session = new GameSession(setup, checkpoint.state());
+        queue = checkpoint.queue().copy();
+    }
+
+    /** Replaces the state outside a tick, such as when the tutorial opens more of the map. */
+    public synchronized void updateState(java.util.function.UnaryOperator<MatchState> change) {
+        session = new GameSession(setup, change.apply(session.state()));
+    }
+
+    /** True when none of the given bots has a queued command or is still busy with its last one. */
+    public synchronized boolean idle(String teamId, java.util.Collection<String> subjectIds) {
+        Map<String, List<ActionCommand>> pending = queue.pendingFor(teamId);
+        return subjectIds.stream().noneMatch(id -> pending.containsKey(id) || queue.isBusy(id));
+    }
+
+    public com.antcolonywars.core.RuleSet rules() {
+        return setup.rules();
     }
 
     public int maxUnitsPerTeam() {
@@ -122,8 +182,28 @@ public final class MatchCoordinator {
         return ticks;
     }
 
+    /** Price of every unit a team can train and every building it can build, under this match's rules. */
+    public Map<String, com.antcolonywars.core.Cost> costs() {
+        Map<String, com.antcolonywars.core.Cost> costs = new java.util.LinkedHashMap<>();
+        for (com.antcolonywars.core.UnitType type : com.antcolonywars.core.UnitType.values()) {
+            if (type != com.antcolonywars.core.UnitType.BOSS) {
+                costs.put(type.name(), setup.rules().unitCost(type));
+            }
+        }
+        for (com.antcolonywars.core.BuildingType type : com.antcolonywars.core.BuildingType.values()) {
+            costs.put(type.name(), setup.rules().buildingCost(type));
+        }
+        return costs;
+    }
+
     public int maxBatchCommands() {
         return setup.rules().commands().maxPerBatch();
+    }
+
+    public record Checkpoint(MatchState state, CommandQueue queue) {
+    }
+
+    public record Log(List<GameEvent> events, List<CommandRejection> rejections) {
     }
 
     public record EnqueueResult(int queuedCount, List<String> refusedSubjects, boolean matchFinished) {

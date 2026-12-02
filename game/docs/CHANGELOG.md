@@ -3,6 +3,47 @@
 Ghi các thay đổi đã hoàn thành theo kết quả cuối cùng.
 Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay đổi.
 
+## 2026-12-02 — Màn hướng dẫn cho người mới
+
+### Added
+
+- Nút **Chơi màn hướng dẫn** ở sảnh mở màn 17 bước chơi trên một máy, không cần tài khoản, kịch bản trong `game-server/src/main/resources/tutorial/tutorial.json`.
+- Mỗi bước có lời dẫn, code mẫu, mục tiêu đọc từ bản đồ, gợi ý khi dừng chưa đạt và nút thử lại bước; bước dùng lệnh mới giới thiệu lệnh đó trước.
+- Gợi ý của bước cần hạ địch nêu tên và ô của con còn lại, mũi tên chỉ tới đó; địch còn sót đều trong bóng tối thì màn sang bước truy lùng.
+- `bot.go`, `bot.hit`, `bot.build` và `bot.spawn` nhận hướng bằng chữ như `"right"`, bên cạnh số.
+- Cột Lực lượng có bảng giá theo luật của từng trận.
+- Nhật ký lệnh có cả 50 dòng gần nhất của trận khi mở trang muộn hoặc tải lại trang.
+- `GUIDE.md` có banner, biểu tượng đầu mục, hộp Mẹo/Lưu ý, bảng màu nhật ký và ảnh màn hướng dẫn cùng khung Kết quả chạy.
+
+### Changed
+
+- README chỉ hướng dẫn clone repo và chơi màn hướng dẫn offline; tài liệu kỹ thuật đầy đủ chuyển sang `docs/README.md`.
+- Đạn mỗi nhịp bay 3 ô, cấu hình ở `projectile.cells-per-tick` trong `game-rules.yml`.
+- `Main.java` mẫu có hàm `main` trống, import sẵn `java.util.*`, `java.util.stream.*`, `com.antcolonywars.core.*` và `GameState`.
+- Khung **Kết quả chạy** ghi mỗi lệnh một dòng ✓ hoặc ✗ kèm tên quân, ví dụ `Kiếm sĩ (m1)`, gộp dòng lặp thành `×n`; thư mục project và các tùy chọn nằm trong **⚙ Cài đặt**.
+- Mũi tên bay thẳng và nhanh từ người bắn tới tâm mục tiêu, đầu mũi tên hướng về mục tiêu.
+- Quanh mỗi quân ta có quầng sáng theo tầm nhìn.
+- Đợt địch của màn hướng dẫn là ba Kiếm sĩ xuất phát sát vùng tối, nên chép nguyên code mẫu là hạ hết; test chạy đúng code mẫu từng bước tới hết màn.
+- Tài liệu và bảng Hướng dẫn ghi đúng luật đạn: bay xuyên quân và công trình đồng minh, dừng ở đối tượng địch đầu tiên.
+
+## 2026-12-01 — Khung Kết quả chạy dưới bản đồ
+
+### Added
+
+- Ô "Xóa code trong main sau khi chạy": sau mỗi lần chạy thành công, Desktop làm trống hàm `main` và lưu bản vừa chạy ở `target/last-run/Main.java`.
+
+### Changed
+
+- Kết quả chạy hiện ở khung cố định dưới bản đồ và tự cập nhật khi bấm Chạy; bỏ nút Kết quả chạy.
+- Nút và bảng Hướng dẫn chuyển sang góc trên bên phải.
+- Bật Desktop lần thứ hai chỉ báo cổng đang bận thay vì in lỗi Java.
+
+## 2026-12-01 — Tên loại viết thường trong ví dụ
+
+### Changed
+
+- Ví dụ trong bảng Hướng dẫn và `GUIDE.md` viết tên loại thường (`"worker"`, `"barracks"`) và id viết tắt tiếng Anh (`w1`, `bk1`); server nhận cả chữ hoa lẫn chữ thường.
+
 ## 2026-12-01 — Boss, ô quặng, giá xe nỏ, người xem đóng tab giữa nhịp
 
 ### Changed

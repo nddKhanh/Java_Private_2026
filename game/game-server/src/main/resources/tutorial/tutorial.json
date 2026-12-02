@@ -1,0 +1,667 @@
+{
+  "version": "tutorial-2",
+  "size": 40,
+  "terrain": [
+    "########################################",
+    "#......................................#",
+    "#......................................#",
+    "#......................................#",
+    "#......................................#",
+    "#......................................#",
+    "#......................................#",
+    "#......................................#",
+    "#......................................#",
+    "#..............................##......#",
+    "#..............................##......#",
+    "#..............................##......#",
+    "#.......................###............#",
+    "#.......................###............#",
+    "#......................................#",
+    "#......................................#",
+    "#......................................#",
+    "#......................................#",
+    "#......................................#",
+    "#......................................#",
+    "#......................................#",
+    "#......................................#",
+    "#......................................#",
+    "#......................................#",
+    "#...................##.................#",
+    "#...................##.................#",
+    "#...................##.................#",
+    "#......................................#",
+    "#.........................##...........#",
+    "#.........................##...........#",
+    "#..............................##......#",
+    "#..............................##......#",
+    "#......................................#",
+    "#......................................#",
+    "#......................................#",
+    "#......................................#",
+    "#......................................#",
+    "#......................................#",
+    "#......................................#",
+    "########################################"
+  ],
+  "rules": {
+    "economy": {
+      "startingWood": 0,
+      "startingMeat": 50,
+      "harvestAmount": 25,
+      "harvestTicks": 2
+    },
+    "headquarters": {
+      "hp": 300
+    },
+    "units": {
+      "WORKER": {
+        "trainTicks": 4
+      },
+      "MELEE": {
+        "woodCost": 0,
+        "trainTicks": 6
+      },
+      "RANGED": {
+        "woodCost": 0,
+        "trainTicks": 6
+      },
+      "SIEGE": {
+        "meatCost": 60,
+        "woodCost": 100,
+        "trainTicks": 10
+      },
+      "BOSS": {
+        "hp": 30,
+        "damage": 4
+      }
+    },
+    "buildings": {
+      "BARRACKS": {
+        "buildTicks": 12
+      },
+      "TOWER": {
+        "hp": 200
+      }
+    }
+  },
+  "player": {
+    "hq": {
+      "id": "hq",
+      "type": "HQ",
+      "x": 5,
+      "y": 20
+    }
+  },
+  "enemy": {
+    "hq": {
+      "id": "enemy-hq",
+      "type": "HQ",
+      "x": 36,
+      "y": 20
+    },
+    "buildings": [
+      {
+        "id": "enemy-tower",
+        "type": "TOWER",
+        "x": 32,
+        "y": 20
+      },
+      {
+        "id": "mine-1",
+        "type": "MINE",
+        "x": 34,
+        "y": 19
+      },
+      {
+        "id": "mine-2",
+        "type": "MINE",
+        "x": 34,
+        "y": 20
+      },
+      {
+        "id": "mine-3",
+        "type": "MINE",
+        "x": 34,
+        "y": 21
+      },
+      {
+        "id": "mine-4",
+        "type": "MINE",
+        "x": 35,
+        "y": 20
+      }
+    ],
+    "units": [
+      {
+        "id": "guard-1",
+        "type": "MELEE",
+        "x": 37,
+        "y": 19,
+        "group": "hq-guard"
+      },
+      {
+        "id": "guard-2",
+        "type": "RANGED",
+        "x": 37,
+        "y": 21,
+        "group": "hq-guard"
+      },
+      {
+        "id": "raider-1",
+        "type": "MELEE",
+        "x": 21,
+        "y": 12,
+        "group": "wave-1"
+      },
+      {
+        "id": "raider-2",
+        "type": "MELEE",
+        "x": 21,
+        "y": 14,
+        "group": "wave-1"
+      },
+      {
+        "id": "raider-3",
+        "type": "MELEE",
+        "x": 22,
+        "y": 13,
+        "group": "wave-1"
+      }
+    ]
+  },
+  "groups": {
+    "hq-guard": {
+      "behavior": "guard",
+      "active": true,
+      "maxKills": 0
+    },
+    "wave-1": {
+      "behavior": "assault",
+      "active": false,
+      "maxKills": 2
+    }
+  },
+  "resources": [
+    {
+      "id": "wood-1",
+      "type": "WOOD",
+      "x": 9,
+      "y": 17,
+      "amount": 5000
+    },
+    {
+      "id": "meat-1",
+      "type": "MEAT",
+      "x": 12,
+      "y": 24,
+      "amount": 5000
+    }
+  ],
+  "bosses": [
+    {
+      "id": "boss-1",
+      "x": 18,
+      "y": 10
+    }
+  ],
+  "steps": [
+    {
+      "id": "setup",
+      "title": "Chuẩn bị",
+      "message": "Trong màn này bạn điều khiển quân bằng một chương trình Java nhỏ. Trước khi chơi, làm ba việc:\n1. Bật Desktop: mở PowerShell trong thư mục game, chạy lệnh dưới đây và để cửa sổ đó mở suốt lúc chơi. Desktop biên dịch và chạy code của bạn trên chính máy này.\n`.\\scripts\\start-desktop.ps1`\n2. Mở thư mục {student-bot-template} bằng IntelliJ (hoặc trình soạn thảo bất kỳ), rồi mở tệp {src/main/java/Main.java}. Mọi lệnh bạn viết nằm trong hàm `main(Bot bot)`.\n3. Viết code xong thì lưu tệp, sau đó bấm nút ▶ Chạy ở góc trên bên trái màn hình này. Lỗi biên dịch và dòng in ra hiện trong khung Kết quả chạy ngay dưới bản đồ.",
+      "mode": "continue",
+      "view": {
+        "x": 2,
+        "y": 17,
+        "w": 6,
+        "h": 6
+      },
+      "checks": [
+        "desktop"
+      ],
+      "ui": [
+        "run-code",
+        "run-panel"
+      ]
+    },
+    {
+      "id": "spawn-worker",
+      "title": "Thợ đầu tiên",
+      "message": "Lần chạy đầu tiên. Đây là Nhà chính của bạn, id là `\"hq\"`; Nhà chính chỉ tạo được Thợ. Trong {Main.java}, viết các dòng tô sáng vào trong hàm `main` (xóa các dòng cũ trong hàm đó), lưu tệp rồi bấm ▶ Chạy. Khung Kết quả chạy dưới bản đồ sẽ in \"Xin chào\" và Nhà chính tạo một Thợ có id `\"w1\"` ở ô bên phải.",
+      "example": "import com.antcolonywars.client.GameState;\nimport com.antcolonywars.core.*;\nimport com.antcolonywars.sdk.Bot;\nimport java.util.*;\nimport java.util.stream.*;\n\npublic final class Main {\n    public static void main(Bot bot) {\n+        System.out.println(\"Xin chào\");\n+        bot.select(\"hq\");\n+        bot.spawn(\"w1\", \"worker\", \"right\");\n    }\n}",
+      "hint": "Nhà chính chưa tạo được Thợ. Xem lỗi ở khung Kết quả chạy dưới bản đồ; kiểm tra đã lưu {Main.java}, id `\"hq\"` và loại `\"worker\"`.",
+      "mode": "code",
+      "view": {
+        "x": 2,
+        "y": 17,
+        "w": 6,
+        "h": 6
+      },
+      "highlight": [
+        "hq"
+      ],
+      "guide": [
+        "select",
+        "spawn-worker"
+      ],
+      "ui": [
+        "run-code"
+      ],
+      "done": {
+        "unitCount": {
+          "type": "WORKER",
+          "min": 1
+        }
+      }
+    },
+    {
+      "id": "build-without-wood",
+      "title": "Xây Trại lính",
+      "message": "Code vừa chạy vẫn còn trong {Main.java}: nếu bấm ▶ Chạy lần nữa, Nhà chính sẽ tạo Thợ thêm một lần. Mở ⚙ Cài đặt ở khung Kết quả chạy và bật ô \"Xóa code trong main sau khi chạy\" để Desktop tự làm trống hàm `main` sau mỗi lần chạy thành công; bản vừa chạy vẫn được lưu ở {target/last-run/Main.java}.\nGiờ tới việc chính: muốn có quân chiến đấu, đội cần một Trại lính (`\"barracks\"`). Chọn Thợ `\"w1\"` vừa tạo và cho nó xây Trại lính ở ô bên dưới.",
+      "example": "bot.select(\"w1\");\nbot.build(\"bk1\", \"barracks\", \"down\");",
+      "hint": "Thợ chưa nhận lệnh xây. Chọn đúng id của Thợ bằng `bot.select` rồi gọi `bot.build`.",
+      "mode": "code",
+      "view": {
+        "x": 2,
+        "y": 17,
+        "w": 6,
+        "h": 6
+      },
+      "guide": [
+        "build-barracks"
+      ],
+      "ui": [
+        "console-settings"
+      ],
+      "done": {
+        "rejected": {
+          "action": "BUILD",
+          "error": "INSUFFICIENT_RESOURCES"
+        }
+      }
+    },
+    {
+      "id": "harvest-wood",
+      "title": "Đi lấy gỗ",
+      "message": "Lệnh xây bị từ chối vì đội chưa có gỗ: Trại lính cần 150 gỗ. Bản đồ vừa mở rộng và lộ ra mỏ gỗ. Đưa Thợ đứng lên mỏ bằng `bot.go` rồi khai thác bằng `bot.mine` cho đủ 150 gỗ. Chỉ Thợ mới đứng được trên ô quặng.",
+      "example": "bot.select(\"w1\");\nfor (int i = 0; i < 3; i++) {\n    bot.go(\"up\");\n}\nfor (int i = 0; i < 3; i++) {\n    bot.go(\"right\");\n}\nfor (int i = 0; i < 6; i++) {\n    bot.mine();\n}",
+      "hint": "Chưa đủ 150 gỗ. Thợ phải đứng đúng trên ô mỏ gỗ mới khai thác được.",
+      "mode": "code",
+      "view": {
+        "x": 1,
+        "y": 15,
+        "w": 10,
+        "h": 10
+      },
+      "arrow": {
+        "x": 9,
+        "y": 17
+      },
+      "highlight": [
+        "wood-1"
+      ],
+      "guide": [
+        "go",
+        "mine-wood"
+      ],
+      "done": {
+        "resource": {
+          "type": "WOOD",
+          "min": 150
+        }
+      }
+    },
+    {
+      "id": "build-barracks",
+      "title": "Xây Trại lính",
+      "message": "Đủ gỗ rồi. Cho Thợ `\"w1\"` xây Trại lính ngay cạnh nó. Ô đặt công trình phải là đất trống, không đè lên mỏ; Thợ bận cho tới khi xây xong.",
+      "example": "bot.select(\"w1\");\nbot.build(\"bk1\", \"barracks\", \"down\");",
+      "hint": "Trại lính chưa xây xong. Kiểm tra ô cạnh Thợ còn trống, không phải mỏ, và đội còn đủ 150 gỗ.",
+      "mode": "code",
+      "view": {
+        "x": 1,
+        "y": 15,
+        "w": 10,
+        "h": 10
+      },
+      "guide": [
+        "build-barracks"
+      ],
+      "done": {
+        "buildingDone": "BARRACKS"
+      }
+    },
+    {
+      "id": "spawn-without-meat",
+      "title": "Xuất Kiếm sĩ",
+      "message": "Trại lính tạo Kiếm sĩ (`\"melee\"`), Cung thủ (`\"ranged\"`) và Xe nỏ (`\"siege\"`). Chọn Trại lính `\"bk1\"` rồi tạo một Kiếm sĩ.",
+      "example": "bot.select(\"bk1\");\nbot.spawn(\"m1\", \"melee\", \"right\");",
+      "hint": "Trại lính chưa nhận lệnh. Chọn `\"bk1\"` rồi gọi `bot.spawn`.",
+      "mode": "code",
+      "view": {
+        "x": 1,
+        "y": 15,
+        "w": 10,
+        "h": 10
+      },
+      "highlight": [
+        "bk1"
+      ],
+      "guide": [
+        "spawn-melee"
+      ],
+      "done": {
+        "rejected": {
+          "action": "SPAWN",
+          "error": "INSUFFICIENT_RESOURCES"
+        }
+      }
+    },
+    {
+      "id": "harvest-meat",
+      "title": "Đi lấy thịt",
+      "message": "Lệnh bị từ chối vì đội hết thịt: mỗi Kiếm sĩ cần 60 thịt. Bản đồ vừa lộ ra mỏ thịt ở phía dưới. Đưa Thợ tới mỏ thịt và khai thác cho đủ 120 thịt.",
+      "example": "bot.select(\"w1\");\nbot.go(\"right\");\nfor (int i = 0; i < 7; i++) {\n    bot.go(\"down\");\n}\nfor (int i = 0; i < 2; i++) {\n    bot.go(\"right\");\n}\nfor (int i = 0; i < 5; i++) {\n    bot.mine();\n}",
+      "hint": "Chưa đủ 120 thịt. Rê chuột lên Thợ và mỏ thịt để xem tọa độ, rồi tính số bước cho đúng.",
+      "mode": "code",
+      "view": {
+        "x": 1,
+        "y": 13,
+        "w": 14,
+        "h": 14
+      },
+      "arrow": {
+        "x": 12,
+        "y": 24
+      },
+      "highlight": [
+        "meat-1"
+      ],
+      "guide": [
+        "go",
+        "mine-meat"
+      ],
+      "done": {
+        "resource": {
+          "type": "MEAT",
+          "min": 120
+        }
+      }
+    },
+    {
+      "id": "spawn-melee",
+      "title": "Hai Kiếm sĩ",
+      "message": "Đủ thịt. Tạo hai Kiếm sĩ ở hai bên Trại lính; mỗi ô chỉ chứa một quân, và trừ Thợ ra không quân nào đứng được trên ô mỏ.",
+      "example": "bot.select(\"bk1\");\nbot.spawn(\"m1\", \"melee\", \"right\");\nbot.spawn(\"m2\", \"melee\", \"left\");",
+      "hint": "Chưa có đủ hai Kiếm sĩ. Ô xuất quân phải trống; thử hướng khác nếu ô đó đã có quân.",
+      "mode": "code",
+      "view": {
+        "x": 1,
+        "y": 13,
+        "w": 14,
+        "h": 14
+      },
+      "highlight": [
+        "bk1"
+      ],
+      "guide": [
+        "spawn-melee"
+      ],
+      "done": {
+        "unitCount": {
+          "type": "MELEE",
+          "min": 2
+        }
+      }
+    },
+    {
+      "id": "darkness",
+      "title": "Bóng tối",
+      "message": "Bản đồ vừa mở rộng, nhưng phần lớn chìm trong bóng tối. Mỗi phe chỉ thấy trong ánh đuốc của mình:\n1. Nhà chính và mọi công trình soi 10 ô.\n2. Thợ soi 7 ô; Kiếm sĩ và Cung thủ soi 4 ô; Xe nỏ soi 8 ô.\nVòng sáng quanh mỗi quân trên bản đồ cho biết nó soi tới đâu. Quân, Quái và mũi tên nằm ngoài vùng sáng thì bạn không thấy. Phía trên bên phải có một con Quái canh đường; bấm Tiếp tục để đi tìm nó.",
+      "mode": "continue",
+      "view": {
+        "x": 1,
+        "y": 7,
+        "w": 20,
+        "h": 22
+      },
+      "arrow": {
+        "x": 18,
+        "y": 10
+      }
+    },
+    {
+      "id": "fight-boss",
+      "title": "Đánh Quái",
+      "message": "Đưa hai Kiếm sĩ lên phía trên bên phải. Quái phát hiện quân trong 4 ô thì đuổi đánh. `bot.hit()` đánh địch gần nhất trong tầm; không có ai thì đứng yên một nhịp. Hạ con Quái để mở đường.\nCode dùng danh sách `List` để gọi cùng một việc cho nhiều quân; {Main.java} đã import sẵn `java.util.*` nên chỉ cần dán vào trong `main`.",
+      "example": "List<String> ids = new ArrayList<>();\nids.add(\"m1\");\nids.add(\"m2\");\nfor (String id : ids) {\n    bot.select(id);\n    for (int i = 0; i < 6; i++) {\n        bot.go(\"up\");\n    }\n    for (int i = 0; i < 6; i++) {\n        bot.go(\"right\");\n    }\n    for (int i = 0; i < 15; i++) {\n        bot.hit();\n    }\n}",
+      "hint": "Quái vẫn còn. Đi thêm lên phía trên bên phải cho tới khi thấy Quái trong vùng sáng, rồi gọi `bot.hit()` nhiều lần.",
+      "mode": "code",
+      "view": {
+        "x": 1,
+        "y": 7,
+        "w": 20,
+        "h": 22
+      },
+      "arrow": {
+        "x": 18,
+        "y": 10
+      },
+      "guide": [
+        "go",
+        "hit"
+      ],
+      "done": {
+        "destroyed": [
+          "boss-1"
+        ]
+      }
+    },
+    {
+      "id": "more-troops",
+      "title": "Chuẩn bị quân",
+      "message": "Đã hạ Quái! Trong bóng tối phía trước còn nhiều kẻ địch hơn. Đội vừa nhận thêm 300 thịt: tạo thêm 5 quân, cho đủ ít nhất 5 Kiếm sĩ và Cung thủ. Cung thủ (`\"ranged\"`) bắn xa 4 ô nhưng ít máu, nên đứng sau Kiếm sĩ. Mỗi quân mới ra ô bên phải Trại lính rồi lên xếp hàng; quân tạo trước đi xa hơn để nhường đường cho quân sau.",
+      "example": "List<String> ids = new ArrayList<>();\nids.add(\"m3\");\nids.add(\"m4\");\nids.add(\"r1\");\nids.add(\"r2\");\nids.add(\"r3\");\nfor (int k = 0; k < ids.size(); k++) {\n    String id = ids.get(k);\n    String type;\n    if (k < 2) {\n        type = \"melee\";\n    } else {\n        type = \"ranged\";\n    }\n    bot.select(\"bk1\");\n    bot.spawn(id, type, \"right\");\n    bot.select(id);\n    for (int i = 0; i < 5; i++) {\n        bot.go(\"up\");\n    }\n    for (int i = 0; i < 4 - k; i++) {\n        bot.go(\"right\");\n    }\n}",
+      "hint": "Chưa đủ 5 Kiếm sĩ và Cung thủ. Nếu hết thịt, cho Thợ khai thác thêm ở mỏ thịt.",
+      "mode": "code",
+      "view": {
+        "x": 1,
+        "y": 7,
+        "w": 20,
+        "h": 22
+      },
+      "highlight": [
+        "bk1"
+      ],
+      "guide": [
+        "spawn-melee",
+        "spawn-ranged"
+      ],
+      "grant": {
+        "wood": 0,
+        "meat": 300,
+        "sulfur": 0
+      },
+      "done": {
+        "unitCount": {
+          "type": "MELEE,RANGED",
+          "min": 5
+        }
+      }
+    },
+    {
+      "id": "enemy-wave",
+      "hiddenNext": true,
+      "title": "Địch tới từ bóng tối",
+      "message": "Phe địch kéo tới từ bóng tối bên phải: ba Kiếm sĩ! Chúng nhắm vào quân chiến đấu gần nhất. Đội vừa nhận 120 thịt: tạo thêm hai Cung thủ, cho chúng lên đứng cùng đội, rồi cả đội đánh trả bằng `bot.hit()`. Trận chỉ chạy tiếp khi bạn bấm ▶ Chạy, nên chuẩn bị đủ lệnh trước.",
+      "example": "bot.select(\"bk1\");\nbot.spawn(\"r4\", \"ranged\", \"right\");\nbot.select(\"r4\");\nfor (int i = 0; i < 4; i++) {\n    bot.go(\"up\");\n}\nbot.select(\"bk1\");\nbot.spawn(\"r5\", \"ranged\", \"right\");\nbot.select(\"r5\");\nfor (int i = 0; i < 3; i++) {\n    bot.go(\"up\");\n}\nList<String> army = new ArrayList<>();\narmy.add(\"m1\");\narmy.add(\"m2\");\narmy.add(\"m3\");\narmy.add(\"m4\");\narmy.add(\"r1\");\narmy.add(\"r2\");\narmy.add(\"r3\");\narmy.add(\"r4\");\narmy.add(\"r5\");\nfor (String id : army) {\n    bot.select(id);\n    for (int i = 0; i < 20; i++) {\n        bot.hit();\n    }\n}",
+      "hint": "Đợt địch chưa bị hạ hết. Quân địch còn sót sẽ đứng yên; đưa quân tới gần chúng rồi gọi `bot.hit()` nhiều lần. Quân đã chết thì tạo thêm ở Trại lính.",
+      "mode": "code",
+      "view": {
+        "x": 1,
+        "y": 5,
+        "w": 30,
+        "h": 30
+      },
+      "guide": [
+        "hit",
+        "spawn-ranged"
+      ],
+      "activate": [
+        "wave-1"
+      ],
+      "grant": {
+        "wood": 0,
+        "meat": 120,
+        "sulfur": 0
+      },
+      "done": {
+        "destroyed": [
+          "raider-1",
+          "raider-2",
+          "raider-3"
+        ]
+      }
+    },
+    {
+      "id": "hunt",
+      "title": "Truy lùng địch còn sót",
+      "message": "Vẫn còn quân địch đứng trong bóng tối, ngoài vùng sáng của đội nên bạn chưa thấy. Quân ta chỉ thấy địch ở gần mình, vì vậy phải tiến lên để tìm. Cho quân đứng đầu mỗi hàng đi sang phải, vì quân đi sau trong cùng hàng sẽ bị quân trước chắn; sau mỗi bước gọi `bot.hit()`: địch lọt vào tầm là đánh ngay, chưa có ai thì đứng một nhịp rồi đi tiếp.",
+      "example": "List<String> hunters = new ArrayList<>();\nhunters.add(\"m3\");\nhunters.add(\"r4\");\nhunters.add(\"r5\");\nfor (String id : hunters) {\n    bot.select(id);\n    for (int i = 0; i < 8; i++) {\n        bot.go(\"right\");\n        bot.hit();\n    }\n}",
+      "hint": "Địch vẫn còn trong bóng tối. Đi theo hướng mũi tên, sau mỗi bước gọi `bot.hit()`.",
+      "mode": "code",
+      "view": {
+        "x": 1,
+        "y": 5,
+        "w": 30,
+        "h": 30
+      },
+      "guide": [
+        "hit"
+      ],
+      "done": {
+        "destroyed": [
+          "raider-1",
+          "raider-2",
+          "raider-3"
+        ]
+      }
+    },
+    {
+      "id": "build-siege",
+      "title": "Xe nỏ",
+      "message": "Đã đẩy lui đợt tấn công. Phía trước là Tháp canh của địch, nên đội cần Xe nỏ (`\"siege\"`): chiếm 2×2 ô, đi chậm, bắn xa 6 ô và gây gấp đôi sát thương lên công trình. Đội vừa nhận 60 thịt và 100 gỗ; tạo một Xe nỏ ở 4 ô trống bên dưới Trại lính.",
+      "example": "bot.select(\"bk1\");\nbot.spawn(\"s1\", \"siege\", \"down\");",
+      "hint": "Chưa có Xe nỏ. Xe nỏ cần 4 ô trống liền nhau cạnh Trại lính; dời quân đang đứng đó đi hoặc thử hướng khác.",
+      "mode": "code",
+      "view": {
+        "x": 1,
+        "y": 5,
+        "w": 30,
+        "h": 30
+      },
+      "highlight": [
+        "bk1"
+      ],
+      "guide": [
+        "spawn-siege"
+      ],
+      "grant": {
+        "wood": 100,
+        "meat": 60,
+        "sulfur": 0
+      },
+      "done": {
+        "unitCount": {
+          "type": "SIEGE",
+          "min": 1
+        }
+      }
+    },
+    {
+      "id": "tower",
+      "title": "Tháp canh",
+      "message": "Tháp canh `\"enemy-tower\"` tự bắn mọi quân địch trong 5 ô. Xe nỏ bắn xa 6 ô, nên đứng cách tháp đúng 6 ô thì bắn được mà tháp không bắn tới. `bot.hit(x, y)` bắn vào ô chỉ định.",
+      "example": "bot.select(\"s1\");\nfor (int i = 0; i < 3; i++) {\n    bot.go(\"down\");\n}\nfor (int i = 0; i < 16; i++) {\n    bot.go(\"right\");\n}\nfor (int i = 0; i < 2; i++) {\n    bot.go(\"up\");\n}\nfor (int i = 0; i < 9; i++) {\n    bot.hit(32, 20);\n}",
+      "hint": "Tháp vẫn đứng. Đặt Xe nỏ cách tháp 6 ô (tính số ô ngang cộng số ô dọc) rồi gọi `bot.hit(32, 20)`.",
+      "mode": "code",
+      "view": null,
+      "arrow": {
+        "x": 32,
+        "y": 20
+      },
+      "highlight": [
+        "enemy-tower"
+      ],
+      "guide": [
+        "hit-cell"
+      ],
+      "done": {
+        "destroyed": [
+          "enemy-tower"
+        ]
+      }
+    },
+    {
+      "id": "march",
+      "title": "Tiến về Nhà chính địch",
+      "message": "Tháp đã đổ. Nhà chính địch `\"enemy-hq\"` ở mép phải bản đồ. Đội vừa nhận 60 thịt: tạo một Kiếm sĩ mới `\"m9\"` và đưa nó tới ô có mũi tên, ngay trước Nhà chính địch.",
+      "example": "bot.select(\"bk1\");\nbot.spawn(\"m9\", \"melee\", \"right\");\nbot.select(\"m9\");\nbot.go(\"down\");\nfor (int i = 0; i < 24; i++) {\n    bot.go(\"right\");\n}",
+      "hint": "Chưa tới nơi. Rê chuột lên quân để xem tọa độ, rồi tính số bước tới ô có mũi tên.",
+      "mode": "code",
+      "view": null,
+      "arrow": {
+        "x": 34,
+        "y": 19
+      },
+      "highlight": [
+        "enemy-hq"
+      ],
+      "guide": [
+        "go"
+      ],
+      "done": {
+        "any": [
+          {
+            "mineExploded": true
+          },
+          {
+            "unitInArea": {
+              "area": {
+                "x": 33,
+                "y": 18,
+                "w": 4,
+                "h": 5
+              },
+              "type": ""
+            }
+          }
+        ]
+      },
+      "grant": {
+        "wood": 0,
+        "meat": 60,
+        "sulfur": 0
+      }
+    },
+    {
+      "id": "destroy-hq",
+      "title": "Địa lôi và trận cuối",
+      "message": "Bùm! Đó là Địa lôi. Phe địch chôn mìn ẩn, bạn không nhìn thấy được; quân bất kỳ bước lên là nổ, gây 30 sát thương cho mọi thứ trong 3×3 ô. Xe nỏ bắn được Nhà chính từ xa mà không phải dẫm lên mìn. Hạ Nhà chính địch để thắng màn.",
+      "example": "bot.select(\"s1\");\nfor (int i = 0; i < 4; i++) {\n    bot.go(\"right\");\n}\nfor (int i = 0; i < 20; i++) {\n    bot.hit(36, 20);\n}",
+      "hint": "Nhà chính địch vẫn còn. Đưa Xe nỏ tới cách Nhà chính 6 ô rồi bắn `bot.hit(36, 20)`.",
+      "mode": "code",
+      "view": null,
+      "highlight": [
+        "enemy-hq"
+      ],
+      "guide": [
+        "hit-cell",
+        "build-mine"
+      ],
+      "done": {
+        "winner": true
+      }
+    }
+  ]
+}

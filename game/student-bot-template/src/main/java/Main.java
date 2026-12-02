@@ -1,12 +1,10 @@
+import com.antcolonywars.client.GameState;
+import com.antcolonywars.core.*;
 import com.antcolonywars.sdk.Bot;
+import java.util.*;
+import java.util.stream.*;
 
 public final class Main {
     public static void main(Bot bot) {
-        var state = bot.state().snapshot();
-        System.out.println("Revision đầu batch: " + state.revision());
-
-        bot.select("worker-blue");
-        bot.go(2);
-        bot.stay();
     }
 }

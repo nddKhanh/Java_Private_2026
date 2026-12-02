@@ -73,3 +73,40 @@ export function clampScroll(scroll: number, size: number, zoom: number): number 
 export function scrollToKeep(world: number, screen: number, size: number, zoom: number): number {
   return clampScroll(world - (screen - size / 2) / zoom - size / 2, size, zoom);
 }
+
+/** Room kept around the open area when the camera frames it, as a share of the area. */
+const FRAME_MARGIN = 1.15;
+
+export interface BoardFrame {
+  originX: number;
+  originY: number;
+  cellSize: number;
+}
+
+/**
+ * Zoom and scroll that show `area` in the square canvas of side `size` below its top `topShare`, which something
+ * else covers, never past `maxZoom`.
+ */
+export function areaCamera(
+  area: { x: number; y: number; w: number; h: number }, frame: BoardFrame, size: number, maxZoom: number,
+  topShare = 0,
+): { zoom: number; scrollX: number; scrollY: number } {
+  const free = size * (1 - topShare);
+  const zoom = clampZoom(Math.min(size / area.w, free / area.h) / (frame.cellSize * FRAME_MARGIN), maxZoom);
+  const centerX = frame.originX + (area.x + area.w / 2) * frame.cellSize;
+  const centerY = frame.originY + (area.y + area.h / 2) * frame.cellSize;
+  return {
+    zoom,
+    scrollX: scrollToKeep(centerX, size / 2, size, zoom),
+    scrollY: scrollToKeep(centerY, size - free / 2, size, zoom),
+  };
+}
+
+/** The resources a price asks for, meat first, leaving out the ones it does not need. */
+export function costParts(cost: { wood: number; meat: number; sulfur: number } | undefined):
+  Array<{ kind: 'MEAT' | 'WOOD' | 'SULFUR'; amount: number }> {
+  if (!cost) return [];
+  return ([['MEAT', cost.meat], ['WOOD', cost.wood], ['SULFUR', cost.sulfur]] as const)
+    .filter(([, amount]) => amount > 0)
+    .map(([kind, amount]) => ({ kind, amount }));
+}

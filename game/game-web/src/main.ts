@@ -2,14 +2,15 @@ import Phaser from 'phaser';
 import './fonts.css';
 import './style.css';
 import { BattleScene } from './BattleScene';
-import { canvasSize } from './boardStatus';
-import { addEntries, commandLabel, eventEntry, ENTITY_NAMES, filterEntries, iconSvg, keepsEvent, rejectionEntry, selectableSubject, type LogEntry, type LogFilter } from './commandLog';
+import { canvasSize, costParts } from './boardStatus';
+import { addEntries, commandLabel, entityKinds, eventEntry, eventLine, ENTITY_NAMES, filterEntries, hasPending, iconSvg, isPlayerCommand, keepsEvent, rejectionEntry, rejectionLine, selectableSubject, type LogEntry, type LogFilter } from './commandLog';
 import { GameSocket, type ConnectionStatus } from './GameSocket';
 import caveMap from './maps/hang-hai-canh.json';
 import { GUIDE_SECTIONS, type GuideIcon } from './commandGuide';
 import { modelDataUrl, type ModelKind } from './models';
 import { PALETTE } from './theme';
-import type { Account, LobbyView, MatchRuntime, MatchState, QueuedCommand, Session, StateUpdatedMessage } from './types';
+import { newGuideKeys, sameArea, tutorialCardHtml } from './tutorial';
+import type { Account, CommandRejection, Cost, GameEvent, LobbyView, MatchRuntime, MatchState, QueuedCommand, Session, StateUpdatedMessage, TutorialArea, TutorialStart, TutorialView } from './types';
 import { applyVision, FogMemory, type Fog } from './vision';
 
 const SAMPLE_MAP = `{
@@ -58,7 +59,7 @@ app.innerHTML = `
     </header>
     <main>
       <section id="auth" class="auth-layout">
-        <div class="hero-copy"><p class="eyebrow">SẢNH NGƯỜI CHƠI</p><h2>Đăng nhập để tạo hoặc tìm trận</h2><p>Mỗi tài khoản giữ một vị trí trong đội. Khi trận chạy, viết Main.java trong IDE, lưu rồi bấm Chạy để Desktop trên máy này gửi lệnh cho đội của bạn.</p></div>
+        <div class="hero-copy"><p class="eyebrow">SẢNH NGƯỜI CHƠI</p><h2>Đăng nhập để tạo hoặc tìm trận</h2><p>Mỗi tài khoản giữ một vị trí trong đội. Khi trận chạy, viết Main.java trong IDE, lưu rồi bấm Chạy để Desktop trên máy này gửi lệnh cho đội của bạn.</p><button class="start-tutorial" type="button">Chơi màn hướng dẫn</button><p class="muted-copy">Không cần tài khoản, chạy ngay trên máy này.</p></div>
         <div class="auth-grid">
           <form id="login-form" class="card form-stack"><div><p class="panel-label">ĐÃ CÓ TÀI KHOẢN</p><h3>Đăng nhập</h3></div><label>Tên đăng nhập<input name="username" autocomplete="username" required minlength="3" maxlength="32"></label><label>Mật khẩu<input name="password" type="password" autocomplete="current-password" required maxlength="72"></label><button type="submit">Đăng nhập</button><p class="form-message" data-message="login"></p></form>
           <form id="register-form" class="card form-stack"><div><p class="panel-label">NGƯỜI CHƠI MỚI</p><h3>Đăng ký</h3></div><label>Tên đăng nhập<input name="username" autocomplete="username" required minlength="3" maxlength="32"></label><label>Mật khẩu<input name="password" type="password" autocomplete="new-password" required maxlength="72"></label><button type="submit">Tạo tài khoản</button><p class="form-message" data-message="register"></p></form>
@@ -67,7 +68,7 @@ app.innerHTML = `
 
       <section id="dashboard" class="hidden">
         <div class="section-heading"><div><p class="eyebrow">TRUNG TÂM TRẬN ĐẤU</p><h2 id="welcome">Chọn cách vào trận</h2></div></div>
-        <div class="action-grid"><button id="show-create" class="action-card" type="button"><span class="action-icon">＋</span><strong>Tạo trận</strong><small>Nhập script bản đồ và mở phòng chờ mới.</small></button><button id="show-find" class="action-card" type="button"><span class="action-icon">⌕</span><strong>Tìm trận</strong><small>Nhập mã trận rồi chọn ô trống trong đội.</small></button></div>
+        <div class="action-grid"><button id="show-create" class="action-card" type="button"><span class="action-icon">＋</span><strong>Tạo trận</strong><small>Nhập script bản đồ và mở phòng chờ mới.</small></button><button id="show-find" class="action-card" type="button"><span class="action-icon">⌕</span><strong>Tìm trận</strong><small>Nhập mã trận rồi chọn ô trống trong đội.</small></button><button class="action-card start-tutorial" type="button"><span class="action-icon">?</span><strong>Màn hướng dẫn</strong><small>Học từng lệnh qua một trận chơi một mình.</small></button></div>
         <section class="card demo-strip"><div><p class="panel-label">TRẬN ĐANG CHẠY</p><p class="muted-copy">Có thể mở nhanh một trận để quan sát.</p></div><select id="match-select"><option value="match-default">Đang tải…</option></select><button id="watch-match" class="quiet-button" type="button">Xem trận</button></section>
       </section>
 
@@ -77,7 +78,7 @@ app.innerHTML = `
 
       <section id="waiting-room" class="hidden"><div class="section-heading"><div><p class="eyebrow">PHÒNG CHỜ</p><h2>Phòng <span id="waiting-code">—</span></h2><p id="waiting-status" class="muted-copy">Đang chờ chủ phòng bắt đầu.</p><div class="code-boxes"><div class="code-box"><span>MÃ TRẬN</span><strong id="waiting-match-code">—</strong><small>Người chơi khác nhập mã này ở Tìm trận để vào phòng.</small></div></div></div><button id="leave-waiting" class="quiet-button" type="button">Về sảnh</button></div><div id="team-grid" class="team-grid"></div><section class="card spectator-box"><div class="spectator-head"><p class="panel-label">GHẾ KHÁN GIẢ <span id="spectator-count"></span></p><button id="to-spectator" class="quiet-button hidden" type="button">Ra ghế khán giả</button></div><p id="spectator-list" class="muted-copy">Chưa có ai.</p></section><div class="waiting-actions"><button id="start-game" class="hidden" type="button">Bắt đầu trận đấu</button><button id="open-game" class="hidden" type="button">Mở bản đồ trận đấu</button><p class="form-message" data-message="waiting"></p></div></section>
 
-      <section id="arena" class="arena hidden"><div class="board-tools"><div class="tool-buttons"><button id="run-code" class="tool-button run-button hidden" type="button" title="Biên dịch và chạy Main.java đã lưu bằng Desktop trên máy này">▶ Chạy</button><button id="toggle-run" class="tool-button hidden" type="button" aria-expanded="false" aria-controls="run-panel">Kết quả chạy</button><button id="toggle-match" class="tool-button" type="button" aria-expanded="false" aria-controls="match-panel">Thông tin trận</button><button id="toggle-log" class="tool-button" type="button" aria-expanded="false" aria-controls="log-panel">Nhật ký lệnh <span id="log-count" class="log-count"></span></button><button id="toggle-guide" class="tool-button" type="button" aria-expanded="false" aria-controls="guide-panel">Hướng dẫn</button><label id="vision-view" class="tool-button vision-view hidden" title="Xem bản đồ như một đội nhìn thấy">Tầm nhìn<select id="vision-select"></select></label></div><section id="run-panel" class="panel floating-panel run-panel hidden"><p class="panel-label">KẾT QUẢ CHẠY</p><label class="run-folder">Thư mục project<input id="project-folder" type="text" spellcheck="false" placeholder="Mặc định: student-bot-template"></label><p id="run-status" class="run-status">Lưu Main.java rồi bấm Chạy.</p><pre id="run-output" class="run-output hidden"></pre></section><section id="match-panel" class="panel floating-panel match-panel hidden"><p class="panel-label">TRẬN ĐẤU</p><div class="status-row"><span>Trạng thái</span><strong id="match-status">Đang chờ</strong></div><div class="status-row"><span>Mã trận</span><strong id="match-code" class="code-value">—</strong></div><div class="status-row"><span>Tốc độ</span><select id="speed-select" class="speed-select" title="Chỉ chủ phòng đổi được tốc độ" disabled>${[1, 2, 3, 4, 5, 6, 7, 8].map((speed) => `<option value="${speed}">${speed} lệnh/giây</option>`).join('')}</select></div><div class="status-row"><span>Lượt cập nhật</span><strong id="revision">—</strong></div><div class="status-row"><span>Đội thắng</span><strong id="winner">—</strong></div><div class="status-row"><span>Nhịp mô phỏng</span><strong id="tick">—</strong></div></section><section id="log-panel" class="panel floating-panel log-panel hidden"><div class="log-head"><p class="panel-label">NHẬT KÝ LỆNH</p></div><div class="log-filters" role="group" aria-label="Lọc nhật ký"><label class="filter-chip"><input id="log-errors" type="checkbox">Chỉ lỗi</label></div><ol id="command-log" class="command-log"><li class="empty">Chưa có lệnh nào chạy.</li></ol></section><section id="guide-panel" class="panel floating-panel guide-panel hidden"><p class="panel-label">HƯỚNG DẪN LỆNH</p><p class="muted-copy">Viết trong <code>Main.main(Bot bot)</code>; chọn bot bằng <code>bot.select(...)</code> rồi gọi lệnh.</p><div id="guide-list"></div></section></div><div class="arena-heading"><div><p class="eyebrow">TRẬN TRỰC TIẾP</p><h2 id="arena-title">match-default</h2></div><button id="change-match" class="quiet-button" type="button">Về sảnh</button></div><div class="workspace"><section class="board-card" aria-label="Bản đồ trận đấu"><div id="game"></div><div class="zoom-controls" role="group" aria-label="Phóng to bản đồ"><button id="zoom-out" class="zoom-button" type="button" title="Thu nhỏ (-)" aria-label="Thu nhỏ">−</button><span id="zoom-level" class="zoom-level">100%</span><button id="zoom-in" class="zoom-button" type="button" title="Phóng to (+)" aria-label="Phóng to">+</button><button id="zoom-reset" class="zoom-button zoom-fit" type="button" title="Xem toàn bản đồ (0)">Vừa khung</button></div><p class="zoom-hint">Lăn chuột để phóng to · kéo để di chuyển bản đồ</p><div id="result-banner" class="result-banner hidden"></div></section><aside class="sidebar"><section class="panel"><p class="panel-label">TÀI NGUYÊN</p><div id="resources" class="resources empty">Chưa có dữ liệu trận.</div></section><section class="panel"><div class="side-head"><p id="side-label" class="panel-label">LỰC LƯỢNG</p><span id="unit-count" class="unit-count"></span></div><div id="forces" class="forces empty">Chưa có dữ liệu trận.</div><div id="queue-panel" class="queue-panel hidden"></div></section></aside></div></section>
+      <section id="arena" class="arena hidden"><aside id="tutorial-card" class="panel tutorial-card hidden" aria-live="polite"></aside><div class="board-tools"><div class="tool-buttons"><button id="run-code" class="tool-button run-button hidden" type="button" title="Biên dịch và chạy Main.java đã lưu bằng Desktop trên máy này">▶ Chạy</button><button id="toggle-match" class="tool-button" type="button" aria-expanded="false" aria-controls="match-panel">Thông tin trận</button><button id="toggle-log" class="tool-button" type="button" aria-expanded="false" aria-controls="log-panel">Nhật ký lệnh <span id="log-count" class="log-count"></span></button><button id="toggle-guide" class="tool-button" type="button" aria-expanded="false" aria-controls="guide-panel">Hướng dẫn</button><label id="vision-view" class="tool-button vision-view hidden" title="Xem bản đồ như một đội nhìn thấy">Tầm nhìn<select id="vision-select"></select></label></div><section id="match-panel" class="panel floating-panel match-panel hidden"><p class="panel-label">TRẬN ĐẤU</p><div class="status-row"><span>Trạng thái</span><strong id="match-status">Đang chờ</strong></div><div class="status-row"><span>Mã trận</span><strong id="match-code" class="code-value">—</strong></div><div class="status-row"><span>Tốc độ</span><select id="speed-select" class="speed-select" title="Chỉ chủ phòng đổi được tốc độ" disabled>${[1, 2, 3, 4, 5, 6, 7, 8].map((speed) => `<option value="${speed}">${speed} lệnh/giây</option>`).join('')}</select></div><div class="status-row"><span>Lượt cập nhật</span><strong id="revision">—</strong></div><div class="status-row"><span>Đội thắng</span><strong id="winner">—</strong></div><div class="status-row"><span>Nhịp mô phỏng</span><strong id="tick">—</strong></div></section><section id="log-panel" class="panel floating-panel log-panel hidden"><div class="log-head"><p class="panel-label">NHẬT KÝ LỆNH</p></div><div class="log-filters" role="group" aria-label="Lọc nhật ký"><label class="filter-chip"><input id="log-errors" type="checkbox">Chỉ lỗi</label></div><ol id="command-log" class="command-log"><li class="empty">Chưa có lệnh nào chạy.</li></ol></section><section id="guide-panel" class="panel floating-panel guide-panel hidden"><p class="panel-label">HƯỚNG DẪN LỆNH</p><p class="muted-copy">Viết trong <code>Main.main(Bot bot)</code>; chọn bot bằng <code>bot.select(...)</code> rồi gọi lệnh.</p><div id="guide-list"></div></section></div><div class="arena-heading"><div><p class="eyebrow">TRẬN TRỰC TIẾP</p><h2 id="arena-title">match-default</h2></div><button id="change-match" class="quiet-button" type="button">Về sảnh</button></div><div class="workspace"><div class="board-column"><section class="board-card" aria-label="Bản đồ trận đấu"><div id="game"></div><div class="zoom-controls" role="group" aria-label="Phóng to bản đồ"><button id="zoom-out" class="zoom-button" type="button" title="Thu nhỏ (-)" aria-label="Thu nhỏ">−</button><span id="zoom-level" class="zoom-level">100%</span><button id="zoom-in" class="zoom-button" type="button" title="Phóng to (+)" aria-label="Phóng to">+</button><button id="zoom-reset" class="zoom-button zoom-fit" type="button" title="Xem toàn bản đồ (0)">Vừa khung</button></div><p class="zoom-hint">Lăn chuột để phóng to · kéo để di chuyển bản đồ</p><div id="result-banner" class="result-banner hidden"></div></section><section id="run-panel" class="panel console-panel hidden" aria-live="polite"><div class="console-head"><p class="panel-label">KẾT QUẢ CHẠY</p><p id="run-status" class="run-status">Lưu Main.java rồi bấm ▶ Chạy.</p><details id="console-settings" class="console-settings"><summary>⚙ Cài đặt</summary><div class="console-settings-body"><label class="run-folder">Thư mục project<input id="project-folder" type="text" spellcheck="false" placeholder="Mặc định: student-bot-template"></label><label id="clear-main-option" class="run-clear" title="Sau mỗi lần chạy thành công, Desktop xóa code trong hàm main để lần sau không gửi lại cùng các lệnh; bản vừa chạy lưu ở target/last-run/Main.java."><input id="clear-main" type="checkbox">Xóa code trong main sau khi chạy</label><label class="run-clear"><input id="console-top" type="checkbox">Đặt khung Kết quả chạy lên trên bản đồ</label></div></details></div><pre id="run-output" class="run-output empty-output">Chưa chạy lần nào. Lỗi biên dịch và dòng in ra từ Main.java sẽ hiện ở đây.</pre></section></div><aside class="sidebar"><section class="panel"><p class="panel-label">TÀI NGUYÊN</p><div id="resources" class="resources empty">Chưa có dữ liệu trận.</div></section><section class="panel"><div class="side-head"><p id="side-label" class="panel-label">LỰC LƯỢNG</p><span id="unit-count" class="unit-count"></span></div><div id="forces" class="forces empty">Chưa có dữ liệu trận.</div><div id="queue-panel" class="queue-panel hidden"></div></section></aside></div></section>
     </main>
     <footer>Trạng thái trận đấu được xác nhận bởi Java server.</footer>
   </div>`;
@@ -88,6 +89,15 @@ const httpProtocol = window.location.protocol === 'https:' ? 'https' : 'http';
 /** Desktop listens only on this machine; the page talks to it directly. */
 const DESKTOP_URL = 'http://127.0.0.1:17321';
 const PROJECT_FOLDER_KEY = 'acw-project-folder';
+const CLEAR_MAIN_KEY = 'acw-clear-main';
+const CONSOLE_TOP_KEY = 'acw-console-top';
+/**
+ * The last run, followed in the console until its commands have all had their turn: pending while followed,
+ * queued once the server shows them waiting, how many failed, and lines that came before Desktop answered.
+ */
+const runWatch = {
+  pending: false, queued: false, failed: 0, waitingForDesktop: false, early: [] as Array<{ text: string; ok: boolean }>,
+};
 const socketBase = import.meta.env.VITE_GAME_WS_URL ?? `${socketProtocol}://${lanHost}:8080/game`;
 const httpBase = import.meta.env.VITE_GAME_HTTP_URL ?? `${httpProtocol}://${lanHost}:8080`;
 let battleScene = new BattleScene();
@@ -98,6 +108,9 @@ const logFilter: LogFilter = { errorsOnly: false };
 let renderedLog = '';
 let latestState: MatchState | null = null;
 let latestQueues: Record<string, QueuedCommand[]> = {};
+/** Type of every entity seen in this match, so console lines can still name one that has since died. */
+const knownKinds = new Map<string, string>();
+const kindOf = (id: string) => knownKinds.get(id);
 let selectedSubjectId: string | null = null;
 /** Rejections already flashed on the board; a later state may repeat them. */
 const seenRejections = new Set<string>();
@@ -117,6 +130,23 @@ let latestMessage: StateUpdatedMessage | null = null;
 let spectatorView = '';
 const fogMemory = new FogMemory();
 let maxUnitsPerTeam = 0;
+/** Prices under the open match's rules, shown beside each unit and building. */
+let costs: Record<string, Cost> = {};
+/** Match and token of this browser's tutorial, so it can be continued later. */
+const TUTORIAL_KEY = 'acw-tutorial';
+let tutorialMode = false;
+let tutorialView: TutorialView | null = null;
+/** Open area the camera last framed; undefined before the first tutorial state. */
+let tutorialArea: TutorialArea | null | undefined;
+let tutorialCommand = 0;
+/** Results of the current step's page checks, undefined while unknown. */
+const tutorialChecks: Record<string, boolean | undefined> = {};
+/** Guide calls already introduced in this browser's tutorial; kept so a reload does not replay them. */
+const INTRODUCED_KEY = 'acw-tutorial-introduced';
+/** Step whose new calls were last introduced, so each step plays its introduction once. */
+let introducedStep = '';
+let introRunning = false;
+let checkTimer: number | null = null;
 
 document.querySelector<HTMLTextAreaElement>('#map-script')!.value = SAMPLE_MAP;
 document.querySelector<HTMLSelectElement>('#map-preset')?.addEventListener('change', (event) => {
@@ -150,24 +180,47 @@ function bindForms(): void {
   document.querySelector('#open-game')?.addEventListener('click', () => {
     if (currentLobby) startMatch(currentLobby.matchCode, sessionToken);
   });
-  document.querySelector('#change-match')?.addEventListener('click', showDashboard);
+  document.querySelector('#change-match')?.addEventListener('click', leaveArena);
+  document.querySelectorAll('.start-tutorial').forEach((button) => button.addEventListener('click', () => void startTutorial(false)));
+  document.querySelector('#tutorial-card')?.addEventListener('click', (event) => void tutorialAction(event.target as HTMLElement));
   document.querySelector('#zoom-in')?.addEventListener('click', () => battleScene.zoomBy(1.25));
   document.querySelector('#zoom-out')?.addEventListener('click', () => battleScene.zoomBy(1 / 1.25));
   document.querySelector('#zoom-reset')?.addEventListener('click', () => battleScene.resetZoom());
   bindToggle('#toggle-match', '#match-panel');
   bindToggle('#toggle-log', '#log-panel');
-  bindToggle('#toggle-run', '#run-panel');
   const folder = document.querySelector<HTMLInputElement>('#project-folder');
   if (folder) {
     folder.value = window.localStorage.getItem(PROJECT_FOLDER_KEY) ?? '';
     folder.addEventListener('change', () => window.localStorage.setItem(PROJECT_FOLDER_KEY, folder.value.trim()));
   }
+  const clearMain = document.querySelector<HTMLInputElement>('#clear-main');
+  if (clearMain) {
+    clearMain.checked = window.localStorage.getItem(CLEAR_MAIN_KEY) === 'true';
+    clearMain.addEventListener('change', () => window.localStorage.setItem(CLEAR_MAIN_KEY, String(clearMain.checked)));
+  }
+  const consoleTop = document.querySelector<HTMLInputElement>('#console-top');
+  if (consoleTop) {
+    const place = () => document.querySelector('.board-column')?.classList.toggle('console-top', consoleTop.checked);
+    consoleTop.checked = window.localStorage.getItem(CONSOLE_TOP_KEY) === 'true';
+    place();
+    consoleTop.addEventListener('change', () => {
+      window.localStorage.setItem(CONSOLE_TOP_KEY, String(consoleTop.checked));
+      place();
+    });
+  }
   document.querySelector('#run-code')?.addEventListener('click', () => void runCode());
   bindToggle('#toggle-guide', '#guide-panel', 'guide-open');
+  // The guide docks under the tool buttons, which wrap onto a second row when Run shows.
+  const tools = document.querySelector<HTMLElement>('.tool-buttons');
+  if (tools) {
+    new ResizeObserver(() => document.documentElement.style.setProperty('--tools-height', `${tools.offsetHeight}px`))
+      .observe(tools);
+  }
   renderGuide(PALETTE.info);
   document.querySelector<HTMLSelectElement>('#vision-select')?.addEventListener('change', (event) => {
     spectatorView = (event.currentTarget as HTMLSelectElement).value;
     fogMemory.clear();
+    knownKinds.clear();
     if (latestMessage) drawBoard(latestMessage);
   });
   document.querySelector<HTMLSelectElement>('#speed-select')?.addEventListener('change', (event) => {
@@ -207,7 +260,8 @@ function renderGuide(color: string): void {
     const points = condition + (entry.details ?? []).map((point) => `<li>${escapeHtml(point)}</li>`).join('');
     const example = entry.example ? `<p class="guide-example">Ví dụ: <code>${escapeHtml(entry.example)}</code></p>` : '';
     const detail = points || example ? `<details><summary>Chi tiết</summary>${points ? `<ul>${points}</ul>` : ''}${example}</details>` : '';
-    return `<div class="guide-row">${guideIcon(entry.icon, color)}<div><code>${escapeHtml(entry.syntax)}</code><small>${escapeHtml(entry.purpose)}</small>${detail}</div></div>`;
+    const key = entry.key ? ` data-guide-entry="${escapeHtml(entry.key)}"` : '';
+    return `<div class="guide-row"${key}>${guideIcon(entry.icon, color)}<div><code>${escapeHtml(entry.syntax)}</code><small>${escapeHtml(entry.purpose)}</small>${detail}</div></div>`;
   }).join('')}</section>`).join('');
   list.addEventListener('click', (event) => {
     const target = (event.target as HTMLElement).closest<HTMLElement>('[data-guide-target]')?.dataset.guideTarget;
@@ -480,6 +534,13 @@ function startMatch(matchId: string, token: string): void {
   latestMessage = null;
   spectatorView = '';
   fogMemory.clear();
+  knownKinds.clear();
+  tutorialView = null;
+  tutorialArea = undefined;
+  watchChecks(null);
+  document.querySelectorAll('.tutorial-pulse').forEach((element) => element.classList.remove('tutorial-pulse'));
+  document.body.classList.toggle('tutorial-mode', tutorialMode);
+  document.querySelector('#tutorial-card')?.classList.add('hidden');
   const query = new URLSearchParams({ matchId });
   // No token, or the session of a lobby member without a team, watches as a spectator.
   if (token) query.set('token', token);
@@ -520,7 +581,12 @@ async function runCode(): Promise<void> {
   button.disabled = true;
   status.className = 'run-status';
   status.textContent = 'Đang biên dịch và chạy…';
-  output.classList.add('hidden');
+  output.className = 'run-output empty-output';
+  output.textContent = 'Đang chờ Desktop…';
+  // Commands can fail on the first tick, before Desktop answers; their lines wait and follow Desktop's output.
+  Object.assign(runWatch, { pending: true, queued: false, failed: 0, waitingForDesktop: true, early: [] });
+  // The console sits under the map; bring it into view so the result is seen without scrolling.
+  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   try {
     const response = await fetch(`${DESKTOP_URL}/run`, {
       method: 'POST',
@@ -530,29 +596,94 @@ async function runCode(): Promise<void> {
         matchId: arenaMatchId,
         token: arenaToken,
         projectDirectory: document.querySelector<HTMLInputElement>('#project-folder')?.value.trim() ?? '',
+        clearMain: document.querySelector<HTMLInputElement>('#clear-main')?.checked ?? false,
       }),
     });
     const result = await response.json() as { ok: boolean; output: string };
     status.classList.add(result.ok ? 'ok' : 'error');
-    status.textContent = result.ok ? 'Đã gửi lệnh.' : 'Có lỗi, xem chi tiết bên dưới.';
+    status.textContent = `${result.ok ? 'Đang chạy lệnh' : 'Có lỗi, xem chi tiết bên dưới'} · ${new Date().toLocaleTimeString('vi-VN')}`;
     output.textContent = result.output;
-    output.classList.toggle('hidden', !result.output);
-    output.classList.toggle('error', !result.ok);
-    if (!result.ok) openPanel('#toggle-run', panel);
+    output.className = `run-output${result.ok ? '' : ' error'}`;
+    runWatch.waitingForDesktop = false;
+    runWatch.pending = result.ok;
+    runWatch.early.forEach((line) => consoleLine(line.text, line.ok ? 'done' : 'error'));
+    if (!output.textContent) {
+      output.className = 'run-output empty-output';
+      output.textContent = result.ok ? 'Đang chờ lệnh tới lượt…' : 'Bot dừng mà không báo lỗi.';
+    }
+    if (result.ok && runWatch.failed > 0) {
+      status.className = 'run-status error';
+      status.textContent = 'Có lệnh bị từ chối, xem bên dưới';
+    }
   } catch {
+    Object.assign(runWatch, { pending: false, waitingForDesktop: false });
     status.classList.add('error');
-    status.textContent = 'Không kết nối được Desktop. Chạy .\\scripts\\start-desktop.ps1 trên máy này rồi bấm lại.';
-    openPanel('#toggle-run', panel);
+    status.textContent = 'Không kết nối được Desktop.';
+    output.className = 'run-output error';
+    output.textContent = 'Chạy .\\scripts\\start-desktop.ps1 trên máy này, chờ dòng "Desktop đã sẵn sàng" rồi bấm ▶ Chạy lại.';
   } finally {
     button.disabled = false;
   }
 }
 
-function openPanel(buttonSelector: string, panel: HTMLElement): void {
-  panel.classList.remove('hidden');
-  const button = document.querySelector<HTMLButtonElement>(buttonSelector);
-  button?.setAttribute('aria-expanded', 'true');
-  button?.classList.add('active');
+/**
+ * Adds a line to the run console and keeps the newest line in view; the same line right after itself becomes ×n.
+ */
+function consoleLine(text: string, kind: 'error' | 'done'): void {
+  const output = document.querySelector<HTMLElement>('#run-output');
+  if (!output) return;
+  if (output.classList.contains('empty-output')) {
+    output.classList.remove('empty-output');
+    output.textContent = '';
+  }
+  const last = output.lastElementChild as HTMLElement | null;
+  if (last?.dataset.text === text) {
+    const count = Number(last.dataset.count ?? '1') + 1;
+    last.dataset.count = String(count);
+    last.textContent = `${text} ×${count}`;
+  } else {
+    const line = document.createElement('span');
+    line.className = `console-line ${kind}`;
+    line.dataset.text = text;
+    line.textContent = text;
+    if (output.textContent) output.append('\n');
+    output.append(line);
+  }
+  output.scrollTop = output.scrollHeight;
+}
+
+/** Follows the last run: one line for each of the viewer's commands that ran or failed, then the final status. */
+function followRun(
+  events: readonly GameEvent[], rejections: readonly CommandRejection[], queues: Record<string, QueuedCommand[]>,
+): void {
+  if (!runWatch.pending) return;
+  const status = document.querySelector<HTMLElement>('#run-status');
+  const lines = [
+    ...events.filter((event) => event.actorTeamId === viewerTeamId && isPlayerCommand(event.action))
+      .map((event) => ({ text: eventLine(event, kindOf), ok: true })),
+    ...rejections.map((rejection) => ({ text: rejectionLine(rejection, kindOf), ok: false })),
+  ];
+  for (const line of lines) {
+    if (!line.ok) runWatch.failed++;
+    if (runWatch.waitingForDesktop) {
+      runWatch.early.push(line);
+      continue;
+    }
+    consoleLine(line.text, line.ok ? 'done' : 'error');
+    if (!line.ok && status) {
+      status.className = 'run-status error';
+      status.textContent = 'Có lệnh bị từ chối, xem bên dưới';
+    }
+  }
+  if (hasPending(queues)) {
+    runWatch.queued = true;
+  } else if (runWatch.queued && !runWatch.waitingForDesktop) {
+    runWatch.pending = false;
+    if (status && runWatch.failed === 0) {
+      status.className = 'run-status ok';
+      status.textContent = 'Mọi lệnh đã chạy xong';
+    }
+  }
 }
 
 /** Players see their faction's torchlight; a spectator sees everything unless a team is picked. */
@@ -564,7 +695,9 @@ function drawBoard(message: StateUpdatedMessage): void {
     const view = applyVision(state, team, message.vision);
     ({ state, fog } = fogMemory.merge(view.state, view.lit, team));
   }
-  battleScene.updateSnapshot(state, { viewerTeamId, queues: latestQueues, speed: message.speed, moveTicks: message.moveTicks, fog });
+  battleScene.updateSnapshot(state, {
+    viewerTeamId, queues: latestQueues, speed: message.speed, moveTicks: message.moveTicks, fog, vision: message.vision,
+  });
 }
 
 /** The torchlight picker shows only to spectators of a match with torchlight. */
@@ -600,26 +733,225 @@ async function api<T>(path: string, init: RequestInit = {}, authenticated = true
 function receiveState(message: StateUpdatedMessage): void {
   latestState = message.state;
   latestQueues = message.queues ?? {};
+  for (const [id, kind] of entityKinds(message.state)) knownKinds.set(id, kind);
   // The server knows which team this connection plays for; the forces and queue panels follow it.
   viewerTeamId = message.viewerTeamId ?? null;
   latestMessage = message;
   document.querySelector('#run-code')?.classList.toggle('hidden', viewerTeamId === null);
-  document.querySelector('#toggle-run')?.classList.toggle('hidden', viewerTeamId === null);
+  document.querySelector('#run-panel')?.classList.toggle('hidden', viewerTeamId === null);
   updateVisionSelect(message);
   drawBoard(message);
   const newRejections = (message.rejections ?? []).filter((rejection) => !seenRejections.has(rejection.commandId));
   newRejections.forEach((rejection) => seenRejections.add(rejection.commandId));
   battleScene.markRejected(newRejections.map((rejection) => rejection.subjectId));
+  if (viewerTeamId) followRun(message.events ?? [], newRejections, latestQueues);
   logEntries = addEntries(logEntries, [
+    ...(message.history?.events ?? []).filter((event) => keepsEvent(event, viewerTeamId)).map(eventEntry),
+    ...(message.history?.rejections ?? []).map((rejection) => rejectionEntry(rejection, viewerTeamId)),
     ...(message.events ?? []).filter((event) => keepsEvent(event, viewerTeamId)).map(eventEntry),
     ...(message.rejections ?? []).map((rejection) => rejectionEntry(rejection, viewerTeamId)),
   ]);
   const speedSelect = document.querySelector<HTMLSelectElement>('#speed-select');
   if (speedSelect && message.speed && document.activeElement !== speedSelect) speedSelect.value = String(message.speed);
   if (message.maxUnitsPerTeam) maxUnitsPerTeam = message.maxUnitsPerTeam;
+  if (message.costs) costs = message.costs;
   if (selectedSubjectId && !subjectExists(message.state, selectedSubjectId)) selectedSubjectId = null;
   updatePanel(message.state);
   updateLog();
+  showTutorial(message.tutorial ?? null);
+}
+
+/** Starts this browser's tutorial, or continues it unless `restart` is set; no account is needed. */
+async function startTutorial(restart: boolean): Promise<void> {
+  const saved = JSON.parse(window.localStorage.getItem(TUTORIAL_KEY) ?? '{}') as Partial<TutorialStart>;
+  try {
+    const started = await api<TutorialStart>('/api/tutorial', {
+      method: 'POST',
+      body: JSON.stringify({ matchId: saved.matchId ?? null, token: saved.token ?? null, restart }),
+    }, false);
+    window.localStorage.setItem(TUTORIAL_KEY, JSON.stringify({ matchId: started.matchId, token: started.token }));
+    // A new tutorial introduces every call again.
+    if (!started.resumed) window.localStorage.removeItem(INTRODUCED_KEY);
+    tutorialMode = true;
+    startMatch(started.matchId, started.token);
+    setText('#arena-title', 'Màn hướng dẫn');
+  } catch {
+    window.alert('Không mở được màn hướng dẫn. Kiểm tra server trên máy này đã chạy chưa.');
+  }
+}
+
+/** Leaves the arena: back to the lobby, or to the sign-in page when the tutorial was played without an account. */
+function leaveArena(): void {
+  const wasTutorial = tutorialMode;
+  tutorialMode = false;
+  document.body.classList.remove('tutorial-mode', 'tutorial-open');
+  if (wasTutorial && !currentAccount) {
+    gameSocket?.disconnect();
+    game?.destroy(true);
+    game = null;
+    setConnection('idle');
+    showScreen('auth');
+    return;
+  }
+  showDashboard();
+}
+
+/** Floating card, camera frame, arrow and highlights of the current tutorial step. */
+function showTutorial(view: TutorialView | null): void {
+  const card = document.querySelector<HTMLElement>('#tutorial-card');
+  const wasOpen = document.body.classList.contains('tutorial-open');
+  tutorialView = view;
+  if (!card) return;
+  card.classList.toggle('hidden', !view);
+  // The card is a column beside the page; the board needs a new size once the page moves aside.
+  if (document.body.classList.toggle('tutorial-open', Boolean(view)) !== wasOpen) window.dispatchEvent(new Event('resize'));
+  if (!view) {
+    watchChecks(null);
+    return;
+  }
+  const guide = new Map(GUIDE_SECTIONS.flatMap((section) => section.entries)
+    .filter((entry) => entry.key)
+    .map((entry) => [entry.key!, entry.syntax] as [string, string]));
+  watchChecks(view);
+  document.querySelectorAll('.tutorial-pulse').forEach((element) => {
+    if (!view.waiting || !view.ui.includes(element.id)) element.classList.remove('tutorial-pulse');
+  });
+  if (view.waiting) view.ui.forEach((id) => document.getElementById(id)?.classList.add('tutorial-pulse'));
+  const html = tutorialCardHtml(view, guide, tutorialChecks);
+  if (card.dataset.html !== html) {
+    card.dataset.html = html;
+    card.innerHTML = html;
+  }
+  if (!sameArea(tutorialArea, view.view)) {
+    const first = tutorialArea === undefined;
+    tutorialArea = view.view;
+    if (view.view) battleScene.focusArea(view.view, !first);
+    else if (!first) battleScene.resetZoom();
+  }
+  battleScene.setTutorialMarks(view.finished ? null : view.arrow, view.finished ? [] : view.highlight);
+  if (view.waiting && !view.finished && introducedStep !== `${arenaMatchId}:${view.id}`) {
+    introducedStep = `${arenaMatchId}:${view.id}`;
+    const seen = new Set(JSON.parse(window.localStorage.getItem(INTRODUCED_KEY) ?? '[]') as string[]);
+    const fresh = newGuideKeys(view.guide, seen);
+    if (fresh.length) void introduceCalls(fresh);
+  }
+}
+
+/**
+ * Introduces calls the player meets for the first time like a film scene: the screen darkens between letterbox
+ * bars, the guide opens at each call in turn and a light closes in on it with a caption, until "Đã hiểu".
+ */
+async function introduceCalls(keys: string[]): Promise<void> {
+  if (introRunning) return;
+  introRunning = true;
+  const panel = document.querySelector<HTMLElement>('#guide-panel');
+  const guideWasOpen = panel ? !panel.classList.contains('hidden') : false;
+  if (!guideWasOpen) document.querySelector<HTMLButtonElement>('#toggle-guide')?.click();
+  const stage = document.createElement('div');
+  stage.className = 'intro-stage';
+  stage.innerHTML = '<div class="intro-bar top"></div><div class="intro-bar bottom"></div><div class="intro-light"></div>'
+    + '<div class="intro-caption" role="dialog" aria-live="assertive"></div>';
+  document.body.append(stage);
+  const light = stage.querySelector<HTMLElement>('.intro-light')!;
+  const caption = stage.querySelector<HTMLElement>('.intro-caption')!;
+  const entries = new Map(GUIDE_SECTIONS.flatMap((section) => section.entries).filter((entry) => entry.key)
+    .map((entry) => [entry.key!, entry]));
+  const seen = new Set(JSON.parse(window.localStorage.getItem(INTRODUCED_KEY) ?? '[]') as string[]);
+  await nextFrame();
+  stage.classList.add('playing');
+  for (const [index, key] of keys.entries()) {
+    const row = document.querySelector<HTMLElement>(`[data-guide-entry="${CSS.escape(key)}"]`);
+    const entry = entries.get(key);
+    if (!row || !entry) continue;
+    row.scrollIntoView({ block: 'center' });
+    // The light starts over the whole screen and closes in on the call.
+    light.classList.remove('focused');
+    Object.assign(light.style, { left: '0px', top: '0px', width: `${window.innerWidth}px`, height: `${window.innerHeight}px` });
+    caption.classList.remove('shown');
+    await wait(index === 0 ? 450 : 150);
+    const box = row.getBoundingClientRect();
+    Object.assign(light.style, {
+      left: `${box.left - 8}px`, top: `${box.top - 6}px`, width: `${box.width + 16}px`, height: `${box.height + 12}px`,
+    });
+    light.classList.add('focused');
+    caption.innerHTML = `<p class="intro-label">LỆNH MỚI${keys.length > 1 ? ` · ${index + 1}/${keys.length}` : ''}</p>`
+      + `<code>${escapeHtml(entry.syntax)}</code><p>${escapeHtml(entry.purpose)}</p>`
+      + `${entry.condition ? `<p class="intro-condition">${escapeHtml(entry.condition)}</p>` : ''}`
+      + '<p class="intro-tip">Lệnh này luôn có trong bảng Hướng dẫn ở góc trên bên phải.</p>'
+      + '<button type="button" class="intro-ok">Đã hiểu</button>';
+    const captionTop = Math.min(window.innerHeight - 260, box.bottom + 18);
+    Object.assign(caption.style, { left: `${Math.max(16, box.left - 470)}px`, top: `${Math.max(16, captionTop)}px` });
+    await wait(700);
+    caption.classList.add('shown');
+    await new Promise<void>((resolve) => caption.querySelector('.intro-ok')?.addEventListener('click', () => resolve(), { once: true }));
+    seen.add(key);
+    window.localStorage.setItem(INTRODUCED_KEY, JSON.stringify([...seen]));
+  }
+  stage.classList.remove('playing');
+  await wait(400);
+  stage.remove();
+  if (!guideWasOpen) document.querySelector<HTMLButtonElement>('#toggle-guide')?.click();
+  introRunning = false;
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
+function nextFrame(): Promise<void> {
+  return new Promise((resolve) => window.requestAnimationFrame(() => resolve()));
+}
+
+/** Asks Desktop every two seconds whether it runs, while the step waits on that check. */
+function watchChecks(view: TutorialView | null): void {
+  const needed = Boolean(view?.waiting && view.checks.includes('desktop'));
+  if (!needed) {
+    if (checkTimer !== null) window.clearInterval(checkTimer);
+    checkTimer = null;
+    return;
+  }
+  if (checkTimer !== null) return;
+  const check = async () => {
+    const running = await fetch(`${DESKTOP_URL}/status`).then((response) => response.ok).catch(() => false);
+    if (tutorialChecks.desktop === running) return;
+    tutorialChecks.desktop = running;
+    showTutorial(tutorialView);
+  };
+  void check();
+  checkTimer = window.setInterval(() => void check(), 2000);
+}
+
+async function tutorialAction(target: HTMLElement): Promise<void> {
+  const guideKey = target.closest<HTMLElement>('[data-guide-key]')?.dataset.guideKey;
+  if (guideKey) return showGuideEntry(guideKey);
+  const action = target.closest<HTMLElement>('[data-tutorial]')?.dataset.tutorial;
+  const copyText = target.closest<HTMLElement>('[data-copy]')?.dataset.copy ?? tutorialView?.example;
+  if (action === 'copy' && copyText) {
+    await navigator.clipboard?.writeText(copyText).catch(() => undefined);
+    target.textContent = 'Đã chép';
+  } else if (action === 'continue' || action === 'retry') {
+    gameSocket?.send({
+      type: action === 'continue' ? 'TUTORIAL_CONTINUE' : 'TUTORIAL_RETRY',
+      matchId: arenaMatchId,
+      commandId: `tutorial-${Date.now()}-${++tutorialCommand}`,
+    });
+  } else if (action === 'restart') {
+    await startTutorial(true);
+  } else if (action === 'leave') {
+    leaveArena();
+  }
+}
+
+/** Opens the guide panel at one call and makes it blink, so the player learns where to look it up later. */
+function showGuideEntry(key: string): void {
+  const panel = document.querySelector<HTMLElement>('#guide-panel');
+  if (panel?.classList.contains('hidden')) document.querySelector<HTMLButtonElement>('#toggle-guide')?.click();
+  const row = document.querySelector<HTMLElement>(`[data-guide-entry="${CSS.escape(key)}"]`);
+  if (!row) return;
+  row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  row.classList.remove('guide-flash');
+  void row.offsetWidth;
+  row.classList.add('guide-flash');
 }
 
 /** Only the viewer's own units, headquarters and buildings open their queue; anything else closes it. */
@@ -728,10 +1060,14 @@ function updatePanel(state: MatchState): void {
       .join('');
 }
 
-/** Model, Vietnamese name with the English one beside it, and a count on the right. */
+/** Model, Vietnamese name with the English one beside it, its price under it, and a count on the right. */
 function entityRow(kind: ModelKind, color: string, count: number): string {
   const name = ENTITY_NAMES[kind] ?? { vi: kind, en: kind };
-  return `<div class="entity-row"><img src="${modelDataUrl(kind, color)}" alt="" width="34" height="34"><span><strong>${escapeHtml(name.vi)}</strong> <small>(${escapeHtml(name.en)})</small></span><b>${count}</b></div>`;
+  const parts = costParts(costs[kind]);
+  const price = parts.length
+    ? `<span class="entity-price" title="Giá">${parts.map((part) => `<span><img src="${modelDataUrl(part.kind, PALETTE.info)}" alt="${escapeHtml(ENTITY_NAMES[part.kind]?.vi ?? part.kind)}" width="16" height="16">${part.amount}</span>`).join('')}</span>`
+    : '';
+  return `<div class="entity-row"><img src="${modelDataUrl(kind, color)}" alt="" width="34" height="34"><span><strong>${escapeHtml(name.vi)}</strong> <small>(${escapeHtml(name.en)})</small>${price}</span><b>${count}</b></div>`;
 }
 
 function updateLog(): void {
