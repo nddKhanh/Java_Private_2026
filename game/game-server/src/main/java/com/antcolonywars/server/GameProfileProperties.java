@@ -76,10 +76,24 @@ public record GameProfileProperties(
         }
     }
 
-    /** Torchlight radius in cells: every building and headquarters, and each unit type; types left out give no light. */
-    public record Vision(int buildings, Map<UnitType, Integer> units) {
+    /**
+     * Torchlight radius in cells. buildings: every building type not listed in buildingTypes; headquarters: every
+     * headquarters, buildings when left out; units: each unit type, and types left out give no light.
+     */
+    public record Vision(
+            int buildings, Integer headquarters, Map<BuildingType, Integer> buildingTypes, Map<UnitType, Integer> units
+    ) {
         public Vision {
+            buildingTypes = buildingTypes == null ? Map.of() : Map.copyOf(buildingTypes);
             units = units == null ? Map.of() : Map.copyOf(units);
+        }
+
+        public int headquartersRadius() {
+            return headquarters == null ? buildings : headquarters;
+        }
+
+        public int building(BuildingType type) {
+            return buildingTypes.getOrDefault(type, buildings);
         }
 
         public int unit(String type) {

@@ -227,8 +227,8 @@ public class LobbyService {
         if (currentTeam(matchCode, account.id()).isEmpty()) {
             throw new ApiException(HttpStatus.FORBIDDEN, "NOT_IN_MATCH", "Join the match before opening its lobby");
         }
-        List<TeamView> teams = jdbcTemplate.query(
-                "SELECT team_id, display_name, color FROM game_lobby_team WHERE match_code = ? ORDER BY team_id",
+        List<TeamView> teams = new java.util.ArrayList<>(jdbcTemplate.query(
+                "SELECT team_id, display_name, color FROM game_lobby_team WHERE match_code = ?",
                 (resultSet, rowNumber) -> {
                     String teamId = resultSet.getString("team_id");
                     return new TeamView(
@@ -237,7 +237,8 @@ public class LobbyService {
                     );
                 },
                 matchCode
-        );
+        ));
+        teams.sort(java.util.Comparator.comparing(TeamView::teamId, LobbyService::compareTeamIds));
         return new LobbyView(
                 lobby.matchCode(), lobby.status(), account.id(),
                 lobby.ownerAccountId().equals(account.id()), teams, members(matchCode, null)
@@ -360,6 +361,18 @@ public class LobbyService {
             throw new IllegalStateException("Cannot deserialize map setup", exception);
         }
     }
+
+    /** Orders TEAM_2 before TEAM_10: the number at the end of an id counts as a number. */
+    static int compareTeamIds(String first, String second) {
+        java.util.regex.Matcher a = TRAILING_NUMBER.matcher(first);
+        java.util.regex.Matcher b = TRAILING_NUMBER.matcher(second);
+        if (a.matches() && b.matches() && a.group(1).equals(b.group(1))) {
+            return Long.compare(Long.parseLong(a.group(2)), Long.parseLong(b.group(2)));
+        }
+        return first.compareTo(second);
+    }
+
+    private static final java.util.regex.Pattern TRAILING_NUMBER = java.util.regex.Pattern.compile("(.*?)(\\d{1,18})");
 
     private record LobbyRow(
             String matchCode, String ownerAccountId, String setupJson,

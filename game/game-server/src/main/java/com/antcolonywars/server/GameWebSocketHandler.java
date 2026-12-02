@@ -41,7 +41,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 @Component
 public class GameWebSocketHandler extends TextWebSocketHandler {
-    public static final int SCHEMA_VERSION = 9;
+    public static final int SCHEMA_VERSION = 10;
 
     private final MatchRegistry matchRegistry;
     private final ObjectMapper objectMapper;
@@ -50,6 +50,11 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     /** Null where no tutorial runs, such as in unit tests. */
     private final TutorialService tutorialService;
     private final Set<WebSocketSession> sessions = ConcurrentHashMap.newKeySet();
+    /** Session attribute holding the terrain rows last sent on that connection. */
+    private static final String SENT_TERRAIN_ATTRIBUTE = "sentTerrain";
+    /** Torchlight of each faction for the state last sent, so one update computes it once per faction. */
+    private MatchState visionState;
+    private final Map<Set<String>, VisionFilter.View> visionViews = new java.util.HashMap<>();
 
     @Autowired
     public GameWebSocketHandler(
@@ -80,7 +85,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     @Override
     public synchronized void afterConnectionEstablished(WebSocketSession session) throws Exception {
         sessions.add(session);
-        sendState(session, coordinator(session).state(), List.of(), List.of(), true);
+        sendState(session, coordinator(session).state(), List.of(), List.of(), true, List.of());
     }
 
     @Override
@@ -267,7 +272,8 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                 result.state(),
                 session -> !result.events().isEmpty() || rejectedTeams.contains(teamId(session)),
                 result.events(),
-                result.rejections()
+                result.rejections(),
+                result.explosions()
         );
     }
 
@@ -388,6 +394,17 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             List<GameEvent> events,
             List<CommandRejection> rejections
     ) {
+        broadcast(state, audience, events, rejections, List.of());
+    }
+
+    /** explosions are the cells of the mines that blew up, shown to everybody: hidden mines included. */
+    private void broadcast(
+            MatchState state,
+            java.util.function.Predicate<WebSocketSession> audience,
+            List<GameEvent> events,
+            List<CommandRejection> rejections,
+            List<com.antcolonywars.core.Position> explosions
+    ) {
         sessions.removeIf(session -> {
             if (!session.isOpen()) {
                 return true;
@@ -397,7 +414,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                 return false;
             }
             try {
-                sendState(session, state, events, rejections);
+                sendState(session, state, events, rejections, false, explosions);
                 return false;
             } catch (IOException | IllegalStateException exception) {
                 // The socket closed after the isOpen check; drop it and keep serving the others.
@@ -422,7 +439,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             List<GameEvent> events,
             List<CommandRejection> rejections
     ) throws IOException {
-        sendState(session, state, events, rejections, false);
+        sendState(session, state, events, rejections, false, List.of());
     }
 
     /** withHistory adds the match's recent command log, for a viewer who has just connected. */
@@ -431,7 +448,8 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             MatchState state,
             List<GameEvent> events,
             List<CommandRejection> rejections,
-            boolean withHistory
+            boolean withHistory,
+            List<com.antcolonywars.core.Position> explosions
     ) throws IOException {
         String viewerTeamId = teamId(session);
         Map<String, List<QueuedCommandView>> queues = new LinkedHashMap<>();
@@ -447,9 +465,11 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
         java.util.Set<String> hidden = new java.util.HashSet<>();
         java.util.Set<String> dimResources = java.util.Set.of();
         MatchState visible = state;
+        boolean[][] lit = null;
         if (viewerTeamId != null && vision != null) {
-            VisionFilter.View view = VisionFilter.apply(state, viewerTeamId, vision);
+            VisionFilter.View view = visionView(state, viewerTeamId);
             visible = view.state();
+            lit = view.lit();
             hidden.addAll(view.hiddenIds());
             dimResources = view.dimResourceIds();
         }
@@ -471,6 +491,20 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                 coordinator.maxUnitsPerTeam(), coordinator.moveTicks(), vision, coordinator.costs(),
                 tutorial(state.matchId()).map(TutorialDirector::view).orElse(null)
         ));
+        // Terrain is large on big maps and rarely changes: it goes out once per connection and again only when it
+        // changes, such as when a tutorial step opens more of the map. A state without it keeps the last one.
+        if (session.getAttributes().get(SENT_TERRAIN_ATTRIBUTE) == state.terrain()
+                && payload.path("state") instanceof ObjectNode stateNode) {
+            stateNode.remove("terrain");
+        }
+        session.getAttributes().put(SENT_TERRAIN_ATTRIBUTE, state.terrain());
+        if (!explosions.isEmpty()) {
+            payload.set("explosions", objectMapper.valueToTree(explosions));
+        }
+        if (lit != null) {
+            // The page cannot work the light out itself: buildings the player has not seen also block it.
+            payload.set("lit", objectMapper.valueToTree(VisionFilter.runs(lit)));
+        }
         if (withHistory) {
             MatchCoordinator.Log log = coordinator.recentLog();
             ObjectNode history = payload.putObject("history");
@@ -507,6 +541,15 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             }
         }
         send(session, payload);
+    }
+
+    private VisionFilter.View visionView(MatchState state, String viewerTeamId) {
+        if (state != visionState) {
+            visionState = state;
+            visionViews.clear();
+        }
+        return visionViews.computeIfAbsent(VisionFilter.factionTeams(state, viewerTeamId),
+                faction -> VisionFilter.apply(state, viewerTeamId, vision));
     }
 
     private String factionOf(MatchState state, String teamId) {

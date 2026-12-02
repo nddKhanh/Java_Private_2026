@@ -32,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class TutorialDirectorTest {
     private static final String PLAYER = TutorialScenario.PLAYER_TEAM;
 
+    private TutorialScenario scenario;
     private MatchCoordinator coordinator;
     private TutorialDirector director;
     private int nextId;
@@ -39,10 +40,32 @@ class TutorialDirectorTest {
     @BeforeEach
     void setUp() throws IOException {
         ObjectMapper objectMapper = new ObjectMapper();
-        TutorialScenario scenario = TutorialScenario.load(objectMapper);
+        scenario = TutorialScenario.load(objectMapper);
         coordinator = new MatchCoordinator(scenario.setup("tutorial-test", scenario.ruleSet(
                 objectMapper, serverRules(), 250)));
         director = new TutorialDirector(scenario, coordinator, "token");
+    }
+
+    @Test
+    void hiddenCellsAreTheClosedGroundBesideTheOpenArea() {
+        TutorialScenario.Area view = director.view().view();
+        List<TutorialScenario.Cell> hidden = director.view().hiddenCells();
+
+        assertFalse(hidden.isEmpty());
+        for (TutorialScenario.Cell cell : hidden) {
+            assertFalse(view.contains(cell.x(), cell.y()));
+            assertTrue(view.contains(cell.x() - 1, cell.y()) || view.contains(cell.x() + 1, cell.y())
+                    || view.contains(cell.x(), cell.y() - 1) || view.contains(cell.x(), cell.y() + 1));
+            assertTrue(scenario.terrain().get(cell.y()).charAt(cell.x()) != Terrain.BLOCKED);
+        }
+        // Real rock beside the open area keeps its wall, so it is never hidden.
+        for (int y = view.y(); y < view.y() + view.h(); y++) {
+            for (int x : new int[] {view.x() - 1, view.x() + view.w()}) {
+                if (x >= 0 && x < scenario.size() && scenario.terrain().get(y).charAt(x) == Terrain.BLOCKED) {
+                    assertFalse(hidden.contains(new TutorialScenario.Cell(x, y)));
+                }
+            }
+        }
     }
 
     @Test

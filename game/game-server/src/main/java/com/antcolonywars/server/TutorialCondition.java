@@ -36,7 +36,11 @@ public record TutorialCondition(
     public record Rejected(String action, String error) {
     }
 
-    public record UnitInArea(TutorialScenario.Area area, String type) {
+    /** At least min living units of the player of the type (any when empty) inside the area; min defaults to 1. */
+    public record UnitInArea(TutorialScenario.Area area, String type, Integer min) {
+        int least() {
+            return min == null ? 1 : min;
+        }
     }
 
     /** What happened since the step started, besides the current state. */
@@ -70,7 +74,8 @@ public record TutorialCondition(
             return false;
         }
         if (unitInArea != null && playerUnits(state, player, unitInArea.type()).stream()
-                .noneMatch(unit -> unitInArea.area().contains(unit.position().x(), unit.position().y()))) {
+                .filter(unit -> unitInArea.area().contains(unit.position().x(), unit.position().y()))
+                .count() < unitInArea.least()) {
             return false;
         }
         if (destroyed != null && destroyed.stream().anyMatch(id -> standing(state, id))) {

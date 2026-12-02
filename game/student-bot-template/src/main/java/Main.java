@@ -6,5 +6,6 @@ import java.util.stream.*;
 
 public final class Main {
     public static void main(Bot bot) {
+        
     }
 }

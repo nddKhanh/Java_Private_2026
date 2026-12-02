@@ -4,13 +4,13 @@ import {
   type EntityGroup, type EntitySnapshot,
 } from './boardDiff';
 import {
-  areaCamera, BASE_CANVAS, botLight, clampScroll, clampZoom, coordinateStep, hpColor, hpRatio, maxZoom, REJECT_FLASH_MS,
-  screenAt, scrollToKeep, worldAt, type BotLight,
+  areaCamera, BASE_CANVAS, botLight, clampScroll, clampZoom, coordinateStep, groundAt, HIDDEN_CELL, hpColor, hpRatio,
+  maxZoom, REJECT_FLASH_MS, screenAt, scrollToKeep, worldAt, type BotLight,
 } from './boardStatus';
 import { entityName } from './commandLog';
 import { modelDataUrl, modelKey, type ModelKind } from './models';
 import { BOARD, FONT_FAMILY, FONT_WEIGHTS, hexNumber, PALETTE } from './theme';
-import type { Fog, VisionRules } from './vision';
+import { blockers, lightFrom, type Fog, type VisionRules } from './vision';
 import type { MatchState, QueuedCommand, Team, TutorialArea } from './types';
 
 /** Board geometry in world coordinates; it only changes with the map size or the canvas size. */
@@ -33,6 +33,8 @@ export interface ViewerOverlay {
   fog?: Fog | null;
   /** Light radius of each unit type, drawn as a glow around the viewer's units. */
   vision?: VisionRules | null;
+  /** Closed tutorial cells beside the open area that are not real rock; drawn plain, without a wall. */
+  hiddenCells?: Array<{ x: number; y: number }>;
 }
 
 /** One entity as the board draws it: model, footprint in cells, health and owner. */
@@ -92,6 +94,21 @@ interface EntityView {
   tween: Phaser.Tweens.Tween | null;
 }
 
+/** Cells x0..x1-1 by y0..y1-1. */
+interface CellWindow {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+/** Largest side of the baked ground texture, in pixels; GPUs take at least 4096. */
+const MAX_GROUND_TEXTURE = 4096;
+/** Sides of a pebble or rock speck; a few pixels wide, it looks round with eight. */
+const PEBBLE_SIDES = 8;
+/** Quiet time after the last zoom change before the ground is baked again at the new zoom. */
+const GROUND_REBAKE_MS = 160;
+
 interface CoordinateLabel {
   axis: 'column' | 'row';
   index: number;
@@ -148,7 +165,11 @@ export class BattleScene extends Phaser.Scene {
   private uiCamera: Phaser.Cameras.Scene2D.Camera | null = null;
   private uiObjects: Phaser.GameObjects.GameObject[] = [];
   private coordinateLabels: CoordinateLabel[] = [];
+  private readonly coordinateIndex = new Map<string, CoordinateLabel>();
   private coordinateBands: Phaser.GameObjects.Graphics | null = null;
+  /** Every how many cells a coordinate label stands, and the text style of the labels, for the current zoom. */
+  private coordinateStep = 1;
+  private coordinateStyle: Phaser.Types.GameObjects.Text.TextStyle = {};
   private drag: { x: number; y: number; scrollX: number; scrollY: number; moved: boolean } | null = null;
 
   /** Entities on the board by id, and the state they were last synced to. */
@@ -158,11 +179,25 @@ export class BattleScene extends Phaser.Scene {
   private readonly effects = new Set<Phaser.GameObjects.GameObject>();
   /** Running turn of each model, so a new heading replaces it without stopping its other tweens. */
   private readonly turning = new WeakMap<Phaser.GameObjects.Image, Phaser.Tweens.Tween>();
-  private ground: Phaser.GameObjects.Graphics | null = null;
+  /** Ground of the cells in groundWindow, baked into one texture so a frame draws it as a single image. */
+  private ground: Phaser.GameObjects.RenderTexture | null = null;
+  /** Cells baked into the ground texture and the zoom they were baked at; null before the first bake. */
+  private groundWindow: CellWindow & { zoom: number } | null = null;
+  /** Ground part of the style key: map size, canvas width, terrain and hidden cells, without the zoom. */
+  private groundKey = '';
+  /** Terrain array of the last state and its rows joined, rebuilt only when the array changes. */
+  private terrainRows: string[] | undefined;
+  private terrainText = '';
+  /** Pending sharp bake after the zoom stops changing. */
+  private groundRebake: Phaser.Time.TimerEvent | null = null;
+  /** What the ground is drawn from, kept so a drag can bake the cells it brings into view. */
+  private groundSource: { state: MatchState; cellOnScreen: number; at: (x: number, y: number) => string } | null = null;
   private glow: Phaser.GameObjects.Graphics | null = null;
   private zones: Phaser.GameObjects.Graphics | null = null;
   private darkness: Phaser.GameObjects.Graphics | null = null;
   private torchlight: Phaser.GameObjects.Graphics | null = null;
+  /** Warm halo around every burning torch, like the one around each headquarters. */
+  private torchHalo: Phaser.GameObjects.Graphics | null = null;
   /** Line each shot flies along, fixed when it is fired: from its shooter to the center of its target. */
   private readonly shots = new Map<string, { start: { x: number; y: number }; end: { x: number; y: number }; heading: number }>();
   private selection: Phaser.GameObjects.Graphics | null = null;
@@ -317,6 +352,12 @@ export class BattleScene extends Phaser.Scene {
     return Boolean(this.sys?.isActive());
   }
 
+  /** True once moves, shots, breaks and camera glides have ended; endless glows and pulses do not count. */
+  isSettled(): boolean {
+    if (!this.isActive()) return true;
+    return this.tweens.getTweens().every((tween) => tween.isInfinite || !tween.isPlaying());
+  }
+
   private bindPointer(): void {
     const camera = this.cameras.main;
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
@@ -333,6 +374,8 @@ export class BattleScene extends Phaser.Scene {
         clampScroll(drag.scrollX - dx / this.zoom, this.scale.width, this.zoom),
         clampScroll(drag.scrollY - dy / this.zoom, this.scale.height, this.zoom),
       );
+      // A drag moves only the ground and the labels; units keep their places on the board.
+      this.ensureGround();
       this.positionCoordinates();
     });
     this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
@@ -442,14 +485,27 @@ export class BattleScene extends Phaser.Scene {
     const cellOnScreen = this.cellOnScreen;
     const compact = cellOnScreen < 28;
     const teams = new Map(state.teams.map((team) => [team.id, team]));
-    const key = `${state.mapWidth}x${state.mapHeight}|${this.scale.width}|${this.zoom}|${(state.terrain ?? []).join('/')}`;
+    const hidden = (this.overlay.hiddenCells ?? []).map((cell) => `${cell.x},${cell.y}`).join(';');
+    // States share one terrain array until it changes, so its text is rebuilt only then.
+    if (state.terrain !== this.terrainRows) {
+      this.terrainRows = state.terrain;
+      this.terrainText = (state.terrain ?? []).join('/');
+    }
+    const groundKey = `${state.mapWidth}x${state.mapHeight}|${this.scale.width}|${this.terrainText}|${hidden}`;
+    const key = `${groundKey}|${this.zoom}`;
     if (key !== this.styleKey) {
       this.styleKey = key;
-      this.drawGround(state, cellOnScreen);
+      if (groundKey !== this.groundKey) {
+        this.groundKey = groundKey;
+        this.drawGround(state, cellOnScreen);
+      } else {
+        this.groundAfterZoom(cellOnScreen);
+      }
       this.drawCoordinates(state, cellOnScreen);
       this.views.forEach((view) => { view.signature = ''; });
     }
     this.drawHeadquartersZones(state, teams);
+    this.drawTorchHalos(state);
     this.drawDarkness(state);
     this.drawTorchlight(state);
 
@@ -466,8 +522,12 @@ export class BattleScene extends Phaser.Scene {
         const outOfSight = Boolean(this.overlay.fog) && (change.group === 'unit'
           ? !state.retiredUnitIds.includes(change.id)
           : Boolean(view.item.remembered));
+        // A mine leaves only by blowing up; the server sends the blast, hidden mines included, so it just goes.
+        if (view.item.kind === 'MINE') {
+          this.destroyView(view);
+          continue;
+        }
         if (animate && outOfSight) this.fadeOut(view, 1, 300);
-        else if (animate && view.item.kind === 'MINE') this.explode(view);
         if (outOfSight) continue;
         if (animate && change.destroyed) this.breakApart(view, teams, true);
         else if (animate && change.group === 'projectile') this.fadeOut(view, 1.7, 160);
@@ -582,8 +642,9 @@ export class BattleScene extends Phaser.Scene {
     }));
     const buildings: Drawable[] = state.buildings.map((item) => ({
       id: item.id, group: 'building', teamId: item.teamId, kind: item.type, hp: item.hp, maxHp: item.maxHp,
-      x: item.position.x, y: item.position.y, width: 1, height: 1, scale: 1.02, flip: false, facing: null,
-      commandable: item.type === 'BARRACKS', constructing: Boolean(item.constructing),
+      // A rock fills its cell exactly, like the blocked rock around it.
+      x: item.position.x, y: item.position.y, width: 1, height: 1, scale: item.type === 'ROCK' ? 1 : 1.02, flip: false,
+      facing: null, commandable: item.type === 'BARRACKS', constructing: Boolean(item.constructing),
       remembered: Boolean(this.overlay.fog?.remembered.has(item.id)),
     }));
     const headquarters: Drawable[] = state.headquarters.map((item) => ({
@@ -674,7 +735,7 @@ export class BattleScene extends Phaser.Scene {
       .setFlipX(item.flip)
       // A shot that already landed stays hidden until the server removes it.
       .setAlpha(item.group === 'projectile' ? view.image.alpha : !alive ? 0.28 : item.remembered ? 0.4 : item.constructing ? 0.5 : 1)
-      .setDepth(item.group === 'projectile' ? 15 : item.kind === 'BRIDGE' || item.kind === 'MINE' ? 3 : item.teamId ? 5 : 2);
+      .setDepth(item.group === 'projectile' ? 15 : item.kind === 'BRIDGE' || item.kind === 'MINE' || item.kind === 'TORCH' ? 3 : item.teamId ? 5 : 2);
     if (item.group === 'projectile') return;
 
     view.labelDy = -height / 2 + Math.min(height * 0.2, cellSize * 0.2);
@@ -687,10 +748,13 @@ export class BattleScene extends Phaser.Scene {
     }
 
     const ratio = hpRatio(item.hp, item.maxHp);
-    view.bar = this.redraw(view.bar, alive, (bar) => this.drawHealthBar(bar, width, height, cellSize, ratio));
+    // A rock shows no health: it reads as part of the cave.
+    const rock = item.kind === 'ROCK';
+    view.bar = this.redraw(view.bar, alive && !rock, (bar) => this.drawHealthBar(bar, width, height, cellSize, ratio));
     view.light = this.redraw(view.light, light !== null, (graphics) => this.drawStatusLight(graphics, width, height, cellSize, light!));
     const building = item.constructing ? ' · đang xây' : '';
-    this.setLabel(view, item.id, `${entityName(item.kind)} · ${item.id} · ${Math.max(0, item.hp)}/${item.maxHp} HP${building}`, width, true);
+    const health = rock ? '' : ` · ${Math.max(0, item.hp)}/${item.maxHp} HP`;
+    this.setLabel(view, item.id, `${entityName(item.kind)} · ${item.id}${health}${building}`, width, true);
     this.place(view);
   }
 
@@ -854,20 +918,72 @@ export class BattleScene extends Phaser.Scene {
     if (remove) this.fadeOut(view, 0.5, BREAK_MS * 0.7);
   }
 
-  /** Orange blast over the 3x3 cells a mine damages. */
-  private explode(view: EntityView): void {
-    const cellSize = this.layout!.cellSize;
-    const blast = this.world(this.add.rectangle(view.cx, view.cy, cellSize * 3, cellSize * 3, hexNumber(BOARD.explosion), 0.55)
-      .setStrokeStyle(this.screenLength(2), hexNumber(PALETTE.accent)).setDepth(26).setScale(0.3));
-    this.effects.add(blast);
-    this.tweens.add({
-      targets: blast,
-      scale: 1,
-      alpha: 0,
-      duration: BREAK_MS,
-      ease: 'Cubic.easeOut',
-      onComplete: () => this.dropEffect(blast),
-    });
+  /**
+   * A mine blowing up on a cell: a white flash, a fireball over the 3x3 cells it hits, a shock ring, sparks and
+   * smoke, a short shake of the view and the word "Địa lôi!" rising from it.
+   */
+  explodeAt(cells: Array<{ x: number; y: number }>): void {
+    const layout = this.layout;
+    if (!layout || !this.isActive()) return;
+    const { originX, originY, cellSize } = layout;
+    for (const cell of cells) {
+      const cx = originX + (cell.x + 0.5) * cellSize;
+      const cy = originY + (cell.y + 0.5) * cellSize;
+      const effect = <T extends Phaser.GameObjects.GameObject>(object: T): T => {
+        this.effects.add(object);
+        return this.world(object);
+      };
+      const flash = effect(this.add.circle(cx, cy, cellSize * 1.2, 0xfffbeb, 0.95).setDepth(27).setScale(0.2));
+      this.tweens.add({ targets: flash, scale: 1.3, alpha: 0, duration: 220, ease: 'Quad.easeOut', onComplete: () => this.dropEffect(flash) });
+      const fire = effect(this.add.rectangle(cx, cy, cellSize * 3, cellSize * 3, hexNumber(BOARD.explosion), 0.7)
+        .setStrokeStyle(this.screenLength(2), hexNumber(PALETTE.accent)).setDepth(26).setScale(0.3));
+      this.tweens.add({ targets: fire, scale: 1, alpha: 0, duration: 900, ease: 'Cubic.easeOut', onComplete: () => this.dropEffect(fire) });
+      const core = effect(this.add.circle(cx, cy, cellSize * 1.1, 0xf97316, 0.85).setDepth(26.5).setScale(0.3));
+      this.tweens.add({ targets: core, scale: 1.2, alpha: 0, duration: 650, ease: 'Cubic.easeOut', onComplete: () => this.dropEffect(core) });
+      const ring = effect(this.add.circle(cx, cy, cellSize * 2.2).setStrokeStyle(this.screenLength(3), 0xfde68a, 0.9)
+        .setDepth(27).setScale(0.2));
+      this.tweens.add({ targets: ring, scale: 1, alpha: 0, duration: 700, ease: 'Quad.easeOut', onComplete: () => this.dropEffect(ring) });
+      for (let index = 0; index < 14; index += 1) {
+        const angle = (index / 14) * Math.PI * 2 + Math.random() * 0.4;
+        const distance = cellSize * (1.4 + Math.random() * 1.2);
+        const spark = effect(this.add.rectangle(cx, cy, cellSize * 0.14, cellSize * 0.14, index % 2 ? 0xfbbf24 : 0xef4444)
+          .setDepth(27.5).setAngle(Math.random() * 90));
+        this.tweens.add({
+          targets: spark,
+          x: cx + Math.cos(angle) * distance,
+          y: cy + Math.sin(angle) * distance,
+          alpha: 0,
+          angle: spark.angle + 180,
+          duration: 500 + Math.random() * 300,
+          ease: 'Cubic.easeOut',
+          onComplete: () => this.dropEffect(spark),
+        });
+      }
+      for (let index = 0; index < 5; index += 1) {
+        const smoke = effect(this.add.circle(cx + (Math.random() - 0.5) * cellSize * 2, cy + (Math.random() - 0.5) * cellSize * 2,
+          cellSize * (0.4 + Math.random() * 0.3), 0x475569, 0.55).setDepth(25.5).setScale(0.5));
+        this.tweens.add({
+          targets: smoke,
+          y: smoke.y - cellSize * (0.8 + Math.random()),
+          scale: 1.6,
+          alpha: 0,
+          delay: 150 + index * 60,
+          duration: 1100,
+          ease: 'Sine.easeOut',
+          onComplete: () => this.dropEffect(smoke),
+        });
+      }
+      const word = effect(this.add.text(cx, cy - cellSize, 'Địa lôi!', {
+        fontFamily: FONT_FAMILY,
+        fontSize: `${Math.max(12, Math.round(cellSize * 0.9))}px`,
+        fontStyle: '800',
+        color: '#fde68a',
+        stroke: '#7c2d12',
+        strokeThickness: Math.max(3, Math.round(cellSize * 0.15)),
+      }).setOrigin(0.5).setDepth(28));
+      this.tweens.add({ targets: word, y: cy - cellSize * 2.4, alpha: 0, delay: 350, duration: 1100, ease: 'Quad.easeOut', onComplete: () => this.dropEffect(word) });
+    }
+    if (cells.length) this.cameras.main.shake(280, 0.006);
   }
 
   /** Takes an entity off the board with a short fade; its labels and bars go at once. */
@@ -983,29 +1099,109 @@ export class BattleScene extends Phaser.Scene {
     graphics.strokeCircle(x, y, radius);
   }
 
-  /**
-   * Cave floor: stone ground with uneven shade and pebbles, rivers darker in the middle, blocked cells as rock
-   * in the page color with a lit rim and a wall face, and a thin stone wall around the playable area.
-   * Grid lines keep their screen width.
-   */
+  /** Draws the ground for a new map, zoom or terrain: the cells in view are baked, the torches lit. */
   private drawGround(state: MatchState, cellOnScreen: number): void {
+    const at = groundAt(state.terrain ?? [], state.mapWidth, state.mapHeight, this.overlay.hiddenCells ?? []);
+    this.groundSource = { state, cellOnScreen, at };
+    this.bakeGround();
+    this.drawLights(state, at);
+  }
+
+  /** Cells on screen, widened by `margin` screens on every side and kept on the board. */
+  private visibleCells(margin: number): CellWindow {
+    const layout = this.layout!;
+    const camera = this.cameras.main;
+    const width = this.scale.width;
+    const height = this.scale.height;
+    const spanX = width / this.zoom;
+    const spanY = height / this.zoom;
+    const cellX = (screen: number, extra: number) =>
+      (worldAt(screen, width, this.zoom, camera.scrollX) + extra - layout.originX) / layout.cellSize;
+    const cellY = (screen: number, extra: number) =>
+      (worldAt(screen, height, this.zoom, camera.scrollY) + extra - layout.originY) / layout.cellSize;
+    return {
+      x0: Math.max(0, Math.floor(cellX(0, -spanX * margin))),
+      y0: Math.max(0, Math.floor(cellY(0, -spanY * margin))),
+      x1: Math.min(layout.columns, Math.ceil(cellX(width, spanX * margin))),
+      y1: Math.min(layout.rows, Math.ceil(cellY(height, spanY * margin))),
+    };
+  }
+
+  /** After a drag or zoom: bakes the ground again once cells outside the baked window come into view. */
+  private ensureGround(): void {
+    const baked = this.groundWindow;
+    if (!this.groundSource || !this.layout) return;
+    const visible = this.visibleCells(0);
+    if (baked && visible.x0 >= baked.x0 && visible.y0 >= baked.y0
+      && visible.x1 <= baked.x1 && visible.y1 <= baked.y1) return;
+    this.bakeGround();
+  }
+
+  /**
+   * While the zoom changes, the baked ground just scales with the camera, so a wheel turn or a camera glide
+   * stays smooth; once the zoom rests, it is baked again sharp and with the detail of the new cell size.
+   */
+  private groundAfterZoom(cellOnScreen: number): void {
+    if (!this.groundSource) return;
+    this.groundSource = { ...this.groundSource, cellOnScreen };
+    this.ensureGround();
+    this.groundRebake?.remove();
+    this.groundRebake = this.time.delayedCall(GROUND_REBAKE_MS, () => {
+      this.groundRebake = null;
+      if (this.groundWindow?.zoom !== this.zoom) this.bakeGround();
+    });
+  }
+
+  /**
+   * Paints the cells in view plus half a screen around them into one texture at the current zoom, so the ground
+   * stays sharp when zoomed in and costs one image per frame however large the map is.
+   */
+  private bakeGround(): void {
+    const source = this.groundSource;
+    const layout = this.layout;
+    if (!source || !layout) return;
+    const window = this.visibleCells(0.5);
+    const painter = this.make.graphics({}, false);
+    this.paintGround(painter, source.state, source.cellOnScreen, source.at, window);
+    const left = layout.originX + window.x0 * layout.cellSize;
+    const top = layout.originY + window.y0 * layout.cellSize;
+    const worldWidth = Math.max(1, (window.x1 - window.x0) * layout.cellSize);
+    const worldHeight = Math.max(1, (window.y1 - window.y0) * layout.cellSize);
+    const resolution = Math.min(this.zoom, MAX_GROUND_TEXTURE / (Math.max(worldWidth, worldHeight) + 4));
+    // A little room around the window takes the rock fill that reaches past the edge cells.
+    const pad = 2;
+    const texture = this.add.renderTexture(left - pad / resolution, top - pad / resolution,
+      Math.ceil(worldWidth * resolution) + pad * 2, Math.ceil(worldHeight * resolution) + pad * 2)
+      .setOrigin(0, 0).setScale(1 / resolution).setDepth(0);
+    painter.setScale(resolution);
+    texture.draw(painter, pad - left * resolution, pad - top * resolution);
+    painter.destroy();
+    this.ground?.destroy();
+    this.ground = this.world(texture);
+    this.groundWindow = { ...window, zoom: this.zoom };
+  }
+
+  /**
+   * Cave floor of the cells in `window`: stone ground with uneven shade and pebbles, rivers darker in the middle,
+   * blocked cells as rock in the page color with a lit rim and a wall face, and a thin stone wall around the
+   * playable area. Grid lines keep their screen width.
+   */
+  private paintGround(
+    ground: Phaser.GameObjects.Graphics, state: MatchState, cellOnScreen: number,
+    at: (x: number, y: number) => string, window: CellWindow,
+  ): void {
     const { originX, originY, cellSize } = this.layout!;
     const columns = state.mapWidth;
     const rows = state.mapHeight;
-    const boardWidth = cellSize * columns;
-    const boardHeight = cellSize * rows;
-    const terrain = state.terrain ?? [];
-    const at = (x: number, y: number) => (x < 0 || y < 0 || x >= columns || y >= rows ? '#' : terrain[y]?.[x] ?? '.');
+    const floor = (x: number, y: number) => at(x, y) !== '#' && at(x, y) !== HIDDEN_CELL;
     const left = (x: number) => originX + x * cellSize;
     const top = (y: number) => originY + y * cellSize;
-    this.ground?.destroy();
-    const ground = this.world(this.add.graphics().setDepth(0));
-    this.ground = ground;
+    const { x0, y0, x1, y1 } = window;
 
-    for (let y = 0; y < rows; y += 1) {
-      for (let x = 0; x < columns; x += 1) {
+    for (let y = y0; y < y1; y += 1) {
+      for (let x = x0; x < x1; x += 1) {
         const cell = at(x, y);
-        if (cell === '#') continue;
+        if (!floor(x, y)) continue;
         const shade = noise(x, y, 1);
         if (cell === '~') {
           this.drawRiverCell(ground, x, y, at, left(x), top(y), cellSize, shade);
@@ -1019,7 +1215,7 @@ export class BattleScene extends Phaser.Scene {
             const px = left(x) + cellSize * (0.15 + noise(x, y, 10 + index) * 0.7);
             const py = top(y) + cellSize * (0.15 + noise(x, y, 20 + index) * 0.7);
             ground.fillStyle(hexNumber(BOARD.pebble), 0.55);
-            ground.fillEllipse(px, py, cellSize * 0.12, cellSize * 0.08);
+            ground.fillEllipse(px, py, cellSize * 0.12, cellSize * 0.08, PEBBLE_SIDES);
           }
           if (noise(x, y, 4) > 0.8) {
             ground.lineStyle(Math.max(this.screenLength(1), cellSize * 0.03), hexNumber(BOARD.crack), 0.6);
@@ -1039,29 +1235,35 @@ export class BattleScene extends Phaser.Scene {
 
     if (cellOnScreen >= 10) {
       ground.lineStyle(this.screenLength(1), hexNumber(BOARD.gridMinor), 0.35);
-      for (let x = 1; x < columns; x += 1) {
-        if (x % 5 !== 0) ground.lineBetween(left(x), originY, left(x), originY + boardHeight);
+      for (let x = Math.max(1, x0); x <= Math.min(columns - 1, x1); x += 1) {
+        if (x % 5 !== 0) ground.lineBetween(left(x), top(y0), left(x), top(y1));
       }
-      for (let y = 1; y < rows; y += 1) {
-        if (y % 5 !== 0) ground.lineBetween(originX, top(y), originX + boardWidth, top(y));
+      for (let y = Math.max(1, y0); y <= Math.min(rows - 1, y1); y += 1) {
+        if (y % 5 !== 0) ground.lineBetween(left(x0), top(y), left(x1), top(y));
       }
     }
     ground.lineStyle(this.screenLength(1.5), hexNumber(BOARD.gridMajor), 0.5);
-    for (let x = 5; x < columns; x += 5) ground.lineBetween(left(x), originY, left(x), originY + boardHeight);
-    for (let y = 5; y < rows; y += 5) ground.lineBetween(originX, top(y), originX + boardWidth, top(y));
+    for (let x = Math.max(5, Math.ceil(x0 / 5) * 5); x <= Math.min(columns - 1, x1); x += 5) {
+      ground.lineBetween(left(x), top(y0), left(x), top(y1));
+    }
+    for (let y = Math.max(5, Math.ceil(y0 / 5) * 5); y <= Math.min(rows - 1, y1); y += 5) {
+      ground.lineBetween(left(x0), top(y), left(x1), top(y));
+    }
 
     // Blocked cells keep the page color as rock: speckled top, lit rim, and a wall face toward open floor below.
+    // Hidden cells take the page color alone, so the closed part of the tutorial has no edge.
     const overlap = this.screenLength(1);
-    for (let y = 0; y < rows; y += 1) {
-      for (let x = 0; x < columns; x += 1) {
-        if (at(x, y) !== '#') continue;
+    for (let y = y0; y < y1; y += 1) {
+      for (let x = x0; x < x1; x += 1) {
+        if (floor(x, y)) continue;
         ground.fillStyle(hexNumber(PALETTE.surface), 1);
         ground.fillRect(left(x) - overlap, top(y) - overlap, cellSize + overlap * 2, cellSize + overlap * 2);
+        if (at(x, y) === HIDDEN_CELL) continue;
         if (cellOnScreen >= 14 && noise(x, y, 5) > 0.5) {
           ground.fillStyle(hexNumber(BOARD.rockSpeck), 0.5);
-          ground.fillEllipse(left(x) + cellSize * (0.2 + noise(x, y, 6) * 0.6), top(y) + cellSize * (0.2 + noise(x, y, 7) * 0.5), cellSize * 0.22, cellSize * 0.12);
+          ground.fillEllipse(left(x) + cellSize * (0.2 + noise(x, y, 6) * 0.6), top(y) + cellSize * (0.2 + noise(x, y, 7) * 0.5), cellSize * 0.22, cellSize * 0.12, PEBBLE_SIDES);
         }
-        if (y + 1 < rows && at(x, y + 1) !== '#') {
+        if (y + 1 < rows && floor(x, y + 1)) {
           const faceTop = top(y) + cellSize * 0.62;
           ground.fillStyle(hexNumber(BOARD.wallFace), 1);
           ground.fillRect(left(x), faceTop, cellSize, top(y + 1) - faceTop);
@@ -1078,9 +1280,9 @@ export class BattleScene extends Phaser.Scene {
     // A thin stone wall runs along every edge between playable cells and rock or the map border.
     const wall = Math.max(this.screenLength(3), cellSize * 0.1);
     const edges: Array<[number, number, number, number]> = [];
-    for (let y = 0; y < rows; y += 1) {
-      for (let x = 0; x < columns; x += 1) {
-        if (at(x, y) === '#') continue;
+    for (let y = y0; y < y1; y += 1) {
+      for (let x = x0; x < x1; x += 1) {
+        if (!floor(x, y)) continue;
         if (at(x, y - 1) === '#') edges.push([left(x), top(y), left(x) + cellSize, top(y)]);
         if (at(x, y + 1) === '#') edges.push([left(x), top(y + 1), left(x) + cellSize, top(y + 1)]);
         if (at(x - 1, y) === '#') edges.push([left(x), top(y), left(x), top(y + 1)]);
@@ -1088,15 +1290,13 @@ export class BattleScene extends Phaser.Scene {
       }
     }
     ground.lineStyle(wall, hexNumber(BOARD.wallFace), 1);
-    for (const [x1, y1, x2, y2] of edges) ground.lineBetween(x1, y1, x2, y2);
+    for (const [ax, ay, bx, by] of edges) ground.lineBetween(ax, ay, bx, by);
     ground.lineStyle(Math.max(this.screenLength(1), wall * 0.3), hexNumber(BOARD.rim), 0.8);
-    for (const [x1, y1, x2, y2] of edges) ground.lineBetween(x1, y1, x2, y2);
-    for (const [x1, y1] of edges) {
+    for (const [ax, ay, bx, by] of edges) ground.lineBetween(ax, ay, bx, by);
+    for (const [cornerX, cornerY] of edges) {
       ground.fillStyle(hexNumber(BOARD.wallFace), 1);
-      ground.fillRect(x1 - wall / 2, y1 - wall / 2, wall, wall);
+      ground.fillRect(cornerX - wall / 2, cornerY - wall / 2, wall, wall);
     }
-
-    this.drawLights(state, at);
   }
 
   /**
@@ -1107,7 +1307,8 @@ export class BattleScene extends Phaser.Scene {
     ground: Phaser.GameObjects.Graphics, x: number, y: number, at: (x: number, y: number) => string,
     left: number, top: number, cellSize: number, shade: number,
   ): void {
-    const dry = (cx: number, cy: number) => at(cx, cy) !== '~';
+    // A hidden cell may be more river, so no bank is drawn toward it.
+    const dry = (cx: number, cy: number) => at(cx, cy) !== '~' && at(cx, cy) !== HIDDEN_CELL;
     ground.fillStyle(mixColor(BOARD.waterDeep, BOARD.water, 0.25 + shade * 0.35), 1);
     ground.fillRect(left, top, cellSize, cellSize);
     ground.lineStyle(Math.max(this.screenLength(1), cellSize * 0.035), hexNumber(BOARD.waterLight), 0.25 + shade * 0.3);
@@ -1192,12 +1393,13 @@ export class BattleScene extends Phaser.Scene {
    * Column numbers above the board and row numbers to its left, so players can count cells for MOVE.
    * They live on the UI camera and follow the visible cells, staying on screen while the board is zoomed.
    */
-  private drawCoordinates(state: MatchState, cellOnScreen: number): void {
+  private drawCoordinates(_state: MatchState, cellOnScreen: number): void {
     this.uiObjects.forEach((object) => object.destroy());
     this.uiObjects = [];
     this.coordinateLabels = [];
-    const step = coordinateStep(cellOnScreen);
-    const style = {
+    this.coordinateIndex.clear();
+    this.coordinateStep = coordinateStep(cellOnScreen);
+    this.coordinateStyle = {
       color: BOARD.coordinate,
       fontFamily: FONT_FAMILY,
       fontSize: `${Math.max(10, Math.min(13, cellOnScreen * 0.42)) * this.ui}px`,
@@ -1205,18 +1407,22 @@ export class BattleScene extends Phaser.Scene {
     };
     this.coordinateBands = this.add.graphics().setDepth(50);
     this.uiObjects.push(this.coordinateBands);
-    for (let x = 0; x < state.mapWidth; x += step) {
-      const text = this.add.text(0, 0, `${x}`, style).setOrigin(0.5, 1).setDepth(51);
-      this.coordinateLabels.push({ axis: 'column', index: x, text });
-      this.uiObjects.push(text);
-    }
-    for (let y = 0; y < state.mapHeight; y += step) {
-      const text = this.add.text(0, 0, `${y}`, style).setOrigin(1, 0.5).setDepth(51);
-      this.coordinateLabels.push({ axis: 'row', index: y, text });
-      this.uiObjects.push(text);
-    }
     this.cameras.main.ignore(this.uiObjects);
     this.positionCoordinates();
+  }
+
+  /** The label of a column or row, made the first time that column or row comes into view. */
+  private coordinateLabel(axis: 'column' | 'row', index: number): CoordinateLabel {
+    const existing = this.coordinateIndex.get(`${axis}:${index}`);
+    if (existing) return existing;
+    const text = this.add.text(0, 0, `${index}`, this.coordinateStyle)
+      .setOrigin(axis === 'column' ? 0.5 : 1, axis === 'column' ? 1 : 0.5).setDepth(51);
+    this.cameras.main.ignore(text);
+    const label: CoordinateLabel = { axis, index, text };
+    this.coordinateLabels.push(label);
+    this.coordinateIndex.set(`${axis}:${index}`, label);
+    this.uiObjects.push(text);
+    return label;
   }
 
   /** Moves coordinate labels next to their cells after a zoom or drag; labels of off-screen cells hide. */
@@ -1243,7 +1449,17 @@ export class BattleScene extends Phaser.Scene {
       bands.fillRect(0, 0, width, band);
       bands.fillRect(0, band, band + 12 * this.ui, height - band);
     }
+    // Only the columns and rows in view get a label, so a large map does not make hundreds of texts at once.
+    const step = this.coordinateStep;
+    const visible = this.visibleCells(0);
+    const shown = new Set<CoordinateLabel>();
+    for (let x = Math.ceil(visible.x0 / step) * step; x < visible.x1; x += step) shown.add(this.coordinateLabel('column', x));
+    for (let y = Math.ceil(visible.y0 / step) * step; y < visible.y1; y += step) shown.add(this.coordinateLabel('row', y));
     for (const label of this.coordinateLabels) {
+      if (!shown.has(label)) {
+        label.text.setVisible(false);
+        continue;
+      }
       const center = label.axis === 'column'
         ? toScreenX(layout.originX + (label.index + 0.5) * layout.cellSize)
         : toScreenY(layout.originY + (label.index + 0.5) * layout.cellSize);
@@ -1280,6 +1496,33 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
+  /** The halo of every burning torch on the board, drawn like the one around each headquarters, flickering. */
+  private drawTorchHalos(state: MatchState): void {
+    const torches = state.buildings.filter((building) => building.type === 'TORCH' && building.hp > 0 && !building.constructing);
+    if (!torches.length) {
+      this.torchHalo?.destroy();
+      this.torchHalo = null;
+      return;
+    }
+    const { originX, originY, cellSize } = this.layout!;
+    let halo = this.torchHalo;
+    if (!halo) {
+      halo = this.world(this.add.graphics().setDepth(1).setBlendMode(Phaser.BlendModes.ADD));
+      this.torchHalo = halo;
+      this.tweens.add({ targets: halo, alpha: 0.8, duration: 1100, ease: 'Sine.easeInOut', yoyo: true, repeat: -1 });
+    }
+    halo.clear();
+    const warm = hexNumber(BOARD.light);
+    for (const torch of torches) {
+      const cx = originX + (torch.position.x + 0.5) * cellSize;
+      const cy = originY + (torch.position.y + 0.5) * cellSize;
+      for (let ring = 8; ring >= 1; ring -= 1) {
+        halo.fillStyle(warm, 0.03);
+        halo.fillCircle(cx, cy, cellSize * ring * 0.45);
+      }
+    }
+  }
+
   /** Darkens every cell outside the viewed team's torchlight; terrain and resources stay visible beneath it. */
   private drawDarkness(state: MatchState): void {
     const fog = this.overlay.fog;
@@ -1293,11 +1536,14 @@ export class BattleScene extends Phaser.Scene {
     this.darkness = darkness;
     darkness.clear();
     darkness.fillStyle(0x000000, 0.62);
+    const terrain = state.terrain ?? [];
     // One rectangle per run of dark cells in a row keeps large maps cheap to redraw.
+    // Cave walls stay dark even in the light: only the open cells around them brighten.
     for (let y = 0; y < state.mapHeight; y += 1) {
       let start = -1;
+      const row = terrain[y] ?? '';
       for (let x = 0; x <= state.mapWidth; x += 1) {
-        const dark = x < state.mapWidth && !fog.lit[y * fog.width + x];
+        const dark = x < state.mapWidth && (!fog.lit[y * fog.width + x] || row[x] === '#');
         if (dark && start < 0) start = x;
         if (!dark && start >= 0) {
           darkness.fillRect(originX + start * cellSize, originY + y * cellSize, (x - start) * cellSize, cellSize);
@@ -1307,11 +1553,16 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
-  /** A warm glow around each of the viewer's units, as wide as its torchlight. */
+  /**
+   * A warm glow around each of the viewer's units and torches, as wide as its torchlight and brighter toward it.
+   * It covers only open cells the light reaches and the faction sees, so it stops at walls and buildings and leaves
+   * the walls themselves dark.
+   */
   private drawTorchlight(state: MatchState): void {
     const vision = this.overlay.vision;
     const viewer = this.overlay.viewerTeamId;
-    if (!vision || !viewer || !this.overlay.fog) {
+    const fog = this.overlay.fog;
+    if (!vision || !viewer || !fog) {
       this.torchlight?.destroy();
       this.torchlight = null;
       return;
@@ -1320,16 +1571,43 @@ export class BattleScene extends Phaser.Scene {
     const glow = this.torchlight ?? this.world(this.add.graphics().setDepth(4.5));
     this.torchlight = glow;
     glow.clear();
-    for (const unit of state.units) {
-      const radius = vision.units[unit.type] ?? 0;
-      if (unit.teamId !== viewer || unit.hp <= 0 || radius <= 0) continue;
-      const cx = originX + (unit.position.x + unit.width / 2) * cellSize;
-      const cy = originY + (unit.position.y + unit.height / 2) * cellSize;
-      const reach = (radius + 0.5) * cellSize;
-      for (let ring = 6; ring >= 1; ring -= 1) {
-        glow.fillStyle(0xfbbf24, 0.035);
-        glow.fillCircle(cx, cy, (reach * ring) / 6);
+    const width = state.mapWidth;
+    const blocked = blockers(state);
+    const strength = new Float32Array(width * state.mapHeight);
+    const reached = new Uint8Array(width * state.mapHeight);
+    const terrain = state.terrain ?? [];
+    const sources = [
+      ...state.units
+        .filter((unit) => unit.teamId === viewer && unit.hp > 0)
+        .map((unit) => ({ ...unit.position, width: unit.width, height: unit.height, radius: vision.units[unit.type] ?? 0 })),
+      ...state.buildings
+        .filter((building) => building.type === 'TORCH' && building.teamId === viewer && building.hp > 0 && !building.constructing)
+        .map((torch) => ({ ...torch.position, width: 1, height: 1, radius: vision.buildingTypes?.TORCH ?? vision.buildings })),
+    ];
+    for (const source of sources) {
+      const radius = source.radius;
+      if (radius <= 0) continue;
+      reached.fill(0);
+      lightFrom(reached, blocked, width, source.x, source.y, source.width, source.height, radius);
+      const cx = source.x + source.width / 2;
+      const cy = source.y + source.height / 2;
+      const reach = radius + 0.5;
+      for (let y = Math.max(0, source.y - radius); y < Math.min(state.mapHeight, source.y + source.height + radius); y += 1) {
+        const row = terrain[y] ?? '';
+        for (let x = Math.max(0, source.x - radius); x < Math.min(width, source.x + source.width + radius); x += 1) {
+          const index = y * width + x;
+          if (!reached[index] || !fog.lit[index] || row[x] === '#') continue;
+          // Six rings of light, as before: a cell gets one share for each ring its center falls inside.
+          const distance = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+          const rings = 6 - Math.max(0, Math.ceil((distance / reach) * 6) - 1);
+          if (rings > 0) strength[index] += rings * 0.035;
+        }
       }
+    }
+    for (let index = 0; index < strength.length; index += 1) {
+      if (strength[index] <= 0) continue;
+      glow.fillStyle(0xfbbf24, Math.min(0.35, strength[index]));
+      glow.fillRect(originX + (index % width) * cellSize, originY + Math.floor(index / width) * cellSize, cellSize, cellSize);
     }
   }
 

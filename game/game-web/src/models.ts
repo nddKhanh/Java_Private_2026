@@ -5,16 +5,16 @@
  */
 export type ModelKind =
   | 'WORKER' | 'MELEE' | 'RANGED' | 'SIEGE' | 'BOSS'
-  | 'HQ' | 'BARRACKS' | 'TOWER' | 'WALL' | 'BRIDGE' | 'MINE'
+  | 'HQ' | 'BARRACKS' | 'TOWER' | 'WALL' | 'BRIDGE' | 'MINE' | 'ROCK' | 'TORCH'
   | 'WOOD' | 'MEAT' | 'SULFUR' | 'PROJECTILE';
 
 export const MODEL_KINDS: readonly ModelKind[] = [
-  'WORKER', 'MELEE', 'RANGED', 'SIEGE', 'BOSS', 'HQ', 'BARRACKS', 'TOWER', 'WALL', 'BRIDGE', 'MINE', 'WOOD', 'MEAT',
-  'SULFUR', 'PROJECTILE',
+  'WORKER', 'MELEE', 'RANGED', 'SIEGE', 'BOSS', 'HQ', 'BARRACKS', 'TOWER', 'WALL', 'BRIDGE', 'MINE', 'ROCK', 'TORCH',
+  'WOOD', 'MEAT', 'SULFUR', 'PROJECTILE',
 ];
 
 /** Models that do not belong to a team and ignore the color argument. */
-const NEUTRAL: ReadonlySet<ModelKind> = new Set<ModelKind>(['WOOD', 'MEAT', 'SULFUR', 'BOSS']);
+const NEUTRAL: ReadonlySet<ModelKind> = new Set<ModelKind>(['WOOD', 'MEAT', 'SULFUR', 'BOSS', 'ROCK']);
 
 /** Pixel size the SVG is rasterized at; the board scales it down to the cell. */
 export const MODEL_PIXELS = 256;
@@ -29,6 +29,13 @@ const STONE = '#a3a9b3';
 const STONE_DARK = '#6f7782';
 const GOLD = '#fbbf24';
 const NEUTRAL_COLOR = '#64748b';
+/** Blocked cave rock and its specks, as BattleScene paints blocked cells. */
+const ROCK_FILL = '#0b1221';
+const ROCK_SPECK = '#1c2638';
+/** Orange glow of a breakable rock. */
+const EMBER = '#f97316';
+const EMBER_CORE = '#ffb347';
+const ROCK_CRACKS = 'M30 3 L34 18 L27 30 L33 42 L29 61 M34 18 L48 24 M27 30 L12 36';
 
 /** Mixes `#rrggbb` toward white (amount > 0) or black (amount < 0); amount is in [-1, 1]. */
 export function shade(color: string, amount: number): string {
@@ -166,6 +173,26 @@ const DRAWERS: Record<ModelKind, (team: string, dark: string, light: string) => 
     + `<path d="M14 40 H50" stroke="${team}" stroke-width="4"/><path d="M14 42.5 H50" stroke="${dark}" stroke-width="1"/>`
     + `<path d="M22 32 l-4 -6 M32 30 V22 M42 32 l4 -6" stroke="${STEEL}" stroke-width="3"/>`
     + `<circle cx="32" cy="35" r="3.5" fill="#ef4444"/>`,
+
+  // A short wooden post in the team color with a flame on top; the glow around it shows it lights the cave.
+  TORCH: (team, dark) => `<ellipse cx="32" cy="58" rx="12" ry="3.5" fill="#000" fill-opacity=".4" stroke="none"/>`
+    + `<circle cx="32" cy="17" r="15" fill="${GOLD}" fill-opacity=".22" stroke="none"/>`
+    + `<path d="M29 26 H35 L34 57 H30 z" fill="${WOOD}"/>`
+    + `<path d="M28.5 33 H35.5 M28.8 40 H35.2" stroke="${WOOD_DARK}" stroke-width="1.2"/>`
+    + `<rect x="26" y="22" width="12" height="6" rx="1.5" fill="${team}"/><path d="M26 28 H38" stroke="${dark}" stroke-width="1.2"/>`
+    + `<path d="M32 4 C39 11 41 16 38 21 Q35 25 32 24 Q29 25 26 21 C23 16 26 11 32 4 z" fill="#f97316"/>`
+    + `<path d="M32 11 C36 15 36 19 34.5 21.5 Q32 23 29.5 21.5 C28 19 29 15 32 11 z" fill="${GOLD}" stroke="none"/>`,
+
+  // The same dark stone as a blocked cell, with an orange glow along its edge and through its cracks, so it reads as
+  // cave wall that can be broken.
+  ROCK: () => `<rect x="0" y="0" width="64" height="64" fill="${ROCK_FILL}" stroke="none"/>`
+    + `<ellipse cx="20" cy="22" rx="7" ry="4" fill="${ROCK_SPECK}" stroke="none"/>`
+    + `<ellipse cx="44" cy="44" rx="8" ry="4.5" fill="${ROCK_SPECK}" stroke="none"/>`
+    + `<rect x="3" y="3" width="58" height="58" rx="3" fill="none" stroke="${EMBER}" stroke-width="7" stroke-opacity=".18"/>`
+    + `<rect x="3" y="3" width="58" height="58" rx="3" fill="none" stroke="${EMBER}" stroke-width="3.5" stroke-opacity=".5"/>`
+    + `<rect x="3" y="3" width="58" height="58" rx="3" fill="none" stroke="${EMBER_CORE}" stroke-width="1.3" stroke-opacity=".95"/>`
+    + `<path d="${ROCK_CRACKS}" fill="none" stroke="${EMBER}" stroke-width="3.5" stroke-opacity=".35"/>`
+    + `<path d="${ROCK_CRACKS}" fill="none" stroke="${EMBER_CORE}" stroke-width="1.2"/>`,
 
   WOOD: () => `<ellipse cx="32" cy="55" rx="27" ry="5" fill="#000" fill-opacity=".4" stroke="none"/>`
     + `<rect x="6" y="40" width="44" height="12" rx="6" fill="${WOOD}"/><circle cx="50" cy="46" r="6" fill="#e0b07a"/>`

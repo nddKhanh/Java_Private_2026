@@ -6,6 +6,7 @@ import com.antcolonywars.core.BuildingType;
 import com.antcolonywars.core.Direction;
 import com.antcolonywars.core.HarvestCommand;
 import com.antcolonywars.core.MatchState;
+import com.antcolonywars.core.MoveCommand;
 import com.antcolonywars.core.Position;
 import com.antcolonywars.core.SpawnCommand;
 import com.antcolonywars.core.Unit;
@@ -114,6 +115,17 @@ class TutorialPlaythroughTest {
         switch (step) {
             case "harvest-wood" -> gather(worker, WOOD, commands);
             case "harvest-meat" -> gather(worker, MEAT, commands);
+            case "torch" -> {
+                Position spot = new Position(11, 15);
+                boolean lit = coordinator.state().buildings().stream().anyMatch(building -> building.id().equals("t1"));
+                if (worker != null && !lit && idle(worker.id())) {
+                    if (worker.position().equals(spot)) {
+                        commands.add(new BuildCommand(id(), PLAYER, "w1", "t1", BuildingType.TORCH, Direction.LEFT));
+                    } else {
+                        walk(worker, Set.of(spot), commands);
+                    }
+                }
+            }
             case "fight-boss" -> fighters().forEach(unit -> attack(unit, cellsOf("boss-1"), false, commands));
             case "more-troops" -> {
                 if (fighters().size() + 1 < 6) {
@@ -133,11 +145,20 @@ class TutorialPlaythroughTest {
                 fighters().forEach(unit -> stepAside(unit, commands));
             }
             case "tower" -> siege().forEach(unit -> attack(unit, cellsOf("enemy-tower"), false, commands));
-            case "march" -> {
-                spawnFrom(Direction.RIGHT, "m9", "MELEE", commands);
-                fighters().stream().filter(unit -> unit.id().equals("m9")).findFirst()
-                        .ifPresent(unit -> walk(unit, Set.of(new Position(34, 19)), commands));
+            case "gather" -> {
+                List<String> squad = List.of("m9", "m10", "m11");
+                squad.stream().filter(unitId -> unit(unitId) == null).findFirst()
+                        .ifPresent(unitId -> spawnFrom(Direction.RIGHT, unitId, "MELEE", commands));
+                for (int k = 0; k < squad.size(); k++) {
+                    Unit member = unit(squad.get(k));
+                    if (member != null) {
+                        walk(member, Set.of(new Position(30, 21 - k)), commands);
+                    }
+                }
             }
+            case "charge" -> List.of("m9", "m10", "m11").stream().map(this::unit)
+                    .filter(member -> member != null && idle(member.id()))
+                    .forEach(member -> commands.add(new MoveCommand(id(), PLAYER, member.id(), Direction.RIGHT)));
             case "destroy-hq" -> siege().forEach(unit -> attack(unit, cellsOf("enemy-hq"), false, commands));
             default -> {
             }

@@ -27,8 +27,7 @@ README cấp gốc [`../README.md`](../README.md) chỉ hướng dẫn người 
 - Mỗi ô chỉ chứa tối đa một quân; chỉ thợ đứng được trên ô quặng, quân khác và công trình không đè lên quặng; xe nỏ gây gấp đôi sát thương lên công trình và nhà chính.
 - Chủ phòng chỉnh tốc độ trận từ 1 đến 8 nhịp mỗi giây, mặc định 4 nhịp mỗi giây (250 ms một nhịp).
 - Mỗi lần Run chỉ nối lệnh vào cuối hàng chờ; lệnh lỗi khi tới lượt sẽ bỏ các lệnh còn lại của đúng bot đó trong đúng lần gửi đó.
-- Bấm vào bot của đội mình trên viewer để xem hàng chờ và xóa toàn bộ lệnh đang chờ; lệnh bị từ chối hiện màu cam trong nhật ký.
-- Nhật ký lệnh của người chơi chỉ giữ lệnh của đội mình; khán giả thấy mọi đội.
+- Bấm vào bot của đội mình trên viewer để xem hàng chờ và xóa toàn bộ lệnh đang chờ; lệnh bị từ chối hiện dòng ✗ kèm lý do trong khung Kết quả chạy.
 - Account, đăng nhập, lobby team, session token và H2/Flyway phục hồi state cùng lịch sử trận sau khi khởi động lại.
 - 10 đội chia 2 phe, nhiều match độc lập, tối đa 5 account cùng đội và reconnect theo snapshot mới nhất.
 - Web có đăng ký/đăng nhập, tạo trận từ JSON map script, tìm trận bằng mã, phòng chờ theo slot và bảng trạng thái trận.
@@ -39,7 +38,8 @@ README cấp gốc [`../README.md`](../README.md) chỉ hướng dẫn người 
 - Map script khai địa hình theo lưới ký tự: ô cấm chặn mọi thứ, sông chặn quân và công trình nhưng để đạn bay qua.
 - Thợ xây cầu trên sông để quân đi qua; thợ của đội nào cũng phá được cầu, cầu sập thì quân trên cầu chết đuối.
 - Địa lôi ẩn với phe địch và nổ lên 3×3 ô khi có quân bất kỳ bước lên.
-- Mỗi phe chỉ thấy trong ánh đuốc của mình: công trình và nhà chính soi 10 ô, thợ 7 ô, kiếm sĩ và cung thủ 4 ô, xe nỏ 8 ô; quân, boss và mũi tên của phe khác ngoài vùng sáng không được gửi tới người chơi, kể cả bot Java.
+- Mỗi phe chỉ thấy trong ánh đuốc của mình: tháp canh soi 12 ô, nhà chính, đuốc và công trình khác soi 10 ô, thợ 7 ô, kiếm sĩ và cung thủ 4 ô, xe nỏ 8 ô; quân, boss và mũi tên của phe khác ngoài vùng sáng không được gửi tới người chơi, kể cả bot Java.
+- Ánh sáng không xuyên ô cấm, đá và công trình của bất kỳ ai (trừ cầu, địa lôi và đuốc): phía sau vật cản tối, mặt quay về nguồn sáng vẫn sáng; server tính vùng sáng cho người chơi (`Sightlines.java`), viewer tính cho khán giả bằng cùng cách (`vision.ts`), hai bên kiểm chung `game-web/tests/fixtures/light-cases.json`.
 - Viewer phủ tối ngoài vùng sáng và giữ mờ công trình địch đã thấy; khán giả thấy toàn bản đồ và chọn được tầm nhìn của một đội.
 - Màn **Tạo trận** có sẵn bản đồ mẫu "Hang hai cánh" 80×80 cho 10 đội, mỗi đội 3 người; script sinh bản đồ là `scripts/generate-cave-map.mjs`.
 - Boss trung lập 2×2 do map script đặt, canh mỏ: đuổi đánh quân trong 4 ô với nửa tốc độ, không đánh công trình, hết mục tiêu thì về chỗ canh.
@@ -54,19 +54,20 @@ Java bot → batch → GameClient → WebSocket /game → hàng chờ của từ
 
 Server là nguồn sự thật duy nhất cho movement, damage, HP và winner.
 Phaser chỉ render snapshot và không tự tính gameplay.
-Bot có thể spawn `WORKER`, `MELEE`, `RANGED`, `SIEGE`; lệnh attack không kèm gì thì server chọn địch gần nhất trong tầm (quân trước, công trình sau, bỏ qua cầu), kèm `direction` thì chọn mục tiêu đầu tiên trên đường bắn, kèm `targetX`/`targetY` thì đánh đối tượng ở ô đó.
+Bot có thể spawn `WORKER`, `MELEE`, `RANGED`, `SIEGE`; lệnh attack không kèm gì thì server chọn địch gần nhất trong tầm (quân trước, công trình sau, bỏ qua cầu và đá), kèm `direction` thì chọn mục tiêu đầu tiên trên đường bắn, kèm `targetX`/`targetY` thì đánh đối tượng ở ô đó.
 Tầm đo theo khoảng cách Manhattan như tháp; attack tự chọn không có ai trong tầm thì được chấp nhận, không bắn và chỉ giữ bot một nhịp.
 HQ chỉ sản xuất WORKER; BARRACKS sản xuất MELEE, RANGED và SIEGE.
 Projectile giữ tọa độ đích lúc khai hỏa, đi từng ô ngang hoặc dọc theo đường thẳng, mỗi nhịp 3 ô (`projectile.cells-per-tick` trong `game-rules.yml`), bị công trình địch và ô cấm chặn, bay qua sông và cầu, không đuổi theo mục tiêu.
-TOWER tự bắn mục tiêu địch gần nhất trong phạm vi 5 ô, bỏ qua cầu và địa lôi.
-Map script khai `terrain` (`.` đất, `#` ô cấm, `~` sông) và `bosses`; quân chỉ đi trên đất hoặc cầu, cầu chỉ xây trên sông, công trình khác chỉ xây trên đất.
+TOWER tự bắn mục tiêu địch gần nhất trong phạm vi 5 ô, bỏ qua cầu, địa lôi và đá.
+Map script khai `terrain` (`.` đất, `#` ô cấm, `~` sông), `bosses` và `rocks` (danh sách `{"x", "y"}` của đá phá được, thuộc đội trung lập NEUTRAL); quân chỉ đi trên đất hoặc cầu, cầu chỉ xây trên sông, công trình khác chỉ xây trên đất.
 Chỉ WORKER đứng được trên ô quặng; quân khác, boss và công trình không đè lên quặng, lệnh đi hoặc tạo quân vào đó bị từ chối với `RESOURCE_BLOCKED`.
 Chỉ WORKER tấn công được cầu, của đội nào cũng được; cầu về 0 HP thì quân đứng trên đó chết đuối.
+Đá (`ROCK`, 6 HP) chặn quân và mọi đường đạn; chỉ WORKER (3 sát thương mỗi giây) và SIEGE (24 lên công trình) phá được khi ngắm đúng nó bằng hướng hoặc ô, không ai xây được đá và đá vỡ không rơi tài nguyên.
 Mỗi phe chỉ nhận quân, boss, mũi tên, HQ và công trình của phe khác nằm trong ánh đuốc của mình; mỏ ngoài vùng sáng vẫn có vị trí nhưng không có `amount`.
-Bán kính nằm ở khối `vision` của `game-rules.yml`, đo theo hình tròn từ ô gần nhất của nguồn sáng; `STATE_UPDATED` gửi kèm `vision` để viewer phủ tối, khán giả nhận state đầy đủ.
-Địa lôi tốn gỗ và lưu huỳnh, bị ẩn khỏi state gửi cho phe địch, nổ khi có quân bất kỳ bước lên và gây sát thương cho mọi unit, công trình và HQ trong 3×3 ô.
+Bán kính nằm ở khối `vision` của `game-rules.yml` (`headquarters`, `buildings`, `building-types` theo loại công trình, `units` theo loại quân), đo theo hình tròn từ ô gần nhất của nguồn sáng; `STATE_UPDATED` gửi kèm `vision` để viewer phủ tối, khán giả nhận state đầy đủ.
+Địa lôi tốn gỗ và lưu huỳnh, bị ẩn khỏi state gửi cho phe địch, nổ khi có quân bất kỳ bước lên: trong 3×3 ô, WORKER, MELEE và RANGED chết ngay, SIEGE, BOSS, công trình và HQ mất `damage` máu; mọi người xem trận, kể cả phe địch, nhận vị trí vụ nổ trong `explosions` của `STATE_UPDATED`.
 Boss thuộc đội trung lập `NEUTRAL`, server tự điều khiển: đuổi và đánh quân trong 4 ô (bằng tầm cung, xe nỏ vẫn bắn được từ ngoài tầm này), cứ 4 nhịp hành động một lần, không đánh công trình hay HQ, hết mục tiêu thì về ô canh.
-Web viewer có đăng ký/đăng nhập, tạo/tìm trận, phòng chờ theo đội có mã trận, cột tài nguyên và lực lượng, hàng chờ lệnh, nút **Chạy** cùng các bảng kết quả chạy, thông tin trận và nhật ký lệnh mở từ góc màn hình.
+Web viewer có đăng ký/đăng nhập, tạo/tìm trận, phòng chờ theo đội có mã trận, cột tài nguyên và lực lượng, hàng chờ lệnh, nút **Chạy** cùng các bảng kết quả chạy và thông tin trận mở từ góc màn hình.
 Bản đồ vẽ như hang đá có đuốc, dùng model SVG và font Be Vietnam Pro lưu trong `game-web`, hiện tọa độ, thanh máu theo `maxHp` server gửi, đèn trạng thái bot, quân lướt theo nhịp trận, hiệu ứng trúng đòn, bị phá và mìn nổ, và phóng to/kéo được.
 Khi chạy `start-web.ps1`, viewer mở trên mọi địa chỉ mạng để các máy cùng Wi-Fi truy cập bằng IPv4 của máy chủ.
 
@@ -158,12 +159,12 @@ API ngắn gồm `select`, `go`, `hit`, `mine`, `build`, `spawn`, `stay` và `st
 
 Bật server, web và Desktop như trên rồi bấm **Chơi màn hướng dẫn** ở sảnh; không cần tài khoản.
 `POST /api/tutorial` tạo một trận hướng dẫn riêng trong bộ nhớ server cho trình duyệt đó; tải lại trang thì tiếp tục đúng trận.
-Màn có 17 bước, kịch bản (bản đồ, luật ghi đè, nhóm địch, lời dẫn, code mẫu, điều kiện xong) nằm ở `game-server/src/main/resources/tutorial/tutorial.json`; sửa tệp này thì khởi động lại server.
+Màn có 19 bước, kịch bản (bản đồ, luật ghi đè, nhóm địch, lời dẫn, code mẫu, điều kiện xong) nằm ở `game-server/src/main/resources/tutorial/tutorial.json`; sửa tệp này thì khởi động lại server.
 Phần bản đồ chưa mở là đá trong trạng thái trận và không được gửi về người chơi.
 `spawn(id, type, dir)` dùng HQ hoặc BARRACKS đã chọn làm nguồn sản xuất.
 API đầy đủ phải truyền `sourceId`; overload cũ không có nguồn sẽ báo lỗi tại client trước khi gửi request.
 Desktop chỉ gửi batch sau khi chương trình kết thúc bình thường.
-Lệnh lỗi khi tới lượt chạy hiện trong nhật ký lệnh trên viewer; lệnh đã vào hàng chờ được hủy bằng nút xóa hàng chờ trên viewer.
+Lệnh lỗi khi tới lượt chạy hiện trong khung Kết quả chạy trên viewer; lệnh đã vào hàng chờ được hủy bằng nút xóa hàng chờ trên viewer.
 
 ## Account và lobby team
 

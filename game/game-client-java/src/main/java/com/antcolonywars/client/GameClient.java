@@ -25,7 +25,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 public final class GameClient implements AutoCloseable, WebSocket.Listener {
-    private static final int SCHEMA_VERSION = 9;
+    private static final int SCHEMA_VERSION = 10;
     private static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(5);
     /** A single command waits behind its bot's queue, one command per tick, so its result can take a while. */
     private static final Duration EXECUTION_TIMEOUT = Duration.ofSeconds(60);
@@ -460,6 +460,11 @@ public final class GameClient implements AutoCloseable, WebSocket.Listener {
             String type = message.path("type").asText();
             if ("STATE_UPDATED".equals(type)) {
                 MatchState state = objectMapper.treeToValue(message.path("state"), MatchState.class);
+                MatchState previous = latestState;
+                if (!message.path("state").has("terrain") && previous != null) {
+                    // The server sends terrain once and again only when it changes.
+                    state = state.withTerrain(previous.terrain());
+                }
                 latestState = state;
                 synchronized (stateMonitor) {
                     stateMonitor.notifyAll();

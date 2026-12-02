@@ -5,5 +5,7 @@ public enum BuildingType {
     TOWER,
     WALL,
     BRIDGE,
-    MINE
+    MINE,
+    ROCK,
+    TORCH
 }

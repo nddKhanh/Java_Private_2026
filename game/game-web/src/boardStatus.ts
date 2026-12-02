@@ -110,3 +110,25 @@ export function costParts(cost: { wood: number; meat: number; sulfur: number } |
     .filter(([, amount]) => amount > 0)
     .map(([kind, amount]) => ({ kind, amount }));
 }
+
+/** A closed tutorial cell that is not real rock: drawn as plain rock, with no wall, face, shadow or torch beside it. */
+export const HIDDEN_CELL = '?';
+
+/**
+ * Terrain character of each cell as the ground is drawn: '#' outside the map, and HIDDEN_CELL for rock the state
+ * holds only because that part of the tutorial is still closed. A listed cell the state no longer calls rock is
+ * open again and keeps its own terrain.
+ */
+export function groundAt(
+  terrain: readonly string[], columns: number, rows: number, hidden: ReadonlyArray<{ x: number; y: number }>,
+): (x: number, y: number) => string {
+  const closed = new Uint8Array(Math.max(0, columns * rows));
+  for (const cell of hidden) {
+    if (cell.x >= 0 && cell.y >= 0 && cell.x < columns && cell.y < rows) closed[cell.y * columns + cell.x] = 1;
+  }
+  return (x, y) => {
+    if (x < 0 || y < 0 || x >= columns || y >= rows) return '#';
+    const cell = terrain[y]?.[x] ?? '.';
+    return cell === '#' && closed[y * columns + x] ? HIDDEN_CELL : cell;
+  };
+}

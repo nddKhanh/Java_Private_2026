@@ -1,5 +1,7 @@
 package com.antcolonywars.server;
 
+import com.antcolonywars.core.Building;
+import com.antcolonywars.core.BuildingType;
 import com.antcolonywars.core.Direction;
 import com.antcolonywars.core.Headquarters;
 import com.antcolonywars.core.HeadquartersLayout;
@@ -30,8 +32,8 @@ import java.util.regex.Pattern;
 @Component
 public final class MapScriptParser {
     private static final Pattern MAP_PATTERN = Pattern.compile("(\\d+)[xX](\\d+)");
-    /** Largest side of a map script; 100×100 leaves room for ten teams of three players. */
-    private static final int MAX_SIZE = 100;
+    /** Largest side of a map script: a 300×300 cave still sends and draws quickly enough. */
+    private static final int MAX_SIZE = 300;
     private static final List<String> COLORS = List.of(
             "#2563eb", "#dc2626", "#16a34a", "#ca8a04", "#c026d3",
             "#06b6d4", "#ea580c", "#0d9488", "#7f1d1d", "#1e3a8a"
@@ -80,8 +82,11 @@ public final class MapScriptParser {
             }
             teams.add(new Team(teamId(index), "Team " + index, COLORS.get(index - 1), factionId));
         }
-        if (teams.stream().map(Team::factionId).distinct().count() != 2) {
-            throw invalid("teams must belong to exactly two factions");
+        if (teams.stream().map(Team::factionId).distinct().count() < 2) {
+            throw invalid("teams must belong to at least two factions");
+        }
+        if (teams.stream().anyMatch(team -> Team.NEUTRAL_ID.equals(team.factionId()))) {
+            throw invalid("the neutral faction is kept for bosses and rocks");
         }
 
         List<String> terrain = list(script.terrain());
@@ -101,15 +106,26 @@ public final class MapScriptParser {
             headquarters.forEach(hq -> occupied.add(hq.position().x() + ":" + hq.position().y()));
         } else {
             Set<Integer> headquartersTeams = new HashSet<>();
-            int hqIndex = 0;
+            List<Integer> owners = new ArrayList<>();
             for (HeadquartersSpec spec : script.headquarters()) {
                 validateTeam(spec.team(), teamCount);
                 if (!headquartersTeams.add(spec.team())) {
                     throw invalid("Each team must have exactly one headquarters");
                 }
+                owners.add(spec.team());
+            }
+            boolean shuffled = Boolean.TRUE.equals(script.shuffleHeadquarters());
+            if (shuffled) {
+                // Seeded by the match code: every match deals the spots out differently, and parsing the same
+                // match again after a restart deals them out the same way.
+                owners = shuffleByFaction(owners, teams, new java.util.Random(matchCode.hashCode()));
+            }
+            int hqIndex = 0;
+            for (HeadquartersSpec spec : script.headquarters()) {
+                int team = owners.get(hqIndex++);
                 Position position = position(spec.x(), spec.y(), size, occupied);
                 headquarters.add(new Headquarters(
-                        "hq-" + (++hqIndex), teamId(spec.team()), position, rules.headquartersHp()
+                        "hq-" + (shuffled ? team : hqIndex), teamId(team), position, rules.headquartersHp()
                 ));
             }
             if (headquartersTeams.size() != teamCount) {
@@ -154,7 +170,15 @@ public final class MapScriptParser {
                     stats.hp(), Direction.LEFT, stats.size(), stats.size(), stats.hp(), position
             ));
         }
-        if (bossIndex > 0) {
+        List<Building> buildings = new ArrayList<>();
+        int rockIndex = 0;
+        for (PositionSpec spec : list(script.rocks())) {
+            buildings.add(new Building(
+                    "rock-" + (++rockIndex), Team.NEUTRAL_ID, BuildingType.ROCK,
+                    position(spec.x(), spec.y(), size, occupied), rules.building(BuildingType.ROCK).hp()
+            ));
+        }
+        if (bossIndex > 0 || rockIndex > 0) {
             teams.add(new Team(Team.NEUTRAL_ID, "Neutral", "#9ca3af", Team.NEUTRAL_ID));
         }
 
@@ -181,7 +205,7 @@ public final class MapScriptParser {
         try {
             setup = starterPack.applyTo(new MatchSetup(
                     "custom-" + matchCode, matchCode, size, size, rules,
-                    teams, units, headquarters, resources, List.of(), terrain
+                    teams, units, headquarters, resources, buildings, terrain
             ));
             MatchFactory.create(setup);
         } catch (IllegalArgumentException exception) {
@@ -242,11 +266,45 @@ public final class MapScriptParser {
             List<HeadquartersSpec> headquarters,
             List<UnitSpec> units,
             List<String> terrain,
-            List<PositionSpec> bosses
+            List<PositionSpec> bosses,
+            List<PositionSpec> rocks,
+            Boolean shuffleHeadquarters
     ) {
     }
 
-    /** Top-left cell of a 2x2 boss. */
+    /**
+     * Deals the headquarters spots out again while allies keep the spots the script grouped for them: the spots of
+     * one faction go as a block to a faction of the same size, and its teams are shuffled inside the block.
+     * With one team per faction this is a plain shuffle.
+     */
+    static List<Integer> shuffleByFaction(List<Integer> owners, List<Team> teams, java.util.Random random) {
+        java.util.function.IntFunction<String> factionOf = team -> teams.get(team - 1).factionId();
+        java.util.Map<String, List<Integer>> spots = new java.util.LinkedHashMap<>();
+        java.util.Map<String, List<Integer>> members = new java.util.LinkedHashMap<>();
+        for (int spot = 0; spot < owners.size(); spot++) {
+            String faction = factionOf.apply(owners.get(spot));
+            spots.computeIfAbsent(faction, key -> new ArrayList<>()).add(spot);
+            members.computeIfAbsent(faction, key -> new ArrayList<>()).add(owners.get(spot));
+        }
+        java.util.Map<Integer, List<String>> bySize = new java.util.TreeMap<>();
+        spots.forEach((faction, cells) -> bySize.computeIfAbsent(cells.size(), key -> new ArrayList<>()).add(faction));
+        Integer[] dealt = new Integer[owners.size()];
+        for (List<String> factions : bySize.values()) {
+            List<String> receivers = new ArrayList<>(factions);
+            java.util.Collections.shuffle(receivers, random);
+            for (int index = 0; index < factions.size(); index++) {
+                List<Integer> block = spots.get(factions.get(index));
+                List<Integer> team = new ArrayList<>(members.get(receivers.get(index)));
+                java.util.Collections.shuffle(team, random);
+                for (int slot = 0; slot < block.size(); slot++) {
+                    dealt[block.get(slot)] = team.get(slot);
+                }
+            }
+        }
+        return List.of(dealt);
+    }
+
+    /** Top-left cell of a 2x2 boss, or the cell of a rock. */
     public record PositionSpec(int x, int y) {
     }
 

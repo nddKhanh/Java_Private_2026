@@ -83,6 +83,9 @@ class GameWebSocketIntegrationTest {
         assertEquals(blueState.path("revision").asLong(), viewerState.path("revision").asLong());
         assertEquals(unitX(initial, "worker-blue") + 1, unitX(viewerState, "worker-blue"));
         assertTrue(viewerState.path("queues").isEmpty());
+        assertTrue(initial.path("state").has("terrain"), "the first state of a connection brings the terrain");
+        assertFalse(blueState.path("state").has("terrain"), "later states leave the unchanged terrain out");
+        assertFalse(viewerState.path("state").has("terrain"));
 
         viewer.close();
         blue.close();
@@ -187,7 +190,7 @@ class GameWebSocketIntegrationTest {
 
         blue.send(Map.of(
                 "type", "CLEAR_QUEUE",
-                "schemaVersion", 9,
+                "schemaVersion", 10,
                 "matchId", "match-default",
                 "commandId", "clear-1",
                 "subjectId", "worker-blue"
@@ -297,7 +300,7 @@ class GameWebSocketIntegrationTest {
     private Map<String, Object> command(String commandId, String action, Map<String, Object> extra) {
         Map<String, Object> message = new java.util.HashMap<>(extra);
         message.put("type", "COMMAND");
-        message.put("schemaVersion", 9);
+        message.put("schemaVersion", 10);
         message.put("matchId", "match-default");
         message.put("commandId", commandId);
         message.put("action", action);
@@ -307,7 +310,7 @@ class GameWebSocketIntegrationTest {
     private Map<String, Object> batch(String commandId, List<Map<String, Object>> commands) {
         return Map.of(
                 "type", "BATCH",
-                "schemaVersion", 9,
+                "schemaVersion", 10,
                 "matchId", "match-default",
                 "commandId", commandId,
                 "commands", commands

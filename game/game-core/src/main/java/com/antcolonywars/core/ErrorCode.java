@@ -29,5 +29,7 @@ public enum ErrorCode {
     WORKER_ONLY,
     BUILDING_TYPE_UNSUPPORTED,
     INVALID_COMMAND,
-    COMMAND_QUEUE_FULL
+    COMMAND_QUEUE_FULL,
+    /** Only workers and siege engines may aim at a rock. */
+    ROCK_NEEDS_WORKER_OR_SIEGE
 }

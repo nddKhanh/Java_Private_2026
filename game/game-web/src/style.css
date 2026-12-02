@@ -47,7 +47,6 @@ button:hover { background: #fcd34d; transform: translateY(-1px); }
 .team-card { margin-top: 12px; border: 1px solid color-mix(in srgb, var(--team-color) 38%, #1e293b); border-radius: 12px; padding: 10px 12px; background: color-mix(in srgb, var(--team-color) 7%, transparent); }
 .team-heading { display: flex; align-items: center; gap: 9px; margin-bottom: 4px; } .team-heading small { margin-left: auto; color: var(--muted); } .team-swatch { width: 9px; height: 9px; border-radius: 3px; background: var(--team-color); box-shadow: 0 0 14px var(--team-color); }
 .empty { color: var(--subtle); font-size: 13px; }
-.command-log { display: grid; gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; } .command-log li { display: flex; gap: 10px; align-items: flex-start; border-radius: 10px; padding: 9px; background: rgba(30,41,59,.45); font-size: 12px; } .command-log small { display: block; margin-top: 3px; color: var(--subtle); } .log-sequence { color: var(--info); font-family: var(--font-mono); font-weight: 700; }
 footer { padding-top: 18px; color: #475569; font-size: 12px; text-align: center; } .hidden { display: none !important; }
 .header-actions { display: flex; align-items: center; gap: 10px; }
 .account-chip { border: 1px solid var(--border); border-radius: 999px; padding: 8px 11px; color: #93c5fd; background: rgba(30,41,59,.7); font-size: 12px; font-weight: 800; }
@@ -167,10 +166,10 @@ body.tutorial-open:has(#arena:not(.hidden)) #app { width: auto; max-width: none;
 .spectator-box { margin-top: 16px; }
 .spectator-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .waiting-actions { display: flex; align-items: center; gap: 14px; margin-top: 20px; }
-@media (max-width: 850px) { .lobby-panel { grid-template-columns: 1fr; margin-top: 4vh; } .workspace { grid-template-columns: 1fr; } .sidebar { grid-template-columns: repeat(2, minmax(0,1fr)); } .log-panel { grid-column: 1 / -1; } }
+@media (max-width: 850px) { .lobby-panel { grid-template-columns: 1fr; margin-top: 4vh; } .workspace { grid-template-columns: 1fr; } .sidebar { grid-template-columns: repeat(2, minmax(0,1fr)); } }
 @media (max-width: 850px) { .auth-layout { grid-template-columns: 1fr; min-height: auto; } .demo-strip { grid-template-columns: 1fr; } }
 @media (max-width: 650px) { .auth-grid, .action-grid { grid-template-columns: 1fr; } .header-actions { flex-wrap: wrap; justify-content: flex-end; } .connection { display: none; } }
-@media (max-width: 560px) { #app { padding: 18px 12px; } .topbar { align-items: flex-start; gap: 14px; } .connection { padding: 8px 10px; } .brand-mark { width: 38px; height: 38px; } .sidebar { grid-template-columns: 1fr; } .log-panel { grid-column: auto; } .arena-heading, .section-heading { align-items: flex-start; gap: 12px; } .slot-grid { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { #app { padding: 18px 12px; } .topbar { align-items: flex-start; gap: 14px; } .connection { padding: 8px 10px; } .brand-mark { width: 38px; height: 38px; } .sidebar { grid-template-columns: 1fr; } .arena-heading, .section-heading { align-items: flex-start; gap: 12px; } .slot-grid { grid-template-columns: 1fr; } }
 .queue-panel { display: grid; gap: 12px; margin-top: 12px; }
 .queue-head { display: grid; gap: 3px; } .queue-head strong { color: #facc15; font-size: 15px; } .queue-head small { color: var(--subtle); font-size: 12px; }
 .queue-list { display: grid; gap: 6px; max-height: 320px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
@@ -179,7 +178,6 @@ body.tutorial-open:has(#arena:not(.hidden)) #app { width: auto; max-width: none;
 .queue-index { min-width: 22px; color: var(--info); font-family: var(--font-mono); font-weight: 700; }
 .queue-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .danger-button { color: #fff; background: #dc2626; font-size: 13px; } .danger-button:disabled { cursor: not-allowed; opacity: .45; }
-.command-log li.kind-rejected { background: rgba(234,88,12,.16); } .command-log li.kind-rejected strong { color: #fdba74; }
 
 .zoom-controls { position: absolute; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 4px; border: 1px solid var(--border); border-radius: 12px; padding: 4px; background: rgba(11,18,33,.88); box-shadow: 0 8px 24px rgba(0,0,0,.35); }
 .zoom-button { min-width: 32px; height: 32px; padding: 0 9px; border: 0; border-radius: 8px; color: var(--text-strong); background: rgba(51,65,85,.6); font-size: 17px; font-weight: 800; line-height: 1; }
@@ -192,28 +190,14 @@ body.tutorial-open:has(#arena:not(.hidden)) #app { width: auto; max-width: none;
 @media (max-width: 560px) { .zoom-hint { display: none; } .zoom-fit { display: none; } }
 
 /* Command log: icon and color per command kind, orange for refused commands. */
-.log-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.log-count { color: var(--subtle); font-size: 11px; font-variant-numeric: tabular-nums; }
-.log-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .filter-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 999px; padding: 5px 10px; color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer; user-select: none; }
 .filter-chip input { width: 13px; height: 13px; margin: 0; padding: 0; accent-color: var(--accent); cursor: pointer; }
 .filter-chip:has(input:checked) { border-color: var(--accent); color: var(--text-strong); background: rgba(251,191,36,.1); }
 .filter-chip:has(input:disabled) { cursor: not-allowed; opacity: .45; }
 .filter-chip:has(input:focus-visible) { box-shadow: 0 0 0 3px rgba(96,165,250,.3); }
-.command-log { max-height: 420px; overflow-y: auto; gap: 6px; padding-right: 4px; overscroll-behavior: contain; }
-.log-line { --kind: var(--muted); }
-.command-log li.log-line { border-left: 3px solid var(--kind); padding: 7px 9px; }
-.command-log .log-line strong { display: flex; align-items: center; gap: 6px; color: var(--text-strong); }
-.command-log .log-line small { overflow-wrap: anywhere; }
 .log-icon { flex: none; margin-top: 1px; fill: none; stroke: var(--kind); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.log-line .log-sequence { min-width: 34px; color: var(--kind); font-size: 11px; }
-.log-team { border-radius: 4px; padding: 1px 5px; color: var(--text-strong); background: color-mix(in srgb, var(--team-color) 35%, transparent); font-size: 10px; font-weight: 800; letter-spacing: .04em; }
 .kind-move { --kind: var(--info); } .kind-attack { --kind: var(--danger); } .kind-harvest { --kind: var(--success); }
 .kind-build { --kind: var(--accent); } .kind-spawn { --kind: #c084fc; } .kind-wait { --kind: var(--subtle); } .kind-other { --kind: var(--muted); }
-.command-log li.kind-rejected { --kind: var(--warning); border-top: 1px solid rgba(234,88,12,.45); border-right: 1px solid rgba(234,88,12,.45); border-bottom: 1px solid rgba(234,88,12,.45); }
-.command-log li.selectable { cursor: pointer; } .command-log li.selectable:hover { background: rgba(51,65,85,.7); }
-.command-log li.selectable:focus-visible { outline: 2px solid var(--info); outline-offset: 1px; }
-.command-log li.selected { background: rgba(250,204,21,.12); box-shadow: inset 0 0 0 1px rgba(250,204,21,.45); }
 /* Tutorial: a floating card over the board; the board dims while the match waits for the player. */
 .tutorial-card { position: fixed; z-index: 40; top: calc(20px + var(--tools-height, 38px)); left: 12px; bottom: 12px; width: min(400px, calc(100vw - 24px)); overflow-y: auto; border: 2px solid var(--accent); padding: 14px 16px 12px; font-size: 14px; color: var(--text); background: rgba(11,18,33,.97); box-shadow: 0 0 0 4px rgba(251,191,36,.1), 0 24px 60px rgba(0,0,0,.45); }
 .tutorial-state { display: inline-block; margin: 0 0 10px !important; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 800; }

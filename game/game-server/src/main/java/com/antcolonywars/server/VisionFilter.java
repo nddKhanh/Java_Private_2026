@@ -16,8 +16,9 @@ import java.util.stream.Collectors;
 
 /**
  * Trims a match state to what one faction sees by torchlight.
- * Units, headquarters and buildings of the faction light a circle around their footprint;
- * anything of another faction outside every lit cell is dropped, and resource amounts there are hidden.
+ * Units, headquarters and buildings of the faction light a circle around their footprint, cut short by whatever
+ * blocks light (see Sightlines); anything of another faction outside every lit cell is dropped, and resource amounts
+ * there are hidden.
  */
 final class VisionFilter {
     private VisionFilter() {
@@ -27,7 +28,7 @@ final class VisionFilter {
      * hiddenIds names everything dropped from the state so events about it can be dropped too;
      * dimResourceIds names resource nodes whose amount must not be shown.
      */
-    record View(MatchState state, Set<String> hiddenIds, Set<String> dimResourceIds) {
+    record View(MatchState state, Set<String> hiddenIds, Set<String> dimResourceIds, boolean[][] lit) {
     }
 
     static View apply(MatchState state, String viewerTeamId, GameProfileProperties.Vision vision) {
@@ -61,28 +62,54 @@ final class VisionFilter {
                 state.teams(), units, state.retiredUnitIds(), headquarters, state.resourceNodes(), buildings,
                 projectiles, state.processedCommandIds(), state.terrain()
         );
-        return new View(trimmed, hidden, dim);
+        return new View(trimmed, hidden, dim, lit);
     }
 
-    /** lit[y][x] is true when a light source of the given teams reaches the cell. */
+    /** lit[y][x] is true when a light source of the given teams reaches the cell past every blocker. */
     static boolean[][] lit(MatchState state, Set<String> teams, GameProfileProperties.Vision vision) {
         boolean[][] lit = new boolean[state.mapHeight()][state.mapWidth()];
+        boolean[][] blocked = Sightlines.blockers(state);
         for (Unit unit : state.units()) {
             if (teams.contains(unit.teamId())) {
-                light(lit, unit.position(), unit.width(), unit.height(), vision.unit(unit.type()));
+                Sightlines.light(lit, blocked, unit.position().x(), unit.position().y(), unit.width(), unit.height(),
+                        vision.unit(unit.type()));
             }
         }
         for (Headquarters hq : state.headquarters()) {
             if (teams.contains(hq.teamId()) && hq.hp() > 0) {
-                light(lit, hq.position(), 1, 1, vision.buildings());
+                Sightlines.light(lit, blocked, hq.position().x(), hq.position().y(), 1, 1,
+                        vision.headquartersRadius());
             }
         }
         for (Building building : state.buildings()) {
             if (teams.contains(building.teamId())) {
-                light(lit, building.position(), 1, 1, vision.buildings());
+                Sightlines.light(lit, blocked, building.position().x(), building.position().y(), 1, 1,
+                        vision.building(building.type()));
             }
         }
         return lit;
+    }
+
+    /**
+     * The lit cells row by row as lengths of alternating runs, starting with a dark run that may be 0:
+     * a 3-cell map lit only in the middle is [1, 1, 1].
+     */
+    static List<Integer> runs(boolean[][] lit) {
+        List<Integer> runs = new java.util.ArrayList<>();
+        boolean current = false;
+        int length = 0;
+        for (boolean[] row : lit) {
+            for (boolean cell : row) {
+                if (cell != current) {
+                    runs.add(length);
+                    current = cell;
+                    length = 0;
+                }
+                length++;
+            }
+        }
+        runs.add(length);
+        return runs;
     }
 
     static Set<String> factionTeams(MatchState state, String teamId) {
@@ -104,24 +131,6 @@ final class VisionFilter {
             hidden.add(id);
         }
         return visible;
-    }
-
-    /** Marks every cell whose distance to the nearest footprint cell is at most radius. */
-    private static void light(boolean[][] lit, Position at, int width, int height, int radius) {
-        if (radius <= 0) {
-            return;
-        }
-        int right = at.x() + width - 1;
-        int bottom = at.y() + height - 1;
-        for (int y = Math.max(0, at.y() - radius); y <= Math.min(lit.length - 1, bottom + radius); y++) {
-            int dy = Math.max(0, Math.max(at.y() - y, y - bottom));
-            for (int x = Math.max(0, at.x() - radius); x <= Math.min(lit[y].length - 1, right + radius); x++) {
-                int dx = Math.max(0, Math.max(at.x() - x, x - right));
-                if (dx * dx + dy * dy <= radius * radius) {
-                    lit[y][x] = true;
-                }
-            }
-        }
     }
 
     private static boolean seen(boolean[][] lit, Position at, int width, int height) {

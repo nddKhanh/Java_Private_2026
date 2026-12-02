@@ -12,12 +12,12 @@ Tài liệu này mô tả những gì người chơi có thể nhìn thấy và 
 ## <img src="images/models/hq.png" width="28" alt=""> 1. Trạng thái hiện tại
 
 - Ngày cập nhật: 2026-12-02.
-- Kịch bản đã hoàn thành: R1, R2, R3, R4, R4.1, R5, R6, R8.1–R8.4 và màn hướng dẫn 17 bước.
+- Kịch bản đã hoàn thành: R1, R2, R3, R4, R4.1, R5, R6, R8.1–R8.4 và màn hướng dẫn 19 bước.
 - Người chơi viết chương trình Java trong `student-bot-template`, lưu tệp rồi bấm **Chạy** trên trang trận đấu; Desktop chạy ngầm trên cùng máy để biên dịch và chạy.
 - Phaser là màn hình quan sát bản đồ và trạng thái trận đấu.
 - Máy chủ giữ kết quả chính thức của mọi hành động.
 - Web viewer mở đầu bằng phòng chọn trận, tự đọc danh sách từ `/api/matches` và cho phép nhập mã session token.
-- Trong trận, cột phải hiện tài nguyên, số quân từng loại và bảng giá của đội mình; nút **Chạy**, **Thông tin trận** và **Nhật ký lệnh** ở góc trên bên trái, bảng **Hướng dẫn** mở ở góc trên bên phải.
+- Trong trận, cột phải hiện tài nguyên, số quân từng loại và bảng giá của đội mình; nút **Chạy** và **Thông tin trận** ở góc trên bên trái, bảng **Hướng dẫn** mở ở góc trên bên phải.
 
 Khi cách dùng, chức năng, trạng thái hoặc quy trình thay đổi, phải cập nhật lại tài liệu này cùng `docs/README.md` và `docs/CHANGELOG.md`.
 
@@ -67,7 +67,7 @@ Mở `http://127.0.0.1:5173/` và chờ dòng trạng thái trực tuyến.
    `resources` thêm mỏ chung với `type` là `WOOD`, `MEAT` hoặc `SULFUR`.
    `terrain` gồm n dòng, mỗi ký tự một ô: `.` đất, `#` ô cấm, `~` sông; HQ, mỏ và quân khởi đầu phải đứng trên đất.
    `bosses` đặt boss trung lập 2×2 theo ô góc trên trái, ví dụ `[{ "x": 5, "y": 5 }]`.
-   Mảng `factions` tùy chọn ghi phe cho từng đội theo thứ tự, ví dụ `["FACTION_1", "FACTION_2"]`, và phải có đúng hai phe.
+   Mảng `factions` tùy chọn ghi phe cho từng đội theo thứ tự, ví dụ `["FACTION_1", "FACTION_2"]`; cần ít nhất hai phe, mỗi đội một phe là đấu tự do.
    Bỏ trống `factions` thì nửa đầu số đội thuộc `FACTION_1`, phần còn lại thuộc `FACTION_2`.
 3. Gửi mã trận cho người cần vào trận.
 4. Người chơi khác chọn **Tìm trận** và nhập mã trận; họ vào ghế khán giả rồi bấm **Ngồi vào đây** ở một ô trống của đội muốn chơi.
@@ -124,7 +124,7 @@ Desktop chỉ nhận yêu cầu từ trang mở trên máy này hoặc trong m�
 ### Màn hướng dẫn cho người mới
 
 Bấm **Chơi màn hướng dẫn** ở sảnh; không cần tài khoản, chỉ cần server, web và Desktop chạy trên cùng máy.
-Màn có 17 bước trên bản đồ 40×40: tạo thợ, lấy gỗ và thịt, xây trại lính, tạo quân, đánh boss trong bóng tối, chặn đợt địch, truy lùng địch còn sót, tạo xe nỏ, phá tháp canh, đi qua bãi mìn và phá nhà chính địch.
+Màn có 19 bước trên bản đồ 40×40: tạo thợ, lấy gỗ và thịt, xây trại lính, tạo quân, cắm đuốc soi đường, đánh boss trong bóng tối, chặn đợt địch, truy lùng địch còn sót, tạo xe nỏ, phá tháp canh, tập hợp đội xung kích, dẫm phải bãi mìn và phá nhà chính địch.
 
 - Cột trái hiện lời dẫn và code mẫu của bước; nút chép lấy đúng phần cần dán vào `main`.
 - Trận đứng yên tới khi bấm **Chạy**; đạt mục tiêu thì sang bước kế, chưa đạt mà mọi quân đã dừng thì trận dừng kèm gợi ý.
@@ -221,8 +221,7 @@ Mỗi lệnh mất số nhịp ghi trong `game-rules.yml`: đi một ô, hồi g
 Chủ phòng chọn tốc độ từ 1 đến 8 lệnh mỗi giây trong **Thông tin trận**, mặc định 4 lệnh mỗi giây.
 Mỗi lần chạy chỉ nối lệnh vào cuối hàng chờ, không thay lệnh đang chờ.
 Mỗi bot giữ tối đa 40 lệnh chờ và mỗi lần chạy gửi tối đa 256 lệnh.
-Lệnh lỗi khi tới lượt bỏ các lệnh còn lại của bot đó trong lần chạy đó và hiện màu cam trong nhật ký lệnh.
-Nhật ký lệnh giữ 50 dòng mới nhất của đội mình, mỗi loại lệnh có biểu tượng và màu riêng; bật **Chỉ lỗi** để lọc, bấm vào một dòng để chọn bot đó trên bản đồ.
+Lệnh lỗi khi tới lượt bỏ các lệnh còn lại của bot đó trong lần chạy đó và hiện dòng ✗ kèm lý do trong khung **Kết quả chạy**.
 Lỗi biên dịch thường gặp có thêm một câu giải thích ngay dưới số dòng.
 Lệnh tạo quân từ nhà lính vừa xây, hoặc lệnh của quân vừa tạo, tự chờ tới khi lệnh xây hay lệnh tạo quân trước nó chạy xong.
 Các lời gọi đọc state trong lúc tạo batch dùng snapshot nhận tại đầu lần chạy, chưa tính lệnh còn trong hàng chờ.
@@ -243,14 +242,16 @@ Mỗi dòng là một ví dụ riêng; cần chọn đúng bot bằng `bot.selec
 | Chọn bot | `bot.select("w1");` | Quân, HQ hoặc công trình thuộc đội đang điều khiển. |
 | Đi một ô | `bot.go("right");` | Ô đích trống và nằm trong bản đồ; chỉ WORKER đứng được trên ô quặng. |
 | Đứng chờ | `bot.stay();` | Giữ nguyên vị trí một nhịp. |
-| Tự tấn công | `bot.hit();` | Bắn địch gần nhất trong tầm, ưu tiên quân; không có ai thì đứng yên một nhịp. |
-| Tấn công theo hướng | `bot.hit("right");` | Quét sang phải đến hết tầm; mục tiêu đầu tiên trên đường bắn nhận projectile. |
+| Tự tấn công | `bot.hit();` | Bắn địch gần nhất trong tầm, ưu tiên quân; không có ai thì đứng yên một nhịp; không bao giờ tự đánh cầu hay đuốc; riêng thợ tự tìm đá kề bên để phá. |
+| Tấn công theo hướng | `bot.hit("right");` | Quét sang phải đến hết tầm; mục tiêu đầu tiên trên đường bắn nhận projectile, kể cả đá. |
 | Tấn công một ô | `bot.hit(12, 7);` | Bắn đối tượng ở ô `(12, 7)`; ô trống hoặc ngoài tầm thì bị từ chối. |
+| Phá đá | `bot.hit();`, `bot.hit("right");` hoặc `bot.hit(12, 7);` | Chỉ WORKER và SIEGE, và chỉ thợ tự tìm đá bằng `bot.hit()`; thợ phá một khối trong 2 giây, xe nỏ bắn một phát là vỡ; đá vỡ không rơi tài nguyên. |
 | Tạo quân | `bot.spawn("r1", "ranged", "down");` | Chọn HQ hoặc BARRACKS trước; HQ chỉ tạo `WORKER`, BARRACKS tạo `MELEE`, `RANGED`, `SIEGE` sau khi xây xong; vùng xuất quân phải trống và không có quặng, trừ khi tạo WORKER. |
 | Khai thác | `bot.mine();` | Chỉ WORKER; đứng tại điểm tài nguyên còn trữ lượng; nhận gỗ, thịt hoặc lưu huỳnh theo loại điểm. |
 | Xây doanh trại | `bot.build("bk1", "barracks", "right");` | Chỉ WORKER xây được công trình; ô bên phải trống; giá và thời gian xây xem bảng model. |
 | Xây tháp | `bot.build("tw1", "tower", "down");` | Ô bên dưới trống. |
 | Xây tường | `bot.build("wl1", "wall", "left");` | Ô bên trái trống. |
+| Cắm đuốc | `bot.build("t1", "torch", "up");` | Ô bên trên trống; đuốc soi sáng 10 ô, quân đi xuyên qua được. |
 
 Không xây được công trình lên điểm tài nguyên.
 Sau khi tạo quân mới, gọi `bot.select` với id đã đặt, ví dụ `bot.select("r1");`, để điều khiển quân đó.
@@ -259,6 +260,7 @@ API đầy đủ `GameBot` (`selectUnit`, `move`, `attack`, `attackNearest`, `at
 Nếu không có mục tiêu trên đường bắn trong tầm, server trả `TARGET_NOT_FOUND`.
 Đạn giữ tọa độ của mục tiêu tại lúc khai hỏa, đi từng ô ngang hoặc dọc bám theo đường thẳng tới đích, mỗi nhịp 3 ô, và không đổi hướng khi mục tiêu di chuyển.
 Đạn không đi chéo nên không lọt qua khe giữa hai công trình đặt chéo nhau.
+Đá chặn mọi đường đạn; nó chỉ mất máu khi chính nó là mục tiêu, còn quân khác ngoài thợ và xe nỏ ngắm vào đá thì nhận lỗi `ROCK_NEEDS_WORKER_OR_SIEGE`.
 Quân địch bước vào ô đạn đang bay cũng bị trúng đạn.
 Công trình địch trên đường bay chặn đạn và nhận sát thương; công trình biến mất khi HP về 0.
 TOWER tự bắn mục tiêu địch gần nhất trong phạm vi 5 ô và mỗi tháp khai hỏa tối đa một lần mỗi giây.
@@ -294,7 +296,7 @@ Thời gian tính bằng nhịp; ở tốc độ mặc định 4 nhịp mỗi gi
 | Hình | Loại | Vai trò | HP | Sát thương | Tầm | Giá | Thời gian (nhịp) |
 |---|---|---|---|---|---|---|---|
 | <img src="images/models/worker.png" width="48" alt="WORKER"> | Thợ (`WORKER`) | Khai thác và xây công trình; HQ tạo ra. | 25 | 3 | 1 | 50 thịt | đi 2, đánh 4, luyện 12 |
-| <img src="images/models/melee.png" width="48" alt="MELEE"> | Kiếm sĩ (`MELEE`) | Đánh ô kề bên; BARRACKS tạo ra. | 45 | 6 | 1 | 60 thịt, 20 gỗ | đi 2, đánh 4, luyện 16 |
+| <img src="images/models/melee.png" width="48" alt="MELEE"> | Kiếm sĩ (`MELEE`) | Đánh 8 ô xung quanh, kể cả ô chéo; BARRACKS tạo ra. | 45 | 6 | 1 | 60 thịt, 20 gỗ | đi 2, đánh 4, luyện 16 |
 | <img src="images/models/ranged.png" width="48" alt="RANGED"> | Cung thủ (`RANGED`) | Bắn xa hơn quân cận chiến; BARRACKS tạo ra. | 30 | 5 | 4 | 45 thịt, 25 gỗ | đi 2, đánh 5, luyện 18 |
 | <img src="images/models/siege.png" width="48" alt="SIEGE"> | Xe nỏ (`SIEGE`) | Sát thương cao, tốn cả thịt và gỗ, quay theo hướng đi; BARRACKS tạo ra. Chiếm 2×2 ô. Gây ×2 sát thương lên công trình. | 50 | 12 | 6 | 80 thịt, 150 gỗ | đi 4, đánh 10, luyện 30 |
 | <img src="images/models/boss.png" width="48" alt="BOSS"> | Trùm hang (`BOSS`) | Trung lập, do map script đặt; đuổi đánh quân trong 4 ô, không đánh công trình, hết mục tiêu thì về chỗ canh. Chiếm 2×2 ô. | 300 | 15 | 1 | — | mỗi 4 nhịp một hành động |
@@ -303,7 +305,9 @@ Thời gian tính bằng nhịp; ở tốc độ mặc định 4 nhịp mỗi gi
 | <img src="images/models/tower.png" width="48" alt="TOWER"> | Tháp (`TOWER`) | Tự bắn mục tiêu địch trong tầm, mỗi phát cách nhau 1 giây. | 450 | 6 | 5 | 100 gỗ | xây 32 |
 | <img src="images/models/wall.png" width="48" alt="WALL"> | Tường (`WALL`) | Chặn đường đi và đạn của địch. | 300 | — | — | 10 gỗ | xây 8 |
 | <img src="images/models/bridge.png" width="48" alt="BRIDGE"> | Cầu (`BRIDGE`) | Chỉ xây trên sông; quân đi qua được, đạn bay qua; chỉ thợ (đội nào cũng được) phá được, cầu sập thì quân trên cầu chết đuối. | 150 | — | — | 40 gỗ | xây 16 |
-| <img src="images/models/mine.png" width="48" alt="MINE"> | Địa lôi (`MINE`) | Phe địch không thấy; quân bất kỳ bước lên thì nổ, gây sát thương lên mọi thứ trong 3×3 ô. | 1 | 30 | 3×3 | 10 gỗ, 20 lưu huỳnh | xây 8 |
+| <img src="images/models/mine.png" width="48" alt="MINE"> | Địa lôi (`MINE`) | Phe địch không thấy; quân bất kỳ bước lên thì nổ trên 3×3 ô: thợ, kiếm sĩ và cung thủ chết ngay, xe nỏ, công trình và nhà chính mất 30 máu. | 1 | 30 | 3×3 | 10 gỗ, 20 lưu huỳnh | xây 8 |
+| <img src="images/models/torch.png" width="48" alt="TORCH"> | Đuốc (`TORCH`) | Soi sáng 10 ô; quân mọi đội đi xuyên qua và ánh sáng không bị đuốc che; quân phe khác bước lên thì tắt; bị ngắm đánh trúng thì vỡ, còn `hit()` tự chọn mục tiêu và tháp canh bỏ qua đuốc. | 1 | — | — | 10 gỗ, 5 lưu huỳnh | xây 4 |
+| <img src="images/models/rock.png" width="48" alt="ROCK"> | Đá (`ROCK`) | Trung lập, do map script đặt; cùng màu vách hang, mép phát sáng cam; chặn quân và đạn; chỉ thợ (tự tìm bằng `bot.hit()`) và xe nỏ (phải ngắm) phá được; không hiện thanh máu, vỡ không rơi tài nguyên. | 6 | — | — | — | thợ 2 giây, xe nỏ 1 phát |
 | <img src="images/models/wood.png" width="48" alt="WOOD"> | Mỏ gỗ (`WOOD`) | Mỗi lệnh khai thác lấy 8 gỗ. | — | — | — | — | khai thác 4 |
 | <img src="images/models/meat.png" width="48" alt="MEAT"> | Mỏ thịt (`MEAT`) | Mỗi lệnh khai thác lấy 8 thịt. | — | — | — | — | khai thác 4 |
 | <img src="images/models/sulfur.png" width="48" alt="SULFUR"> | Mỏ lưu huỳnh (`SULFUR`) | Mỗi lệnh khai thác lấy 8 lưu huỳnh; dùng để chế tạo địa lôi. | — | — | — | — | khai thác 4 |
@@ -341,27 +345,14 @@ Bản đồ 50×50 có 10 đội, HQ đặt ở góc và dọc mép bản đồ.
 1. **Bản đồ:** lăn chuột để phóng to, kéo để di chuyển; rê chuột lên đối tượng để xem tên, ID và HP.
 2. **Phóng to:** nút −/+ và **Vừa khung**.
 3. **Thông tin trận** (nút góc trên bên trái): trạng thái, mã trận, tốc độ, lượt cập nhật, đội thắng và nhịp mô phỏng.
-4. **Nhật ký lệnh** (nút góc trên bên trái): lệnh vừa chạy của đội mình, lọc chỉ lỗi.
-5. **Tài nguyên:** gỗ, thịt và lưu huỳnh của đội mình.
-6. **Lực lượng:** số quân trên giới hạn, số quân từng loại, số công trình từng loại và bảng giá của trận; bấm bot trên bản đồ để xem hàng chờ lệnh.
-7. **Chạy** (góc trên bên trái), chỉ người chơi thấy: gửi `Main.java` đã lưu qua Desktop.
-8. **Kết quả chạy** (dưới bản đồ): lỗi biên dịch, output và kết quả từng lệnh của lần chạy gần nhất.
+4. **Tài nguyên:** gỗ, thịt và lưu huỳnh của đội mình.
+5. **Lực lượng:** số quân trên giới hạn, số quân từng loại, số công trình từng loại và bảng giá của trận; bấm bot trên bản đồ để xem hàng chờ lệnh.
+6. **Chạy** (góc trên bên trái), chỉ người chơi thấy: gửi `Main.java` đã lưu qua Desktop.
+7. **Kết quả chạy** (dưới bản đồ): lỗi biên dịch, output và kết quả từng lệnh của lần chạy gần nhất.
 
-Màu của mỗi dòng trong **Nhật ký lệnh**:
-
-| Màu | Loại lệnh |
-|---|---|
-| 🟦 Xanh dương | Đi |
-| 🟥 Đỏ | Tấn công |
-| 🟩 Xanh lá | Khai thác |
-| 🟨 Vàng | Xây dựng |
-| 🟪 Tím | Tạo quân |
-| ⬜ Xám | Đứng chờ |
-| 🟧 Cam | Lệnh bị từ chối, kèm lý do và số lệnh bị bỏ theo |
-
-Nhật ký có cả các lệnh chạy trước lúc mở trang, tối đa 50 dòng gần nhất.
-
-Mỗi phe chỉ thấy trong ánh đuốc của mình: công trình và nhà chính soi 10 ô, thợ 7 ô, kiếm sĩ và cung thủ 4 ô, xe nỏ 8 ô, đồng minh cùng phe chung tầm nhìn.
+Mỗi phe chỉ thấy trong ánh đuốc của mình: tháp canh soi 12 ô, nhà chính, đuốc và các công trình khác soi 10 ô, thợ 7 ô, kiếm sĩ và cung thủ 4 ô, xe nỏ 8 ô, đồng minh cùng phe chung tầm nhìn.
+Ánh sáng không xuyên vật cản: ô cấm, đá và mọi công trình, kể cả nhà chính và công trình đang xây, làm tối phần phía sau; mặt quay về phía nguồn sáng vẫn được soi.
+Quân, sông, cầu, địa lôi, đuốc và mỏ không chặn ánh sáng; phá vật cản thì phía sau sáng ra.
 Ngoài vùng sáng bản đồ tối đi, chỉ còn địa hình, vị trí mỏ và công trình địch đã thấy vẽ mờ; `bot.state()` cũng chỉ có những gì phe mình thấy.
 Khán giả thấy toàn bản đồ và chọn **Tầm nhìn** ở góc trên bên trái để xem như một đội.
 
@@ -376,7 +367,7 @@ Nút **Hướng dẫn** mở bảng ở góc trên bên phải, liệt kê lện
 - [x] Xem số gỗ, thịt và lưu huỳnh hiện có của đội mình trong mục Tài nguyên.
 - [x] Không nhận được kho tài nguyên của đội khác, kể cả đồng minh.
 - [x] Bấm vào quân, HQ hoặc công trình của đội mình để xem hàng chờ lệnh và xóa toàn bộ lệnh đang chờ.
-- [x] Xem lệnh bị từ chối màu cam trong nhật ký lệnh, kèm lý do và số lệnh bị bỏ theo.
+- [x] Xem lệnh bị từ chối trong khung Kết quả chạy, kèm lý do.
 - [x] Xem BARRACKS, TOWER và WALL trên bản đồ.
 - [x] Xem thanh máu dưới mỗi quân, HQ và công trình: xanh trên 60 %, vàng trên 30 %, đỏ khi thấp hơn.
 - [x] Xem đèn ở góc trên bên phải bot của đội mình: xám là rảnh, xanh là còn lệnh chờ, cam là vừa bị từ chối lệnh.
@@ -460,7 +451,7 @@ Nút **Hướng dẫn** mở bảng ở góc trên bên phải, liệt kê lện
 - [x] Snapshot cùng event history được ghi vào H2 qua Flyway migration.
 - [x] State đã lưu được nạp lại và tiếp tục revision, processed command cùng simulation state.
 - [x] Bấm **Chạy** trên trang trận đấu để Desktop biên dịch và chạy `Main.java` đã lưu bằng phiên đăng nhập web; lỗi và kết quả từng lệnh hiện trong khung **Kết quả chạy**.
-- [~] Bấm **Chơi màn hướng dẫn** ở sảnh và đi hết 17 bước; test máy tự chơi đi hết màn, chạy thật code mẫu qua Desktop mới kiểm tới bước 12.
+- [~] Bấm **Chơi màn hướng dẫn** ở sảnh và đi hết 19 bước; test máy tự chơi đi hết màn, chạy thật code mẫu qua Desktop mới kiểm tới bước 12.
 - [x] Vào phòng chờ chỉ cần mã trận; người mới ngồi ghế khán giả rồi chọn ô trống, khi trận đã chạy thì không đổi vị trí được.
 - [~] Demo token `blue-token`/`red-token` vẫn dùng được cho `match-default`.
 

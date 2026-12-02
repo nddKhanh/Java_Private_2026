@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  botLight, canvasSize, costParts, clampScroll, clampZoom, coordinateStep, hpColor, hpRatio, maxZoom, REJECT_FLASH_MS, screenAt,
+  botLight, canvasSize, costParts, clampScroll, clampZoom, coordinateStep, groundAt, HIDDEN_CELL, hpColor, hpRatio, maxZoom, REJECT_FLASH_MS, screenAt,
   scrollToKeep, worldAt,
 } from '../src/boardStatus.ts';
 
@@ -58,4 +58,22 @@ test('a price lists meat, wood and sulfur it needs, meat first', () => {
     { kind: 'MEAT', amount: 80 }, { kind: 'WOOD', amount: 150 },
   ]);
   assert.deepEqual(costParts(undefined), []);
+});
+
+test('groundAt marks closed tutorial cells as hidden and keeps real rock and the border as rock', () => {
+  const terrain = ['#..#', '#..#', '####'];
+  const at = groundAt(terrain, 4, 3, [{ x: 3, y: 0 }, { x: 1, y: 2 }]);
+  assert.equal(at(3, 0), HIDDEN_CELL);
+  assert.equal(at(1, 2), HIDDEN_CELL);
+  assert.equal(at(0, 0), '#');
+  assert.equal(at(3, 1), '#');
+  assert.equal(at(-1, 0), '#');
+  assert.equal(at(4, 0), '#');
+  assert.equal(at(1, 0), '.');
+});
+
+test('groundAt keeps a listed cell that is open again as its own terrain', () => {
+  const at = groundAt(['.~'], 2, 1, [{ x: 0, y: 0 }, { x: 1, y: 0 }]);
+  assert.equal(at(0, 0), '.');
+  assert.equal(at(1, 0), '~');
 });

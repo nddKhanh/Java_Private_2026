@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { applyVision, FogMemory, isLit, litCells } from '../src/vision.ts';
+import { readFileSync } from 'node:fs';
+import { applyVision, blockers, clearLine, FogMemory, isLit, lightFrom, litCells, litFromRuns } from '../src/vision.ts';
 
 const VISION = { buildings: 10, units: { WORKER: 7, MELEE: 4, RANGED: 4, SIEGE: 8 } };
 const TEAMS = [
@@ -56,4 +57,54 @@ test('an enemy building stays remembered in the dark and is forgotten once its c
   assert.deepEqual(away.state.buildings.map((item) => item.id), ['t']);
   assert.equal(away.fog.remembered.has('t'), true);
   assert.deepEqual(scout(10, []).state.buildings, []);
+});
+
+const LIGHT_CASES = JSON.parse(readFileSync(new URL('./fixtures/light-cases.json', import.meta.url), 'utf8')).cases;
+
+for (const lightCase of LIGHT_CASES) {
+  test(`light case: ${lightCase.name}`, () => {
+    const height = lightCase.map.length;
+    const width = lightCase.map[0].length;
+    const blocked = new Uint8Array(width * height);
+    lightCase.map.forEach((row, y) => [...row].forEach((cell, x) => { if (cell === '#') blocked[y * width + x] = 1; }));
+    const lit = new Uint8Array(width * height);
+    lightCase.sources.forEach((s) => lightFrom(lit, blocked, width, s.x, s.y, s.w, s.h, s.radius));
+    const rows = Array.from({ length: height }, (_, y) => Array.from({ length: width }, (_, x) => (lit[y * width + x] ? 'o' : '.')).join(''));
+    assert.deepEqual(rows, lightCase.lit);
+  });
+}
+
+test('a line is clear from one end exactly when it is clear from the other', () => {
+  let seed = 7;
+  const random = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const width = 16;
+  const blocked = new Uint8Array(width * width).map(() => (random() < 0.25 ? 1 : 0));
+  for (let ay = 0; ay < width; ay += 1) {
+    for (let ax = 0; ax < width; ax += 1) {
+      for (let by = 0; by < width; by += 1) {
+        for (let bx = 0; bx < width; bx += 1) {
+          assert.equal(clearLine(blocked, width, ax, ay, bx, by), clearLine(blocked, width, bx, by, ax, ay), `${ax},${ay} ${bx},${by}`);
+        }
+      }
+    }
+  }
+});
+
+test('walls, every standing building and headquarters block light; bridges, mines and units do not', () => {
+  const blocked = blockers(state({
+    mapWidth: 6, mapHeight: 1, terrain: ['#.....'],
+    units: [unit('u', 'BLUE', 'MELEE', 1, 0)],
+    buildings: [
+      { ...tower('t', 'RED', 2, 0), constructing: true },
+      { id: 'b', teamId: 'BLUE', type: 'BRIDGE', position: { x: 3, y: 0 }, hp: 5, maxHp: 5 },
+      { id: 'm', teamId: 'RED', type: 'MINE', position: { x: 4, y: 0 }, hp: 5, maxHp: 5 },
+    ],
+    headquarters: [{ id: 'hq', teamId: 'BLUE', position: { x: 5, y: 0 }, hp: 10, maxHp: 10 }],
+  }));
+  assert.deepEqual([...blocked], [1, 0, 1, 0, 0, 1]);
+});
+
+test('the server runs of lit cells turn back into one flag per cell', () => {
+  assert.deepEqual([...litFromRuns([1, 2, 3, 1], 7, 1)], [0, 1, 1, 0, 0, 0, 1]);
+  assert.deepEqual([...litFromRuns([0, 2], 2, 1)], [1, 1]);
 });

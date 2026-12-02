@@ -133,10 +133,10 @@ try {
   await evaluate(`document.querySelectorAll('.guide-mark').forEach((node) => node.remove()); document.querySelector('#start-game').click(); true`);
   await waitFor(`document.querySelector('#revision').textContent !== '—'`);
   await sleep(2000);
-  // The match info and the log are closed by default and open in the page corner, so the shot covers the page.
-  await evaluate(`document.querySelector('#toggle-match').click(); document.querySelector('#toggle-log').click(); true`);
+  // The match info is closed by default and opens in the page corner, so the shot covers the page.
+  await evaluate(`document.querySelector('#toggle-match').click(); true`);
   await sleep(300);
-  await mark([['.board-card', 1], ['.zoom-controls', 2], ['#match-panel', 3], ['#log-panel', 4], ['#resources', 5], ['#forces', 6], ['#run-code', 7], ['#run-panel', 8]]);
+  await mark([['.board-card', 1], ['.zoom-controls', 2], ['#match-panel', 3], ['#resources', 4], ['#forces', 5], ['#run-code', 6], ['#run-panel', 7]]);
   await shot('ui-arena.png');
 
   // The tutorial at its third step, after Desktop ran the second step's example from a copy of the template.
