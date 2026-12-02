@@ -1,5 +1,5 @@
 {
-  "version": "tutorial-2",
+  "version": "tutorial-4",
   "size": 40,
   "terrain": [
     "########################################",
@@ -204,6 +204,13 @@
       "y": 10
     }
   ],
+  "rocks": [
+    {
+      "id": "rock-1",
+      "x": 11,
+      "y": 13
+    }
+  ],
   "steps": [
     {
       "id": "setup",
@@ -391,7 +398,7 @@
     {
       "id": "spawn-melee",
       "title": "Hai Kiếm sĩ",
-      "message": "Đủ thịt. Tạo hai Kiếm sĩ ở hai bên Trại lính; mỗi ô chỉ chứa một quân, và trừ Thợ ra không quân nào đứng được trên ô mỏ.",
+      "message": "Đủ thịt. Tạo hai Kiếm sĩ ở hai bên Trại lính; mỗi ô chỉ chứa một quân; quân nào cũng đi qua được ô mỏ, nhưng chỉ Thợ khai thác được.",
       "example": "bot.select(\"bk1\");\nbot.spawn(\"m1\", \"melee\", \"right\");\nbot.spawn(\"m2\", \"melee\", \"left\");",
       "hint": "Chưa có đủ hai Kiếm sĩ. Ô xuất quân phải trống; thử hướng khác nếu ô đó đã có quân.",
       "mode": "code",
@@ -457,6 +464,36 @@
       },
       "done": {
         "buildingDone": "TORCH"
+      }
+    },
+    {
+      "id": "break-rock",
+      "title": "Phá đá",
+      "message": "Phía trên Thợ có một khối đá (`\"rock-1\"`) chắn lối. Đá chặn quân, đạn và cả ánh sáng; sau đá thường có mỏ giấu kín. Chỉ Thợ và Xe nỏ phá được đá: Thợ đứng cạnh rồi gọi `bot.hit(\"up\")` hai lần là vỡ. `bot.hit()` của Thợ cũng tự đánh đá kề bên; quân khác ngắm vào đá sẽ bị từ chối.",
+      "example": "bot.select(\"w1\");\nbot.go(\"up\");\nfor (int i = 0; i < 2; i++) {\n    bot.hit(\"up\");\n}",
+      "hint": "Đá vẫn còn. Cho Thợ đứng ngay bên dưới khối đá, ở ô (11, 14), rồi gọi `bot.hit(\"up\")` hai lần.",
+      "mode": "code",
+      "view": {
+        "x": 1,
+        "y": 7,
+        "w": 20,
+        "h": 22
+      },
+      "arrow": {
+        "x": 11,
+        "y": 13
+      },
+      "highlight": [
+        "rock-1"
+      ],
+      "guide": [
+        "hit-direction",
+        "rock"
+      ],
+      "done": {
+        "destroyed": [
+          "rock-1"
+        ]
       }
     },
     {
@@ -579,7 +616,7 @@
     {
       "id": "build-siege",
       "title": "Xe nỏ",
-      "message": "Đã đẩy lui đợt tấn công. Phía trước là Tháp canh của địch, nên đội cần Xe nỏ (`\"siege\"`): chiếm 2×2 ô, đi chậm, bắn xa 6 ô và gây gấp đôi sát thương lên công trình. Đội vừa nhận 60 thịt và 100 gỗ; tạo một Xe nỏ ở 4 ô trống bên dưới Trại lính.",
+      "message": "Đã đẩy lui đợt tấn công. Phía trước là Tháp canh của địch, nên đội cần Xe nỏ (`\"siege\"`): chiếm 2×2 ô, đi chậm, bắn xa 8 ô, mỗi phát trúng mọi địch trong 4 ô (2×2) và gây gấp đôi sát thương lên công trình. Đội vừa nhận 60 thịt và 100 gỗ; tạo một Xe nỏ ở 4 ô trống bên dưới Trại lính.",
       "example": "bot.select(\"bk1\");\nbot.spawn(\"s1\", \"siege\", \"down\");",
       "hint": "Chưa có Xe nỏ. Xe nỏ cần 4 ô trống liền nhau cạnh Trại lính; dời quân đang đứng đó đi hoặc thử hướng khác.",
       "mode": "code",
@@ -610,8 +647,8 @@
     {
       "id": "tower",
       "title": "Tháp canh",
-      "message": "Tháp canh `\"enemy-tower\"` tự bắn mọi quân địch trong 5 ô. Xe nỏ bắn xa 6 ô, nên đứng cách tháp đúng 6 ô thì bắn được mà tháp không bắn tới. `bot.hit(x, y)` bắn vào ô chỉ định.",
-      "example": "bot.select(\"s1\");\nfor (int i = 0; i < 3; i++) {\n    bot.go(\"down\");\n}\nfor (int i = 0; i < 16; i++) {\n    bot.go(\"right\");\n}\nfor (int i = 0; i < 2; i++) {\n    bot.go(\"up\");\n}\nfor (int i = 0; i < 9; i++) {\n    bot.hit(32, 20);\n}",
+      "message": "Tháp canh `\"enemy-tower\"` tự bắn mọi quân địch trong 5 ô. Xe nỏ bắn xa 8 ô, nên đứng cách tháp đúng 6 ô thì bắn được mà tháp không bắn tới. `bot.hit(x, y)` bắn vào ô chỉ định.",
+      "example": "bot.select(\"s1\");\nfor (int i = 0; i < 3; i++) {\n    bot.go(\"down\");\n}\nfor (int i = 0; i < 16; i++) {\n    bot.go(\"right\");\n}\nfor (int i = 0; i < 2; i++) {\n    bot.go(\"up\");\n}\nfor (int i = 0; i < 6; i++) {\n    bot.hit(32, 20);\n}",
       "hint": "Tháp vẫn đứng. Đặt Xe nỏ cách tháp 6 ô (tính số ô ngang cộng số ô dọc) rồi gọi `bot.hit(32, 20)`.",
       "mode": "code",
       "view": null,

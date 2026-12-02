@@ -7,7 +7,7 @@ import com.antcolonywars.core.BuildingType;
 import com.antcolonywars.core.CommandRejection;
 import com.antcolonywars.core.Direction;
 import com.antcolonywars.core.ErrorCode;
-import com.antcolonywars.core.HarvestCommand;
+import com.antcolonywars.core.AutoHarvestCommand;
 import com.antcolonywars.core.MatchState;
 import com.antcolonywars.core.MoveCommand;
 import com.antcolonywars.core.Position;
@@ -170,7 +170,7 @@ class TutorialExamplesTest {
                         case 1 -> new AttackCommand(id(), PLAYER, unit, direction(a[0]));
                         default -> new AttackCommand(id(), PLAYER, unit, new Position((int) a[0], (int) a[1]));
                     });
-                    case "mine" -> commands.add(new HarvestCommand(id(), PLAYER, unit));
+                    case "mine" -> commands.add(new AutoHarvestCommand(id(), PLAYER, unit));
                     case "build" -> commands.add(new BuildCommand(id(), PLAYER, unit, (String) a[0],
                             BuildingType.valueOf(((String) a[1]).toUpperCase(Locale.ROOT)), direction(a[2])));
                     case "spawn" -> commands.add(new SpawnCommand(id(), PLAYER, unit, (String) a[0], (String) a[0],

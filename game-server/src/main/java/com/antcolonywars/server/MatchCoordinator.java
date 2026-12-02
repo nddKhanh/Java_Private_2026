@@ -26,11 +26,13 @@ public final class MatchCoordinator {
     private GameSession session;
     private int speed;
     private int speedBudget;
-    /** A paused match runs no ticks; the tutorial pauses between its steps. */
+    /** A paused match runs no ticks: between tutorial steps, or when the player of a bot match asks. */
     private boolean paused;
     private CommandQueue queue;
     private final MatchSetup setup;
     private final MatchPersistence persistence;
+    /** Cells each faction has lit at least once, row by row; kept in memory only. */
+    private final Map<String, java.util.BitSet> seenCells = new java.util.HashMap<>();
     private final Deque<GameEvent> recentEvents = new ArrayDeque<>();
     private final Deque<CommandRejection> recentRejections = new ArrayDeque<>();
 
@@ -102,6 +104,11 @@ public final class MatchCoordinator {
         return queue.clear(teamId, subjectId);
     }
 
+    /** Drops every queued command of a team. */
+    public synchronized void clearQueues(String teamId) {
+        List.copyOf(queue.pendingFor(teamId).keySet()).forEach(subject -> queue.clear(teamId, subject));
+    }
+
     public synchronized Map<String, List<ActionCommand>> pendingCommands(String teamId) {
         return queue.pendingFor(teamId);
     }
@@ -123,6 +130,19 @@ public final class MatchCoordinator {
         remember(recentEvents, result.events());
         remember(recentRejections, result.rejections());
         return result;
+    }
+
+    /** Adds the cells a faction lights now to the ones it has seen; returns a copy of all of them. */
+    public synchronized java.util.BitSet see(String factionId, boolean[][] lit) {
+        java.util.BitSet seen = seenCells.computeIfAbsent(factionId, key -> new java.util.BitSet());
+        for (int y = 0; y < lit.length; y++) {
+            for (int x = 0; x < lit[y].length; x++) {
+                if (lit[y][x]) {
+                    seen.set(y * lit[y].length + x);
+                }
+            }
+        }
+        return (java.util.BitSet) seen.clone();
     }
 
     /** What the command log of a viewer who connects now starts with, oldest first. */
@@ -164,6 +184,13 @@ public final class MatchCoordinator {
     public synchronized boolean idle(String teamId, java.util.Collection<String> subjectIds) {
         Map<String, List<ActionCommand>> pending = queue.pendingFor(teamId);
         return subjectIds.stream().noneMatch(id -> pending.containsKey(id) || queue.isBusy(id));
+    }
+
+    /** The given bots that have no queued command and are not busy with their last one. */
+    public synchronized java.util.Set<String> idleSubjects(String teamId, java.util.Collection<String> subjectIds) {
+        Map<String, List<ActionCommand>> pending = queue.pendingFor(teamId);
+        return subjectIds.stream().filter(id -> !pending.containsKey(id) && !queue.isBusy(id))
+                .collect(java.util.stream.Collectors.toSet());
     }
 
     public com.antcolonywars.core.RuleSet rules() {

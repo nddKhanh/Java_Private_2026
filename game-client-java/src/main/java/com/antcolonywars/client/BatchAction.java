@@ -39,6 +39,10 @@ public record BatchAction(
         return new BatchAction(action.commandId(), action.action(), unitId, null, null, null, null, null, null, null, x, y);
     }
 
+    public static BatchAction mine(String unitId) {
+        return action("AUTO_HARVEST", unitId, null, null, null, null, null, null);
+    }
+
     public static BatchAction harvest(String unitId) {
         return action("HARVEST", unitId, null, null, null, null, null, null);
     }

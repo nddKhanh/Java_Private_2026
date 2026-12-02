@@ -32,6 +32,10 @@ public final class GameEngine {
             return applyComplete(state, complete, rules);
         }
 
+        if (action instanceof AutoHarvestCommand auto) {
+            return apply(state, nextHarvestStep(state, auto), rules);
+        }
+
         Unit actor = findUnit(state, action.unitId());
         if (actor == null || actor.hp() == 0) {
             return ApplyResult.failure(state, ErrorCode.UNIT_NOT_FOUND);
@@ -105,9 +109,6 @@ public final class GameEngine {
         if (!walkable(state, destinationCells)) {
             return ApplyResult.failure(state, ErrorCode.TERRAIN_BLOCKED);
         }
-        if (!UnitType.WORKER.name().equals(command.unitType()) && onResource(state, destinationCells)) {
-            return ApplyResult.failure(state, ErrorCode.RESOURCE_BLOCKED);
-        }
         if (isOccupied(state, destinationCells, null) || destinationCells.stream()
                 .anyMatch(cell -> buildingAt(state.buildings(), cell, BuildingType.MINE) != null)) {
             return ApplyResult.failure(state, ErrorCode.CELL_OCCUPIED);
@@ -137,6 +138,59 @@ public final class GameEngine {
         return accept(state, state.units(), state.retiredUnitIds(), state.headquarters(), state.status(),
                 state.resourceNodes(), replaceBuilding(state.buildings(), finished), state.teams(), state.projectiles(),
                 state.winnerTeamId(), command, building.id());
+    }
+
+    /**
+     * What an automatic harvest does now: HARVEST on a mine that still holds something, otherwise one MOVE toward the
+     * nearest free mine in reach. Without one it is a HARVEST, which fails the way a manual one does.
+     */
+    ActionCommand nextHarvestStep(MatchState state, AutoHarvestCommand command) {
+        HarvestCommand harvest = new HarvestCommand(command.commandId(), command.actorTeamId(), command.unitId());
+        Unit worker = findUnit(state, command.unitId());
+        if (worker == null || worker.hp() == 0 || !worker.teamId().equals(command.actorTeamId())
+                || !UnitType.WORKER.name().equals(worker.type()) || onResource(state, List.of(worker.position()))) {
+            return harvest;
+        }
+        Direction step = stepToMine(state, worker);
+        return step == null ? harvest : new MoveCommand(
+                command.commandId() + ":go:" + state.revision(), command.actorTeamId(), command.unitId(), step
+        );
+    }
+
+    /** First step of the shortest walk to a free mine within reach, around units and own land mines; null without one. */
+    private Direction stepToMine(MatchState state, Unit worker) {
+        java.util.Set<Position> goals = new java.util.HashSet<>();
+        state.resourceNodes().stream()
+                .filter(node -> node.amount() > 0
+                        && chebyshev(cells(worker), List.of(node.position())) <= AutoHarvestCommand.REACH)
+                .forEach(node -> goals.add(node.position()));
+        java.util.Map<Position, Direction> firstStep = new java.util.HashMap<>();
+        java.util.ArrayDeque<Position> open = new java.util.ArrayDeque<>(List.of(worker.position()));
+        while (!goals.isEmpty() && !open.isEmpty()) {
+            Position from = open.poll();
+            for (Direction direction : Direction.values()) {
+                Position next = from.move(direction);
+                List<Position> cell = List.of(next);
+                // A detour may leave the reach a little, such as around a rock.
+                if (next.equals(worker.position()) || firstStep.containsKey(next)
+                        || chebyshev(cells(worker), cell) > AutoHarvestCommand.REACH + 2
+                        || !withinBounds(state, cell) || !walkable(state, cell)
+                        || isOccupied(state, cell, worker.id()) || ownLandMine(state, next, worker.teamId())) {
+                    continue;
+                }
+                firstStep.put(next, firstStep.getOrDefault(from, direction));
+                if (goals.contains(next)) {
+                    return firstStep.get(next);
+                }
+                open.add(next);
+            }
+        }
+        return null;
+    }
+
+    private boolean ownLandMine(MatchState state, Position cell, String teamId) {
+        Building mine = buildingAt(state.buildings(), cell, BuildingType.MINE);
+        return mine != null && sameFaction(state, mine.teamId(), teamId);
     }
 
     private ApplyResult applyHarvest(MatchState state, Unit actor, HarvestCommand command, RuleSet rules) {
@@ -178,7 +232,7 @@ public final class GameEngine {
         List<Position> destinationCells = List.of(destination);
         if (!withinBounds(state, destinationCells) || isOccupied(state, destinationCells, actor.id())
                 || findBuildingAt(state.buildings(), destination) != null
-                || state.resourceNodes().stream().anyMatch(node -> node.position().equals(destination))) {
+                || onResource(state, destinationCells)) {
             return ApplyResult.failure(state, ErrorCode.INVALID_BUILD_POSITION);
         }
         char terrain = Terrain.at(state.terrain(), destination);
@@ -205,9 +259,6 @@ public final class GameEngine {
         }
         if (!walkable(state, destinationCells)) {
             return ApplyResult.failure(state, ErrorCode.TERRAIN_BLOCKED);
-        }
-        if (!UnitType.WORKER.name().equals(actor.type()) && onResource(state, destinationCells)) {
-            return ApplyResult.failure(state, ErrorCode.RESOURCE_BLOCKED);
         }
         if (isOccupied(state, destinationCells, actor.id())) {
             return ApplyResult.failure(state, ErrorCode.CELL_OCCUPIED);
@@ -263,9 +314,18 @@ public final class GameEngine {
                     .filter(candidate -> candidate.cells().contains(command.target()))
                     .toList(), range);
         } else {
+            // Targets behind rock are left out, so a bot never keeps shooting at a wall.
             List<AttackTarget> enemies = attackCandidates(state, actor, reach).stream()
                     .filter(candidate -> !candidate.explicitOnly())
+                    .filter(candidate -> candidate.distance() >= 1 && candidate.distance() <= range)
+                    .filter(candidate -> clearShot(state, actorCells, candidate, actor.position()))
                     .toList();
+            if (splashes(actor)) {
+                SplashAim aim = bestSplash(enemies, actor.position());
+                if (aim != null) {
+                    return fire(state, actor, command, rules, aim.target(), aim.cell(), aim.block());
+                }
+            }
             target = closestTarget(enemies.stream().filter(AttackTarget::unit).toList(), range);
             if (target == null) {
                 target = closestTarget(enemies, range);
@@ -284,16 +344,92 @@ public final class GameEngine {
             return ApplyResult.failure(state, ErrorCode.ROCK_NEEDS_WORKER_OR_SIEGE);
         }
 
-        List<Projectile> projectiles = new ArrayList<>(state.projectiles());
         Position targetCell = command.target() != null ? command.target() : closestCell(target.cells(), actor.position());
+        // An aimed bolt lands with the chosen cell in the lower left of its four.
+        return fire(state, actor, command, rules, target, targetCell,
+                splashes(actor) ? splashBlock(targetCell) : List.of());
+    }
+
+    private ApplyResult fire(
+            MatchState state, Unit actor, AttackCommand command, RuleSet rules, AttackTarget target, Position targetCell,
+            List<Position> splash
+    ) {
+        List<Projectile> projectiles = new ArrayList<>(state.projectiles());
         RuleSet.UnitStats stats = rules.unit(actor.type());
         projectiles.add(new Projectile(
                 "projectile:" + command.commandId(), actor.teamId(), actor.id(), target.id(),
-                closestCell(actorCells, targetCell), targetCell, stats.damage(), stats.damage() * stats.buildingBonus()
-        ));
+                closestCell(cells(actor), targetCell), targetCell, stats.damage(), stats.damage() * stats.buildingBonus()
+        ).withSplash(splash));
         return accept(state, state.units(), state.retiredUnitIds(), state.headquarters(), state.status(),
                 state.resourceNodes(), state.buildings(), state.teams(), projectiles,
                 state.winnerTeamId(), command, target.id());
+    }
+
+    /** The bolt of a siege engine hurts every enemy in a block of 2x2 cells. */
+    private static boolean splashes(Unit actor) {
+        return UnitType.SIEGE.name().equals(actor.type());
+    }
+
+    /** The 2x2 block whose lower left cell is given. */
+    private List<Position> splashBlock(Position lowerLeft) {
+        return cells(new Position(lowerLeft.x(), lowerLeft.y() - 1), 2, 2);
+    }
+
+    private record SplashAim(AttackTarget target, Position cell, List<Position> block) {
+    }
+
+    /** The block that catches the most of the given enemies, fighters before all else; null without enemies. */
+    private SplashAim bestSplash(List<AttackTarget> enemies, Position from) {
+        SplashAim best = null;
+        int bestScore = 0;
+        int bestDistance = Integer.MAX_VALUE;
+        for (AttackTarget enemy : enemies) {
+            for (Position cell : enemy.cells()) {
+                for (int dx = -1; dx <= 0; dx++) {
+                    for (int dy = 0; dy <= 1; dy++) {
+                        List<Position> block = splashBlock(new Position(cell.x() + dx, cell.y() + dy));
+                        int score = 0;
+                        for (AttackTarget other : enemies) {
+                            if (other.cells().stream().anyMatch(block::contains)) {
+                                score += other.unit() ? 10 : 1;
+                            }
+                        }
+                        if (score > bestScore || score == bestScore && enemy.distance() < bestDistance) {
+                            bestScore = score;
+                            bestDistance = enemy.distance();
+                            List<Position> seen = enemy.cells().stream().filter(block::contains).toList();
+                            best = new SplashAim(enemy, closestCell(seen, from), block);
+                        }
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
+    /** True when neither blocked terrain nor a rock other than the target itself stops a shot at it. */
+    private boolean clearShot(MatchState state, List<Position> from, AttackTarget target, Position actorPosition) {
+        Position to = closestCell(target.cells(), actorPosition);
+        Position muzzle = closestCell(from, to);
+        if (muzzle.equals(to)) {
+            return true;
+        }
+        Projectile shot = new Projectile("clear", "", "", target.id(), muzzle, to, 1);
+        while (true) {
+            Position next = shot.nextPosition();
+            if (target.cells().contains(next)) {
+                return true;
+            }
+            Building building = findBuildingAt(state.buildings(), next);
+            if (Terrain.at(state.terrain(), next) == Terrain.BLOCKED
+                    || building != null && building.type() == BuildingType.ROCK) {
+                return false;
+            }
+            if (shot.reachesDestinationNext()) {
+                return true;
+            }
+            shot = shot.moveNext();
+        }
     }
 
     /** Workers, swordsmen and archers: the units a mine kills outright. */
@@ -402,6 +538,23 @@ public final class GameEngine {
                     case BRIDGE, ROCK, TORCH -> blockingBuilding.id().equals(projectile.targetId());
                     default -> !sameFaction(state, projectile.teamId(), blockingBuilding.teamId());
                 };
+                if (!projectile.splash().isEmpty() && (hits || projectile.reachesDestinationNext()
+                        || enemyHeadquartersAt(state, headquarters, next, projectile)
+                        || enemyUnitAt(state, units, next, projectile))) {
+                    Impact impact = new Impact(state, units, retiredUnitIds, buildings, headquarters);
+                    impact.splash(projectile, projectile.splash().contains(next) ? projectile.splash() : splashBlock(next));
+                    units = impact.units;
+                    retiredUnitIds = impact.retiredUnitIds;
+                    buildings = impact.buildings;
+                    headquarters = impact.headquarters;
+                    if (impact.status == MatchStatus.FINISHED) {
+                        status = impact.status;
+                        winnerTeamId = impact.winnerTeamId;
+                        remaining.clear();
+                        break flight;
+                    }
+                    continue flight;
+                }
                 if (hits) {
                     Building damaged = blockingBuilding.takeDamage(projectile.buildingDamage());
                     buildings = damaged.hp() == 0
@@ -516,7 +669,7 @@ public final class GameEngine {
         for (Direction direction : Direction.values()) {
             Position next = current.position().move(direction);
             List<Position> nextCells = cells(next, current.width(), current.height());
-            if (!withinBounds(state, nextCells) || !walkable(moving, nextCells) || onResource(moving, nextCells)
+            if (!withinBounds(state, nextCells) || !walkable(moving, nextCells)
                     || isOccupied(moving, nextCells, current.id())) {
                 continue;
             }
@@ -575,6 +728,18 @@ public final class GameEngine {
                 .filter(unit -> unit.hp() > 0 && UnitType.BOSS.name().equals(unit.type()))
                 .anyMatch(boss -> bossTarget(state, state.units(), boss, rules) != null
                         || boss.home() != null && !boss.home().equals(boss.position()));
+    }
+
+    private boolean enemyHeadquartersAt(
+            MatchState state, List<Headquarters> headquarters, Position cell, Projectile projectile
+    ) {
+        Headquarters found = findHeadquartersAt(headquarters, cell);
+        return found != null && !sameFaction(state, projectile.teamId(), found.teamId());
+    }
+
+    private boolean enemyUnitAt(MatchState state, List<Unit> units, Position cell, Projectile projectile) {
+        Unit found = findUnitAt(units, cell);
+        return found != null && !sameFaction(state, projectile.teamId(), found.teamId());
     }
 
     private List<Projectile> towerProjectiles(MatchState state, TickCommand command, RuleSet rules) {
@@ -705,9 +870,10 @@ public final class GameEngine {
         return kept.size() == buildings.size() ? buildings : kept;
     }
 
-    /** Only workers may stand on a resource node. */
+    /** Nothing is built on a mine that still holds something; a spent mine is plain ground. */
     private boolean onResource(MatchState state, List<Position> positions) {
-        return state.resourceNodes().stream().anyMatch(node -> positions.contains(node.position()));
+        return state.resourceNodes().stream()
+                .anyMatch(node -> node.amount() > 0 && positions.contains(node.position()));
     }
 
     /** Ground, or river covered by a standing bridge; blocked cells never. */
@@ -773,13 +939,49 @@ public final class GameEngine {
             }
             for (Headquarters item : headquarters) {
                 if (item.hp() > 0 && area.contains(item.position())) {
-                    Headquarters damaged = item.takeDamage(damage);
-                    headquarters = replaceHeadquarters(headquarters, damaged);
-                    if (damaged.hp() == 0 && status != MatchStatus.FINISHED
-                            && hasSingleActiveFaction(state.teams(), headquarters)) {
-                        status = MatchStatus.FINISHED;
-                        winnerTeamId = firstActiveTeamId(headquarters);
+                    damageHeadquarters(item, damage);
+                }
+            }
+        }
+
+        private void damageHeadquarters(Headquarters item, int damage) {
+            Headquarters damaged = item.takeDamage(damage);
+            headquarters = replaceHeadquarters(headquarters, damaged);
+            if (damaged.hp() == 0 && status != MatchStatus.FINISHED
+                    && hasSingleActiveFaction(state.teams(), headquarters)) {
+                status = MatchStatus.FINISHED;
+                winnerTeamId = firstActiveTeamId(headquarters);
+            }
+        }
+
+        /** A bolt lands: every enemy touching the block is hurt once; bridges and rocks only when aimed at. */
+        private void splash(Projectile bolt, List<Position> block) {
+            for (Unit unit : units) {
+                if (unit.hp() > 0 && !sameFaction(state, bolt.teamId(), unit.teamId())
+                        && cells(unit).stream().anyMatch(block::contains)) {
+                    damageUnit(unit.id(), bolt.damage());
+                }
+            }
+            for (Building building : buildings) {
+                boolean aimed = building.id().equals(bolt.targetId());
+                boolean hurt = building.hp() > 0 && block.contains(building.position()) && switch (building.type()) {
+                    case MINE -> false;
+                    case BRIDGE, ROCK -> aimed;
+                    default -> !sameFaction(state, bolt.teamId(), building.teamId());
+                };
+                if (hurt) {
+                    Building damaged = building.takeDamage(bolt.buildingDamage());
+                    buildings = damaged.hp() == 0
+                            ? removeBuilding(buildings, damaged.id())
+                            : replaceBuilding(buildings, damaged);
+                    if (damaged.hp() == 0 && damaged.type() == BuildingType.BRIDGE) {
+                        drownAt(damaged.position());
                     }
+                }
+            }
+            for (Headquarters item : headquarters) {
+                if (item.hp() > 0 && block.contains(item.position()) && !sameFaction(state, bolt.teamId(), item.teamId())) {
+                    damageHeadquarters(item, bolt.buildingDamage());
                 }
             }
         }

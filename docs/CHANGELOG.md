@@ -3,6 +3,28 @@
 Ghi các thay đổi đã hoàn thành theo kết quả cuối cùng.
 Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay đổi.
 
+## 2026-12-03 — Đánh với bot
+
+### Added
+
+- Đánh nhanh một mình với bot Dễ, Vừa hoặc Khó, không cần tài khoản, có tạm dừng và tốc độ 1, 2, 4, 8.
+- Phòng chờ có bot tối đa 5 đội, vào bằng mã trận, không giới hạn số quân.
+- Bản đồ 50×50 cho 2 tới 5 đội; bản đồ có sông lớn, mỏ giấu sau đá và 30 mỏ quanh mỗi boss.
+- `bot.mine()` tự đi tới mỏ gần nhất trong 2 ô rồi khai thác; `bot.harvest()` khai thác đúng ô đang đứng.
+- Đội mất nhà chính thành khán giả kèm thông báo; bot Khó điều khiển quân còn lại.
+- Màn hướng dẫn có bước **Phá đá**, thành 20 bước.
+- Chế độ chơi online, mặc định tắt.
+
+### Changed
+
+- Mỗi mỏ một ô, gỗ và thịt 80, lưu huỳnh 160; mỏ chỉ hiện sau khi phe đã chiếu sáng tới, mỏ hết mờ đi.
+- Mọi quân đi qua được ô mỏ.
+- Xe nỏ bắn xa 8 ô, sát thương 18, trúng mọi địch trong 2×2 ô.
+- `bot.hit()` bỏ qua địch bị vách hang hoặc đá che.
+- Mỗi đội 5 chỗ; trận nhiều người cho mỗi đội `max(30, số người × 10 / số đội)` quân.
+- Khung Kết quả chạy xóa sạch khi đổi trận.
+- Luật đổi phiên bản thành `r11-3`.
+
 ## 2026-12-02 — Đuốc và tầm nhìn theo công trình
 
 ### Added

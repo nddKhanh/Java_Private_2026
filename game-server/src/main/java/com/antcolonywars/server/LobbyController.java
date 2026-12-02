@@ -31,6 +31,39 @@ public final class LobbyController {
         return lobbyService.create(bearerToken(authorization), request.mapScript());
     }
 
+    /** A lobby whose owner fills free teams with bots. */
+    @PostMapping("/bots")
+    @ResponseStatus(HttpStatus.CREATED)
+    public LobbyService.LobbyView createWithBots(
+            @RequestHeader(value = "Authorization", required = false) String authorization
+    ) {
+        return lobbyService.createWithBots(bearerToken(authorization));
+    }
+
+    /** level is EASY, NORMAL or HARD, or null to take the bot out again. */
+    @PostMapping("/{matchCode}/bots")
+    public LobbyService.LobbyView setBot(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable("matchCode") String matchCode,
+            @RequestBody BotRequest request
+    ) {
+        requireRequest(request);
+        return lobbyService.setBot(bearerToken(authorization), matchCode, request.teamId(), request.level());
+    }
+
+    /** Owner only, in a match with bots. */
+    @PostMapping("/{matchCode}/pause")
+    public PauseRequest pause(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @PathVariable("matchCode") String matchCode,
+            @RequestBody PauseRequest request
+    ) {
+        requireRequest(request);
+        lobbyService.setPaused(bearerToken(authorization), matchCode, request.paused());
+        webSocketHandler.broadcastSettings(matchCode.trim().toUpperCase(java.util.Locale.ROOT));
+        return request;
+    }
+
     @PostMapping("/join")
     public LobbyService.LobbyView join(
             @RequestHeader(value = "Authorization", required = false) String authorization,
@@ -109,6 +142,12 @@ public final class LobbyController {
     }
 
     public record SeatRequest(String teamId) {
+    }
+
+    public record BotRequest(String teamId, String level) {
+    }
+
+    public record PauseRequest(boolean paused) {
     }
 
     public record SpeedRequest(int speed) {

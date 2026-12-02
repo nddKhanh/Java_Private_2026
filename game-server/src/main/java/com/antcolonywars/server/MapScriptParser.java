@@ -34,6 +34,10 @@ public final class MapScriptParser {
     private static final Pattern MAP_PATTERN = Pattern.compile("(\\d+)[xX](\\d+)");
     /** Largest side of a map script: a 300×300 cave still sends and draws quickly enough. */
     private static final int MAX_SIZE = 300;
+    /** What a mine holds when the script gives no amount. */
+    static final int CELL_AMOUNT = 80;
+    /** Sulfur is dug for mines and torches only, so its mines hold more. */
+    static final int SULFUR_CELL_AMOUNT = 160;
     private static final List<String> COLORS = List.of(
             "#2563eb", "#dc2626", "#16a34a", "#ca8a04", "#c026d3",
             "#06b6d4", "#ea580c", "#0d9488", "#7f1d1d", "#1e3a8a"
@@ -185,9 +189,9 @@ public final class MapScriptParser {
         List<ResourceNode> resources = new ArrayList<>();
         int resourceIndex = 0;
         for (ResourceSpec spec : list(script.resources())) {
-            if (spec.amount() < 1) {
-                throw invalid("Resource amount must be positive");
-            }
+            List<PositionSpec> specCells = list(spec.cells()).isEmpty()
+                    ? List.of(new PositionSpec(value(spec.x()), value(spec.y())))
+                    : spec.cells();
             ResourceType type;
             try {
                 type = text(spec.type()).isBlank()
@@ -196,9 +200,16 @@ public final class MapScriptParser {
             } catch (IllegalArgumentException exception) {
                 throw invalid("Unsupported resource type: " + spec.type());
             }
-            resources.add(new ResourceNode(
-                    "resource-" + (++resourceIndex), type, position(spec.x(), spec.y(), size, occupied), spec.amount()
-            ));
+            int perCell = type == ResourceType.SULFUR ? SULFUR_CELL_AMOUNT : CELL_AMOUNT;
+            int amount = spec.amount() == null ? perCell : spec.amount();
+            if (amount < 1) {
+                throw invalid("Resource amount must be positive");
+            }
+            for (PositionSpec cell : specCells) {
+                resources.add(new ResourceNode(
+                        "resource-" + (++resourceIndex), type, position(cell.x(), cell.y(), size, occupied), amount
+                ));
+            }
         }
 
         MatchSetup setup;
@@ -308,7 +319,8 @@ public final class MapScriptParser {
     public record PositionSpec(int x, int y) {
     }
 
-    public record ResourceSpec(int x, int y, int amount, String type) {
+    /** A mine of one cell at (x, y), or one on each of cells; amount is what each of them holds. */
+    public record ResourceSpec(Integer x, Integer y, Integer amount, String type, List<PositionSpec> cells) {
     }
 
     public record HeadquartersSpec(int team, int x, int y) {

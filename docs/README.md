@@ -16,7 +16,7 @@ README cấp gốc [`../README.md`](../README.md) chỉ hướng dẫn người 
 
 ## Chức năng hiện có
 
-- Chức năng gồm MOVE, WAIT, ATTACK, SPAWN, HARVEST, BUILD và GET_STATE; SPAWN hỗ trợ WORKER, MELEE, RANGED và SIEGE.
+- Chức năng gồm MOVE, WAIT, ATTACK, SPAWN, HARVEST, AUTO_HARVEST, BUILD và GET_STATE; SPAWN hỗ trợ WORKER, MELEE, RANGED và SIEGE.
 - ATTACK có ba cách: `hit()` tự đánh địch gần nhất trong tầm, ưu tiên quân rồi mới tới công trình, không có ai thì đứng yên một nhịp; `hit(hướng)` đánh mục tiêu đầu tiên theo hướng; `hit(x, y)` đánh đối tượng ở ô chỉ định.
 - Tầm đánh tính bằng số ô ngang cộng số ô dọc; đạn bay thẳng tới ô đích, kể cả chéo, mỗi nhịp đi 3 ô, và dừng ở ô cấm hoặc đối tượng địch đầu tiên trên đường.
 - Đạn của mọi quân và Tháp canh bay xuyên quân, nhà chính và công trình đồng minh.
@@ -24,7 +24,7 @@ README cấp gốc [`../README.md`](../README.md) chỉ hướng dẫn người 
 - Mỗi unit, HQ và công trình có hàng chờ lệnh riêng trên server; bot chạy lệnh kế tiếp khi xong lệnh trước.
 - Mỗi lệnh mất số nhịp theo luật: quân đi nhanh chậm khác nhau, có thời gian hồi giữa hai đòn, khai thác, xây và luyện quân đều mất thời gian.
 - Công trình đang xây hiện dạng mờ, nhận đòn nhưng chưa hoạt động; thợ bận tới khi xây xong.
-- Mỗi ô chỉ chứa tối đa một quân; chỉ thợ đứng được trên ô quặng, quân khác và công trình không đè lên quặng; xe nỏ gây gấp đôi sát thương lên công trình và nhà chính.
+- Mỗi ô chỉ chứa tối đa một quân; mọi quân đi qua được ô mỏ, công trình không đè lên mỏ còn trữ lượng; xe nỏ gây gấp đôi sát thương lên công trình và nhà chính.
 - Chủ phòng chỉnh tốc độ trận từ 1 đến 8 nhịp mỗi giây, mặc định 4 nhịp mỗi giây (250 ms một nhịp).
 - Mỗi lần Run chỉ nối lệnh vào cuối hàng chờ; lệnh lỗi khi tới lượt sẽ bỏ các lệnh còn lại của đúng bot đó trong đúng lần gửi đó.
 - Bấm vào bot của đội mình trên viewer để xem hàng chờ và xóa toàn bộ lệnh đang chờ; lệnh bị từ chối hiện dòng ✗ kèm lý do trong khung Kết quả chạy.
@@ -41,7 +41,7 @@ README cấp gốc [`../README.md`](../README.md) chỉ hướng dẫn người 
 - Mỗi phe chỉ thấy trong ánh đuốc của mình: tháp canh soi 12 ô, nhà chính, đuốc và công trình khác soi 10 ô, thợ 7 ô, kiếm sĩ và cung thủ 4 ô, xe nỏ 8 ô; quân, boss và mũi tên của phe khác ngoài vùng sáng không được gửi tới người chơi, kể cả bot Java.
 - Ánh sáng không xuyên ô cấm, đá và công trình của bất kỳ ai (trừ cầu, địa lôi và đuốc): phía sau vật cản tối, mặt quay về nguồn sáng vẫn sáng; server tính vùng sáng cho người chơi (`Sightlines.java`), viewer tính cho khán giả bằng cùng cách (`vision.ts`), hai bên kiểm chung `game-web/tests/fixtures/light-cases.json`.
 - Viewer phủ tối ngoài vùng sáng và giữ mờ công trình địch đã thấy; khán giả thấy toàn bản đồ và chọn được tầm nhìn của một đội.
-- Màn **Tạo trận** có sẵn bản đồ mẫu "Hang hai cánh" 80×80 cho 10 đội, mỗi đội 3 người; script sinh bản đồ là `scripts/generate-cave-map.mjs`.
+- Màn **Tạo trận** có sẵn bản đồ mẫu "Hang hai cánh" 80×80 cho 10 đội, mỗi đội 5 người; script sinh bản đồ là `scripts/generate-cave-map.mjs`.
 - Boss trung lập 2×2 do map script đặt, canh mỏ: đuổi đánh quân trong 4 ô với nửa tốc độ, không đánh công trình, hết mục tiêu thì về chỗ canh.
 - Viewer vẽ bản đồ như hang đá có đuốc cùng model SVG tự vẽ theo màu đội; có thanh máu, đèn trạng thái bot, số tọa độ, phóng to và kéo, mũi tên bay thẳng, quầng sáng theo tầm nhìn, hiệu ứng trúng đòn, bị phá và mìn nổ; font và model nằm trong repo.
 - Thông số cân bằng (HP, sát thương, tầm, giá, tháp, tốc độ đạn, kinh tế) nằm trong `game-server/src/main/resources/game-rules.yml`.
@@ -60,10 +60,13 @@ HQ chỉ sản xuất WORKER; BARRACKS sản xuất MELEE, RANGED và SIEGE.
 Projectile giữ tọa độ đích lúc khai hỏa, đi từng ô ngang hoặc dọc theo đường thẳng, mỗi nhịp 3 ô (`projectile.cells-per-tick` trong `game-rules.yml`), bị công trình địch và ô cấm chặn, bay qua sông và cầu, không đuổi theo mục tiêu.
 TOWER tự bắn mục tiêu địch gần nhất trong phạm vi 5 ô, bỏ qua cầu, địa lôi và đá.
 Map script khai `terrain` (`.` đất, `#` ô cấm, `~` sông), `bosses` và `rocks` (danh sách `{"x", "y"}` của đá phá được, thuộc đội trung lập NEUTRAL); quân chỉ đi trên đất hoặc cầu, cầu chỉ xây trên sông, công trình khác chỉ xây trên đất.
-Chỉ WORKER đứng được trên ô quặng; quân khác, boss và công trình không đè lên quặng, lệnh đi hoặc tạo quân vào đó bị từ chối với `RESOURCE_BLOCKED`.
+Mọi quân đi qua được ô mỏ, chỉ WORKER khai thác được; công trình không đè lên mỏ còn trữ lượng.
+`AUTO_HARVEST` giữ đầu hàng chờ và chạy từng bước `MOVE` tới mỏ gần nhất trong 2 ô, rồi mới thành một `HARVEST`.
+Đạn của SIEGE gây sát thương mọi địch trong 2×2 ô; tự bắn thì server chọn 2×2 ô nhiều địch nhất, ưu tiên quân.
+Đội mất HQ thì kết nối của đội thành khán giả và `BotBrain` điều khiển quân còn lại.
 Chỉ WORKER tấn công được cầu, của đội nào cũng được; cầu về 0 HP thì quân đứng trên đó chết đuối.
 Đá (`ROCK`, 6 HP) chặn quân và mọi đường đạn; chỉ WORKER (3 sát thương mỗi giây) và SIEGE (24 lên công trình) phá được khi ngắm đúng nó bằng hướng hoặc ô, không ai xây được đá và đá vỡ không rơi tài nguyên.
-Mỗi phe chỉ nhận quân, boss, mũi tên, HQ và công trình của phe khác nằm trong ánh đuốc của mình; mỏ ngoài vùng sáng vẫn có vị trí nhưng không có `amount`.
+Mỗi phe chỉ nhận quân, boss, mũi tên, HQ và công trình của phe khác nằm trong ánh đuốc của mình; mỏ chưa từng được phe chiếu sáng không được gửi, mỏ đã thấy mà ngoài vùng sáng thì không có `amount`.
 Bán kính nằm ở khối `vision` của `game-rules.yml` (`headquarters`, `buildings`, `building-types` theo loại công trình, `units` theo loại quân), đo theo hình tròn từ ô gần nhất của nguồn sáng; `STATE_UPDATED` gửi kèm `vision` để viewer phủ tối, khán giả nhận state đầy đủ.
 Địa lôi tốn gỗ và lưu huỳnh, bị ẩn khỏi state gửi cho phe địch, nổ khi có quân bất kỳ bước lên: trong 3×3 ô, WORKER, MELEE và RANGED chết ngay, SIEGE, BOSS, công trình và HQ mất `damage` máu; mọi người xem trận, kể cả phe địch, nhận vị trí vụ nổ trong `explosions` của `STATE_UPDATED`.
 Boss thuộc đội trung lập `NEUTRAL`, server tự điều khiển: đuổi và đánh quân trong 4 ô (bằng tầm cung, xe nỏ vẫn bắn được từ ngoài tầm này), cứ 4 nhịp hành động một lần, không đánh công trình hay HQ, hết mục tiêu thì về ô canh.
@@ -153,13 +156,23 @@ Sau đó mở terminal thứ ba và để nó chạy suốt trận:
 4. Quan sát Phaser cập nhật theo từng nhịp; bấm vào bot để xem hàng chờ của nó.
 
 **⚙ Cài đặt** của khung có ô **Thư mục project** cho project ở thư mục khác, tùy chọn xóa code trong `main` sau khi chạy và tùy chọn đặt khung lên trên bản đồ; trình duyệt nhớ các lựa chọn này trên máy đó.
-API ngắn gồm `select`, `go`, `hit`, `mine`, `build`, `spawn`, `stay` và `state`; hướng viết bằng chữ như `"right"` hoặc bằng số.
+API ngắn gồm `select`, `go`, `hit`, `mine` (tự động), `harvest` (thủ công), `build`, `spawn`, `stay` và `state`; hướng viết bằng chữ như `"right"` hoặc bằng số.
+
+## Đánh với bot
+
+`BotBrain` quyết định cho một đội, chỉ từ phần trạng thái đội đó soi thấy, và gửi lệnh qua hàng chờ như người chơi.
+`BotEconomy` trừ phần tài nguyên bot Dễ và Vừa bị hụt, và giữ kho đầy khi mọi mỏ đã hết để trận luôn kết thúc được.
+`POST /api/bot-match` mở trận một mình với bot, giữ trong bộ nhớ server.
+`POST /api/lobbies/bots` tạo phòng có bot; `POST /api/lobbies/{matchCode}/bots` thêm hoặc bỏ bot, `POST /api/lobbies/{matchCode}/pause` tạm dừng.
+Bản đồ nằm ở `game-server/src/main/resources/bot/`, sinh bằng `scripts/generate-bot-maps.mjs` (2 đội) và `scripts/generate-bot-team-maps.mjs` (3–5 đội).
+Sau khi sinh lại bản đồ mẫu thì chạy `scripts/enrich-cave-maps.mjs` một lần để thêm mỏ, sông và mỏ giấu.
+Trận nhiều người cho mỗi đội tối đa `max(30, số người × 10 / số đội)` quân; trận với bot không giới hạn.
 
 ## Màn hướng dẫn
 
 Bật server, web và Desktop như trên rồi bấm **Chơi màn hướng dẫn** ở sảnh; không cần tài khoản.
 `POST /api/tutorial` tạo một trận hướng dẫn riêng trong bộ nhớ server cho trình duyệt đó; tải lại trang thì tiếp tục đúng trận.
-Màn có 19 bước, kịch bản (bản đồ, luật ghi đè, nhóm địch, lời dẫn, code mẫu, điều kiện xong) nằm ở `game-server/src/main/resources/tutorial/tutorial.json`; sửa tệp này thì khởi động lại server.
+Màn có 20 bước, kịch bản (bản đồ, luật ghi đè, nhóm địch, lời dẫn, code mẫu, điều kiện xong) nằm ở `game-server/src/main/resources/tutorial/tutorial.json`; sửa tệp này thì khởi động lại server.
 Phần bản đồ chưa mở là đá trong trạng thái trận và không được gửi về người chơi.
 `spawn(id, type, dir)` dùng HQ hoặc BARRACKS đã chọn làm nguồn sản xuất.
 API đầy đủ phải truyền `sourceId`; overload cũ không có nguồn sẽ báo lỗi tại client trước khi gửi request.
@@ -230,7 +243,7 @@ Map, match list, team, faction, màu, token demo, unit, HQ, resource node, build
 Thông số cân bằng và giới hạn hàng chờ nằm riêng trong `game-server/src/main/resources/game-rules.yml`, mỗi biến có chú thích.
 Đổi giá trị thì tăng `version` trong file đó; trận đã lưu theo phiên bản cũ sẽ được tạo lại từ đầu.
 
-Map script nhận bản đồ tới 100×100; `scripts/generate-cave-map.mjs` sinh bản đồ mẫu "Hang hai cánh" 80×80 vào `game-web/src/maps/`.
+Map script nhận bản đồ tới 300×300; `scripts/generate-cave-map.mjs` sinh bản đồ mẫu "Hang hai cánh" 80×80 vào `game-web/src/maps/`.
 Profile mặc định dùng bản đồ 50×50, mỗi đội khởi đầu 200 gỗ, 200 thịt và 0 lưu huỳnh, và nhịp mô phỏng mặc định 250 ms (`limits.tick-millis`).
 Chủ phòng đổi tốc độ trận đang chạy từ 1 đến 8 lệnh mỗi giây qua `POST /api/lobbies/{matchCode}/speed`; viewer có ô chọn tương ứng.
 Danh sách `headquarters` để trống thì HQ tự đặt: phe đầu ở mép trái, phe sau ở mép phải, đội đầu tiên của mỗi phe ở hai góc đối nhau và các đội còn lại cách đều dọc mép.
@@ -257,7 +270,7 @@ Không dùng các token này cho môi trường public hoặc production.
 
 - Server mặc định phục hồi state từ H2 sau khi restart; chế độ `-Fresh` mới chủ ý giữ state trong RAM.
 - Có 10 team trong 2 faction; mỗi team có một unit seed, một HQ và có thể spawn tối đa 30 unit theo `game-rules.yml`.
-- Gameplay gồm MOVE, WAIT, ATTACK, SPAWN, HARVEST, BUILD và GET_STATE; mỗi bot chạy một lệnh trong hàng chờ của mình mỗi nhịp.
+- Gameplay gồm MOVE, WAIT, ATTACK, SPAWN, HARVEST, AUTO_HARVEST, BUILD và GET_STATE; mỗi bot chạy một lệnh trong hàng chờ của mình mỗi nhịp.
 - Hàng chờ và lệnh bị từ chối của một đội chỉ gửi tới thành viên đội đó; mọi thành viên cùng đội được xóa hàng chờ, đồng minh khác đội thì không.
 - Hàng chờ chỉ nằm trong bộ nhớ server; khởi động lại server thì các lệnh đang chờ mất.
 - SIEGE chiếm footprint 2×2; ATTACK tạo projectile và server cập nhật quỹ đạo, damage cùng winner theo nhịp mô phỏng.

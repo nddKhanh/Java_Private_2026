@@ -8,6 +8,7 @@ import com.antcolonywars.core.CommandQueue;
 import com.antcolonywars.core.CommandRejection;
 import com.antcolonywars.core.Direction;
 import com.antcolonywars.core.GameEvent;
+import com.antcolonywars.core.AutoHarvestCommand;
 import com.antcolonywars.core.HarvestCommand;
 import com.antcolonywars.core.Headquarters;
 import com.antcolonywars.core.MatchState;
@@ -49,9 +50,13 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     private final GameProfileProperties.Vision vision;
     /** Null where no tutorial runs, such as in unit tests. */
     private final TutorialService tutorialService;
+    /** Null where no match against the computer runs, such as in unit tests. */
+    private final BotMatchService botMatchService;
     private final Set<WebSocketSession> sessions = ConcurrentHashMap.newKeySet();
     /** Session attribute holding the terrain rows last sent on that connection. */
     private static final String SENT_TERRAIN_ATTRIBUTE = "sentTerrain";
+    /** Session attribute naming the team a viewer has just lost, until the viewer is told. */
+    private static final String DEFEATED_ATTRIBUTE = "defeated";
     /** Torchlight of each faction for the state last sent, so one update computes it once per faction. */
     private MatchState visionState;
     private final Map<Set<String>, VisionFilter.View> visionViews = new java.util.HashMap<>();
@@ -59,23 +64,25 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     @Autowired
     public GameWebSocketHandler(
             MatchRegistry matchRegistry, ObjectMapper objectMapper, GameProfileProperties profile,
-            TutorialService tutorialService
+            TutorialService tutorialService, BotMatchService botMatchService
     ) {
-        this(matchRegistry, objectMapper, profile.rules() == null ? null : profile.rules().vision(), tutorialService);
+        this(matchRegistry, objectMapper, profile.rules() == null ? null : profile.rules().vision(), tutorialService,
+                botMatchService);
     }
 
     GameWebSocketHandler(MatchRegistry matchRegistry, ObjectMapper objectMapper, GameProfileProperties.Vision vision) {
-        this(matchRegistry, objectMapper, vision, null);
+        this(matchRegistry, objectMapper, vision, null, null);
     }
 
     GameWebSocketHandler(
             MatchRegistry matchRegistry, ObjectMapper objectMapper, GameProfileProperties.Vision vision,
-            TutorialService tutorialService
+            TutorialService tutorialService, BotMatchService botMatchService
     ) {
         this.matchRegistry = matchRegistry;
         this.objectMapper = objectMapper;
         this.vision = vision;
         this.tutorialService = tutorialService;
+        this.botMatchService = botMatchService;
     }
 
     GameWebSocketHandler(MatchCoordinator coordinator, ObjectMapper objectMapper) {
@@ -85,6 +92,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     @Override
     public synchronized void afterConnectionEstablished(WebSocketSession session) throws Exception {
         sessions.add(session);
+        botMatch(coordinator(session).state().matchId()).ifPresent(match -> match.setAlone(false));
         sendState(session, coordinator(session).state(), List.of(), List.of(), true, List.of());
     }
 
@@ -129,7 +137,42 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             case "BATCH" -> handleEnqueue(session, teamId, request.commandId(), request.commands(), coordinator);
             case "CLEAR_QUEUE" -> handleClearQueue(session, teamId, request, coordinator);
             case "TUTORIAL_CONTINUE", "TUTORIAL_RETRY" -> handleTutorial(session, request, state);
+            case "SET_SPEED", "SET_PAUSED" -> handleBotMatch(session, request, state);
             default -> sendFailure(session, request.commandId(), "INVALID_MESSAGE_TYPE");
+        }
+    }
+
+    /** Speed and pause of a match of one player against the computer. */
+    private void handleBotMatch(WebSocketSession session, ClientMessage request, MatchState state) throws IOException {
+        BotMatch match = botMatch(state.matchId()).orElse(null);
+        // The owner of a lobby match sets these through the lobby.
+        if (match == null || !match.solo()) {
+            sendFailure(session, request.commandId(), "INVALID_MESSAGE_TYPE");
+            return;
+        }
+        if ("SET_PAUSED".equals(request.type()) ? request.paused() == null : !match.setSpeed(request.speed())) {
+            sendFailure(session, request.commandId(), "INVALID_COMMAND");
+            return;
+        }
+        if (request.paused() != null && "SET_PAUSED".equals(request.type())) {
+            match.setPaused(request.paused());
+        }
+        send(session, CommandResultMessage.success(
+                state.matchId(), request.commandId(), state.revision(), state.eventSequence()
+        ));
+        broadcastSettings(state.matchId());
+    }
+
+    private java.util.Optional<BotMatch> botMatch(String matchId) {
+        return botMatchService == null ? java.util.Optional.empty() : botMatchService.find(matchId);
+    }
+
+    /** A match against the computer waits while nobody watches it. */
+    private void pauseIfAlone(WebSocketSession closed) {
+        Object matchId = closed.getAttributes().get(TokenHandshakeInterceptor.MATCH_ID_ATTRIBUTE);
+        if (sessions.stream().noneMatch(session -> session.isOpen() && java.util.Objects.equals(
+                matchId, session.getAttributes().get(TokenHandshakeInterceptor.MATCH_ID_ATTRIBUTE)))) {
+            botMatch((String) matchId).ifPresent(match -> match.setAlone(true));
         }
     }
 
@@ -251,6 +294,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
         sessions.remove(session);
+        pauseIfAlone(session);
     }
 
     @Override
@@ -265,6 +309,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
         if (!result.changed()) {
             return;
         }
+        rememberLight(result.state());
         // A tick that only failed commands concerns just the teams that sent them.
         Set<String> rejectedTeams = new java.util.HashSet<>();
         result.rejections().forEach(rejection -> rejectedTeams.add(rejection.teamId()));
@@ -275,6 +320,34 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                 result.rejections(),
                 result.explosions()
         );
+    }
+
+    /** Every faction remembers what it lights, also while none of its players is connected. */
+    private void rememberLight(MatchState state) {
+        MatchCoordinator coordinator = matchRegistry.find(state.matchId()).orElse(null);
+        if (vision == null || coordinator == null) {
+            return;
+        }
+        Set<String> done = new java.util.HashSet<>();
+        for (Headquarters hq : state.headquarters()) {
+            String faction = factionOf(state, hq.teamId());
+            if (done.add(faction)) {
+                coordinator.see(faction, visionView(state, hq.teamId()).lit());
+            }
+        }
+    }
+
+    /** Takes the mines a faction has never lit out of what it is sent. */
+    private static void hideUnseenMines(ObjectNode state, java.util.BitSet seen, int width) {
+        if (!(state.path("resourceNodes") instanceof com.fasterxml.jackson.databind.node.ArrayNode mines)) {
+            return;
+        }
+        for (int index = mines.size() - 1; index >= 0; index--) {
+            JsonNode cell = mines.get(index).path("position");
+            if (!seen.get(cell.path("y").asInt() * width + cell.path("x").asInt())) {
+                mines.remove(index);
+            }
+        }
     }
 
     private ActionCommand toCommand(BatchCommandMessage request, String teamId, MatchState state) {
@@ -302,6 +375,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             );
             case "WAIT" -> new WaitCommand(request.commandId(), teamId, unitId);
             case "ATTACK" -> attack(request, teamId, unitId);
+            case "AUTO_HARVEST" -> new AutoHarvestCommand(request.commandId(), teamId, unitId);
             case "HARVEST" -> new HarvestCommand(request.commandId(), teamId, unitId);
             case "BUILD" -> new BuildCommand(
                     request.commandId(), teamId, unitId, requireText(request.buildingId()),
@@ -423,6 +497,19 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
         });
     }
 
+    /** A team's headquarters has fallen: its players watch from now on and are told so. */
+    public synchronized void defeat(String matchId, String teamId) {
+        for (WebSocketSession session : sessions) {
+            if (matchId.equals(session.getAttributes().get(TokenHandshakeInterceptor.MATCH_ID_ATTRIBUTE))
+                    && teamId.equals(teamId(session))) {
+                session.getAttributes().remove(TokenHandshakeInterceptor.TEAM_ID_ATTRIBUTE);
+                session.getAttributes().put(TokenHandshakeInterceptor.LOST_TEAM_ATTRIBUTE, teamId);
+                session.getAttributes().put(DEFEATED_ATTRIBUTE, teamId);
+            }
+        }
+        broadcastSettings(matchId);
+    }
+
     /** Sends the current state with the new speed to every viewer of the match. */
     public synchronized void broadcastSettings(String matchId) {
         broadcast(matchRegistry.require(matchId).state(), session -> true, List.of(), List.of());
@@ -466,15 +553,16 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
         java.util.Set<String> dimResources = java.util.Set.of();
         MatchState visible = state;
         boolean[][] lit = null;
-        if (viewerTeamId != null && vision != null) {
-            VisionFilter.View view = visionView(state, viewerTeamId);
+        String watchTeamId = viewerTeamId != null ? viewerTeamId : alliedLight(session, state);
+        if (watchTeamId != null && vision != null) {
+            VisionFilter.View view = visionView(state, watchTeamId);
             visible = view.state();
             lit = view.lit();
             hidden.addAll(view.hiddenIds());
             dimResources = view.dimResourceIds();
         }
-        if (viewerTeamId != null) {
-            String viewerFaction = factionOf(state, viewerTeamId);
+        if (watchTeamId != null) {
+            String viewerFaction = factionOf(state, watchTeamId);
             state.buildings().stream()
                     .filter(building -> building.type() == BuildingType.MINE
                             && !factionOf(state, building.teamId()).equals(viewerFaction))
@@ -498,10 +586,23 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             stateNode.remove("terrain");
         }
         session.getAttributes().put(SENT_TERRAIN_ATTRIBUTE, state.terrain());
+        Object defeated = session.getAttributes().remove(DEFEATED_ATTRIBUTE);
+        if (defeated != null) {
+            payload.put("defeatedTeamId", defeated.toString());
+        }
+        botMatch(state.matchId()).ifPresent(match -> payload.set("botMatch", objectMapper.valueToTree(match.view())));
+        if (coordinator.maxUnitsPerTeam() >= BotMatchService.NO_UNIT_LIMIT) {
+            payload.put("maxUnitsPerTeam", 0);
+        }
         if (!explosions.isEmpty()) {
             payload.set("explosions", objectMapper.valueToTree(explosions));
         }
+        if (viewerTeamId == null && watchTeamId != null) {
+            payload.put("watchTeamId", watchTeamId);
+        }
         if (lit != null) {
+            hideUnseenMines((ObjectNode) payload.path("state"),
+                    coordinator.see(factionOf(state, watchTeamId), lit), state.mapWidth());
             // The page cannot work the light out itself: buildings the player has not seen also block it.
             payload.set("lit", objectMapper.valueToTree(VisionFilter.runs(lit)));
         }
@@ -541,6 +642,17 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             }
         }
         send(session, payload);
+    }
+
+    /** The team whose light a player who has lost still sees by: their own while an ally fights on, else none. */
+    private String alliedLight(WebSocketSession session, MatchState state) {
+        String lost = (String) session.getAttributes().get(TokenHandshakeInterceptor.LOST_TEAM_ATTRIBUTE);
+        if (lost == null || state.status() != com.antcolonywars.core.MatchStatus.RUNNING) {
+            return null;
+        }
+        String faction = factionOf(state, lost);
+        return state.headquarters().stream().anyMatch(hq -> hq.hp() > 0 && factionOf(state, hq.teamId()).equals(faction))
+                ? lost : null;
     }
 
     private VisionFilter.View visionView(MatchState state, String viewerTeamId) {

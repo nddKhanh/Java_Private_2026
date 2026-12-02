@@ -8,7 +8,7 @@ import type { CommandRejection, GameEvent, MatchState, QueuedCommand } from './t
 export const MAX_LOG_ENTRIES = 50;
 
 export const ACTION_LABELS: Record<string, string> = {
-  MOVE: 'Đi', ATTACK: 'Tấn công', WAIT: 'Đứng yên', HARVEST: 'Khai thác', BUILD: 'Xây', SPAWN: 'Tạo quân',
+  MOVE: 'Đi', ATTACK: 'Tấn công', WAIT: 'Đứng yên', HARVEST: 'Khai thác', AUTO_HARVEST: 'Khai thác tự động', BUILD: 'Xây', SPAWN: 'Tạo quân',
   COMPLETE: 'Xây xong',
 };
 export const DIRECTION_LABELS: Record<string, string> = { UP: 'lên', RIGHT: 'phải', DOWN: 'xuống', LEFT: 'trái' };
@@ -61,7 +61,7 @@ export interface LogFilter {
 }
 
 const KIND_BY_ACTION: Record<string, LogKind> = {
-  MOVE: 'move', ATTACK: 'attack', HARVEST: 'harvest', BUILD: 'build', SPAWN: 'spawn', WAIT: 'wait',
+  MOVE: 'move', ATTACK: 'attack', HARVEST: 'harvest', AUTO_HARVEST: 'harvest', BUILD: 'build', SPAWN: 'spawn', WAIT: 'wait',
   COMPLETE: 'build',
 };
 
@@ -144,7 +144,7 @@ export function rejectionLine(rejection: CommandRejection, kindOf: KindLookup): 
 
 /** Commands a player sends; the server's own tick and completion events are left out of the console. */
 export function isPlayerCommand(action: string): boolean {
-  return ['MOVE', 'WAIT', 'ATTACK', 'SPAWN', 'HARVEST', 'BUILD'].includes(action);
+  return ['MOVE', 'WAIT', 'ATTACK', 'SPAWN', 'HARVEST', 'AUTO_HARVEST', 'BUILD'].includes(action);
 }
 
 /** Whether the viewer's bots still have commands waiting. */

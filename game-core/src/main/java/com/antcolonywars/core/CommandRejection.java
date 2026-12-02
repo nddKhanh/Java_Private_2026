@@ -25,6 +25,7 @@ public record CommandRejection(
             case AttackCommand ignored -> "ATTACK";
             case SpawnCommand ignored -> "SPAWN";
             case HarvestCommand ignored -> "HARVEST";
+            case AutoHarvestCommand ignored -> "AUTO_HARVEST";
             case BuildCommand ignored -> "BUILD";
             case TickCommand ignored -> "TICK";
             case CompleteCommand ignored -> "COMPLETE";

@@ -55,6 +55,11 @@ public final class BotAdapter implements Bot {
 
     @Override
     public void mine() {
+        delegate.mine();
+    }
+
+    @Override
+    public void harvest() {
         delegate.harvest();
     }
 

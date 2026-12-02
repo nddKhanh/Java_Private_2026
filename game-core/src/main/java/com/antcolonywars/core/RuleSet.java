@@ -103,6 +103,12 @@ public record RuleSet(
         return new RuleSet("r2-1", 1, 1, 5, 3, 0, 3, 0, 3, 2, 1, 5, 4);
     }
 
+    /** The same rules with another unit limit. */
+    public RuleSet withMaxUnits(int limit) {
+        return new RuleSet(version, limit, startingWood, startingMeat, harvestAmount, harvestRange, headquartersHp,
+                units, buildings, tower, commands, boss, harvestTicks, projectileCellsPerTick);
+    }
+
     public UnitStats unit(UnitType unitType) {
         return units.get(unitType);
     }

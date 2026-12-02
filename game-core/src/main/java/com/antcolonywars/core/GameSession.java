@@ -60,11 +60,16 @@ public final class GameSession {
             if (queue.isBusy(head.subjectId())) {
                 continue;
             }
-            ApplyResult result = apply(head.command());
+            ActionCommand running = head.command() instanceof AutoHarvestCommand auto
+                    ? engine.nextHarvestStep(state, auto) : head.command();
+            ApplyResult result = apply(running);
             if (result.accepted()) {
-                queue.pop(head);
+                // An automatic harvest stays queued while it only walks.
+                if (!(head.command() instanceof AutoHarvestCommand) || running instanceof HarvestCommand) {
+                    queue.pop(head);
+                }
                 events.addAll(result.events());
-                occupy(queue, head, result);
+                occupy(queue, head, running, result);
                 continue;
             }
             if (waitsForEarlierCommand(result.error()) && queue.hasEarlierPending(head)) {
@@ -99,8 +104,9 @@ public final class GameSession {
      * Ticks an accepted command takes; the builder stays busy until the building it started is finished,
      * and an automatic attack that found nobody costs one tick.
      */
-    private void occupy(CommandQueue queue, CommandQueue.Entry head, ApplyResult result) {
-        ActionCommand command = head.command();
+    private void occupy(
+            CommandQueue queue, CommandQueue.Entry head, ActionCommand command, ApplyResult result
+    ) {
         int ticks = switch (command) {
             case MoveCommand move -> unitStats(move.unitId()).moveTicks();
             case AttackCommand attack -> result.events().stream().anyMatch(event -> event.targetId() != null)

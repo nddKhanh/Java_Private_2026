@@ -19,6 +19,8 @@ public record ClientMessage(
         String subjectId,
         List<BatchCommandMessage> commands,
         Integer targetX,
-        Integer targetY
+        Integer targetY,
+        Integer speed,
+        Boolean paused
 ) {
 }

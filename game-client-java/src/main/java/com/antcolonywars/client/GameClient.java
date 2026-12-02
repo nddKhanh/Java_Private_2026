@@ -152,6 +152,14 @@ public final class GameClient implements AutoCloseable, WebSocket.Listener {
         );
     }
 
+    public GameState mine() {
+        return sendAction("AUTO_HARVEST", Map.of());
+    }
+
+    public GameState mine(String unitId) {
+        return sendUnitAction("AUTO_HARVEST", unitId, Map.of());
+    }
+
     public GameState harvest() {
         return sendAction("HARVEST", Map.of());
     }
@@ -250,6 +258,7 @@ public final class GameClient implements AutoCloseable, WebSocket.Listener {
                     ? "tấn công ô (" + action.targetX() + ", " + action.targetY() + ")"
                     : direction.isEmpty() ? "tấn công địch gần nhất" : "tấn công" + direction;
             case "HARVEST" -> "khai thác";
+            case "AUTO_HARVEST" -> "khai thác tự động";
             case "BUILD" -> "xây " + textOrDefault(action.buildingType(), "công trình") + direction;
             case "SPAWN" -> "spawn " + textOrDefault(action.unitType(), "quân") + direction;
             default -> textOrDefault(action.action(), "hành động").toLowerCase();

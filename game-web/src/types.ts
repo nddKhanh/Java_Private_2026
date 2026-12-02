@@ -67,6 +67,8 @@ export interface Projectile {
   position: Position;
   targetPosition: Position;
   damage: number;
+  /** Cells a bolt of a siege engine hurts when it lands. */
+  splash?: Position[];
 }
 
 export interface MatchState {
@@ -122,7 +124,24 @@ export interface CommandRejection {
   droppedCount: number;
 }
 
+export type BotDifficulty = 'EASY' | 'NORMAL' | 'HARD';
+
+/** A match with teams played by the computer. */
+export interface BotMatchView {
+  /** Level of each team the computer plays, by team id. */
+  bots: Record<string, BotDifficulty>;
+  /** Played by one player without a lobby. */
+  solo: boolean;
+  paused: boolean;
+}
+
 export interface StateUpdatedMessage {
+  /** Sent once to the players of a team whose headquarters has just fallen; they watch from then on. */
+  defeatedTeamId?: string;
+  /** Own lost team whose allies fight on: the viewer sees only by their light. */
+  watchTeamId?: string;
+  /** Only in a match against the computer. */
+  botMatch?: BotMatchView;
   type: 'STATE_UPDATED';
   schemaVersion: number;
   matchId: string;
@@ -241,6 +260,8 @@ export interface LobbyTeam {
   color: string;
   capacity: number;
   members: LobbyMember[];
+  /** Level of the bot playing this team; null or missing without one. */
+  botLevel?: BotDifficulty | null;
 }
 
 export interface LobbyView {
@@ -250,4 +271,6 @@ export interface LobbyView {
   owner: boolean;
   teams: LobbyTeam[];
   spectators: LobbyMember[];
+  /** The owner may fill free teams with bots. */
+  botLobby?: boolean;
 }

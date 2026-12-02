@@ -48,7 +48,7 @@ public final class MatchHistoryController {
         String token = token(authorization);
         boolean ended = matchRegistry.find(matchId)
                 .map(match -> match.state().status() != MatchStatus.RUNNING).orElse(false);
-        if (online.enabled() && !lobbyService.canSpectate(matchId, token)
+        if (online.enabled() && !(lobbyService.canSpectate(matchId, token) && lobbyService.lostTeam(matchId, token) == null)
                 && !(ended && lobbyService.isMember(matchId, token))) {
             throw new ApiException(HttpStatus.FORBIDDEN, "HISTORY_HIDDEN", "This match history is not available");
         }

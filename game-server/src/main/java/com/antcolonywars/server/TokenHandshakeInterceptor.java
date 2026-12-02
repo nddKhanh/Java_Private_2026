@@ -13,6 +13,8 @@ import java.util.Map;
 @Component
 public class TokenHandshakeInterceptor implements HandshakeInterceptor {
     public static final String TEAM_ID_ATTRIBUTE = "teamId";
+    /** The team a spectator played for until it lost. */
+    public static final String LOST_TEAM_ATTRIBUTE = "lostTeamId";
     public static final String MATCH_ID_ATTRIBUTE = "matchId";
 
     private final AccountService accountService;
@@ -21,6 +23,7 @@ public class TokenHandshakeInterceptor implements HandshakeInterceptor {
     private final LobbyService lobbyService;
     private final TutorialService tutorialService;
     private final OnlineProperties online;
+    private final BotMatchService botMatchService;
 
     public TokenHandshakeInterceptor(
             AccountService accountService,
@@ -28,7 +31,8 @@ public class TokenHandshakeInterceptor implements HandshakeInterceptor {
             GameProfileProperties profile,
             LobbyService lobbyService,
             TutorialService tutorialService,
-            OnlineProperties online
+            OnlineProperties online,
+            BotMatchService botMatchService
     ) {
         this.accountService = accountService;
         this.matchRegistry = matchRegistry;
@@ -36,6 +40,7 @@ public class TokenHandshakeInterceptor implements HandshakeInterceptor {
         this.lobbyService = lobbyService;
         this.tutorialService = tutorialService;
         this.online = online;
+        this.botMatchService = botMatchService;
     }
 
     @Override
@@ -62,14 +67,20 @@ public class TokenHandshakeInterceptor implements HandshakeInterceptor {
 
         String token = queryParameter(query, "token");
         if (token == null) {
-            return !online.enabled();
+            return !online.enabled() && !botMatchService.owns(matchId);
         }
         String teamId;
         if (tutorialService.owns(matchId)) {
             teamId = tutorialService.resolveTeamId(matchId, token);
+        } else if (botMatchService.owns(matchId)) {
+            teamId = botMatchService.resolveTeamId(matchId, token);
         } else if (lobbyService.isLobbyMatch(matchId)) {
             teamId = lobbyService.resolveTeamId(matchId, token);
             if (teamId == null) {
+                String lost = lobbyService.lostTeam(matchId, token);
+                if (lost != null) {
+                    attributes.put(LOST_TEAM_ATTRIBUTE, lost);
+                }
                 // A spectator watches without control; other tokens are refused.
                 return lobbyService.canSpectate(matchId, token);
             }
@@ -82,7 +93,12 @@ public class TokenHandshakeInterceptor implements HandshakeInterceptor {
         if (teamId == null || !teamExists) {
             return false;
         }
-        attributes.put(TEAM_ID_ATTRIBUTE, teamId);
+        // A team without a headquarters has lost: its players only watch.
+        if (tutorialService.owns(matchId) || !BotMatchService.fallenTeams(coordinator.state()).contains(teamId)) {
+            attributes.put(TEAM_ID_ATTRIBUTE, teamId);
+        } else {
+            attributes.put(LOST_TEAM_ATTRIBUTE, teamId);
+        }
         return true;
     }
 

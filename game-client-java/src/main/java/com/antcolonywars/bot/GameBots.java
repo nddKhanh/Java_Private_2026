@@ -85,6 +85,11 @@ public final class GameBots {
         }
 
         @Override
+        public GameState mine() {
+            return selectedUnitId == null ? client.mine() : client.mine(selectedUnitId);
+        }
+
+        @Override
         public GameState harvest() {
             return selectedUnitId == null ? client.harvest() : client.harvest(selectedUnitId);
         }
@@ -194,6 +199,12 @@ public final class GameBots {
                 Direction direction
         ) {
             actions.add(BatchAction.spawn(sourceId, unitId, displayName, unitType.name(), direction));
+            return batchSnapshot;
+        }
+
+        @Override
+        public GameState mine() {
+            actions.add(BatchAction.mine(selectedUnitId));
             return batchSnapshot;
         }
 

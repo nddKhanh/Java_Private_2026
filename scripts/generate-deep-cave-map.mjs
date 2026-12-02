@@ -300,7 +300,7 @@ function generate(seed) {
     script: {
       map: `${SIZE}x${SIZE}`,
       teams: TEAMS,
-      accountsPerTeam: 3,
+      accountsPerTeam: 5,
       ...(FACTIONS ? { factions: FACTIONS } : {}),
       shuffleHeadquarters: true,
       headquarters,

@@ -263,7 +263,7 @@ class GameWebSocketIntegrationTest {
 
         JsonNode harvested = run(blue, "harvest-1", "HARVEST", Map.of());
         assertEquals(208, teamStock(harvested, "BLUE", "wood"));
-        assertEquals(392, resourceAmount(harvested, "wood-blue"));
+        assertEquals(72, resourceAmount(harvested, "wood-blue"));
 
         JsonNode built = run(blue, "build-1", "BUILD", Map.of(
                 "buildingId", "barracks-blue",

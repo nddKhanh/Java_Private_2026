@@ -31,13 +31,16 @@ Mục nào xong thì xóa hẳn khỏi file, không ghi lại diễn biến.
   3. Đèn xanh và cam của bot trên bản đồ; phóng hai ngón trên màn hình cảm ứng.
   4. `GUIDE.md` trên GitHub: banner, biểu tượng đầu mục và hộp Mẹo/Lưu ý hiển thị đúng.
   5. Hào quang quanh đuốc, vách hang luôn tối trong vùng sáng, hoạt ảnh nổ địa lôi.
-  6. Màn hướng dẫn: hai bước Tập hợp đội xung kích và Xung phong; code mẫu bước truy lùng chạy trong trận thật; mũi tên bay chéo.
-- **Chụp lại ảnh:** `docs/images/ui-arena.png` còn khung Nhật ký lệnh đã bỏ; script chụp đã sửa.
+  6. Thông báo Bạn đã thua, hiệu ứng xe nỏ bắn lan và chơi hết một trận nhiều đội có bot.
+  7. Màn hướng dẫn: hai bước Tập hợp đội xung kích và Xung phong; code mẫu bước truy lùng chạy trong trận thật; mũi tên bay chéo.
+- **Chụp lại ảnh:** `docs/images/ui-arena.png`, `ui-dashboard.png` và `ui-tutorial.png` chưa có giao diện hiện tại.
+- **Bot kẹt đường:** vài trận bot đấu bot không phân thắng bại khi mỏ đã hết và quân quá đông; xem lại cách điều quân trong hầm hẹp.
+- **Mỏ đã thấy:** server khởi động lại thì quên, phải chiếu sáng lại.
 - **Chờ chủ dự án quyết:**
   1. Tăng tốc `scripts/start-desktop.ps1` (đo khoảng 21 giây `install` và 13 giây `build-classpath`): chỉ build `game-desktop -am` một lần, bỏ qua Maven khi mã không đổi.
   2. Công trình Tường (WALL) có cần tối như vách hang khi được soi không; hiện vẫn sáng để thấy tường địch.
   3. Repo GitHub public hay private; private thì người mới không clone được theo README.
-  4. Màn đấu với bot: chờ phác thảo.
+  4. Khi chế độ online tắt, nút **Xem trận** ở sảnh cho bất kỳ ai xem cả bản đồ; có cần chặn không.
 - **Công cụ:**
   - Ảnh hướng dẫn: bật `.\scripts\start-server.ps1 -Fresh`, `npm run dev -- --host 127.0.0.1 --port 5173` và `.\scripts\start-desktop.ps1`, rồi chạy `node scripts/capture-guide-images.mjs`.
   - Kiểm chuyển động: `node scripts/check-viewer-animation.mjs <thư mục ảnh> <thư mục game>`, server dùng `GAME_DB_URL=jdbc:h2:mem:ant-colony-wars`.

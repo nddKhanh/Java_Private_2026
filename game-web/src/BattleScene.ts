@@ -637,8 +637,9 @@ export class BattleScene extends Phaser.Scene {
   /** Units, headquarters, buildings, resources and projectiles in drawing order, back to front. */
   private collectDrawables(state: MatchState): Drawable[] {
     const resources: Drawable[] = state.resourceNodes.map((item) => ({
-      id: item.id, group: 'resource', teamId: null, kind: item.type, hp: 1, maxHp: null, amount: item.amount,
-      x: item.position.x, y: item.position.y, width: 1, height: 1, scale: 0.92, flip: false, facing: null, commandable: false,
+      id: item.id, group: 'resource', teamId: null, kind: item.type, hp: item.amount === 0 ? 0 : 1, maxHp: null,
+      amount: item.amount, x: item.position.x, y: item.position.y, width: 1, height: 1, scale: 0.92, flip: false,
+      facing: null, commandable: false,
     }));
     const buildings: Drawable[] = state.buildings.map((item) => ({
       id: item.id, group: 'building', teamId: item.teamId, kind: item.type, hp: item.hp, maxHp: item.maxHp,
@@ -734,13 +735,13 @@ export class BattleScene extends Phaser.Scene {
       .setDisplaySize(width * item.scale, height * item.scale)
       .setFlipX(item.flip)
       // A shot that already landed stays hidden until the server removes it.
-      .setAlpha(item.group === 'projectile' ? view.image.alpha : !alive ? 0.28 : item.remembered ? 0.4 : item.constructing ? 0.5 : 1)
+      .setAlpha(item.group === 'projectile' ? view.image.alpha : !alive ? (item.group === 'resource' ? 0.1 : 0.28) : item.remembered ? 0.4 : item.constructing ? 0.5 : 1)
       .setDepth(item.group === 'projectile' ? 15 : item.kind === 'BRIDGE' || item.kind === 'MINE' || item.kind === 'TORCH' ? 3 : item.teamId ? 5 : 2);
     if (item.group === 'projectile') return;
 
     view.labelDy = -height / 2 + Math.min(height * 0.2, cellSize * 0.2);
     if (item.maxHp === null) {
-      this.drawResourceAmount(view, compact);
+      this.drawResourceAmount(view);
       if (compact) this.setLabel(view, item.id, `${entityName(item.kind)} · ${item.amount ?? '?'}`, width, true);
       else this.removeLabel(view);
       this.place(view);
@@ -922,6 +923,22 @@ export class BattleScene extends Phaser.Scene {
    * A mine blowing up on a cell: a white flash, a fireball over the 3x3 cells it hits, a shock ring, sparks and
    * smoke, a short shake of the view and the word "Địa lôi!" rising from it.
    */
+  /** Flashes the block of cells a bolt of a siege engine has just hurt. */
+  splashAt(blocks: Array<Array<{ x: number; y: number }>>): void {
+    const layout = this.layout;
+    if (!layout || !this.isActive()) return;
+    const { originX, originY, cellSize } = layout;
+    for (const block of blocks) {
+      const left = Math.min(...block.map((cell) => cell.x));
+      const top = Math.min(...block.map((cell) => cell.y));
+      const flash = this.world(this.add.rectangle(
+        originX + (left + 1) * cellSize, originY + (top + 1) * cellSize, cellSize * 2, cellSize * 2, 0xf97316, 0.55,
+      ).setStrokeStyle(this.screenLength(2), 0xfde68a).setDepth(26).setScale(0.4));
+      this.effects.add(flash);
+      this.tweens.add({ targets: flash, scale: 1, alpha: 0, duration: 450, ease: 'Cubic.easeOut', onComplete: () => this.dropEffect(flash) });
+    }
+  }
+
   explodeAt(cells: Array<{ x: number; y: number }>): void {
     const layout = this.layout;
     if (!layout || !this.isActive()) return;
@@ -1038,9 +1055,9 @@ export class BattleScene extends Phaser.Scene {
     this.rerender();
   }
 
-  private drawResourceAmount(view: EntityView, compact: boolean): void {
-    // Small cells keep the amount in the hover label so the number does not cover the resource.
-    if (compact) {
+  /** The number a mine still holds, the only thing shown on it; none once it is spent. */
+  private drawResourceAmount(view: EntityView): void {
+    if (view.item.amount === 0) {
       view.amount?.destroy();
       view.amount = null;
       return;
@@ -1051,13 +1068,13 @@ export class BattleScene extends Phaser.Scene {
     const style = {
       color: view.item.kind === 'MEAT' ? '#fecaca' : view.item.kind === 'SULFUR' ? '#fde68a' : '#d9f99d',
       fontFamily: FONT_FAMILY,
-      fontSize: this.fontPx(Math.max(9, Math.min(14, this.cellOnScreen * 0.3))),
+      fontSize: this.fontPx(Math.max(7, Math.min(14, this.cellOnScreen * 0.36))),
       fontStyle: '800',
       stroke: PALETTE.outline,
-      strokeThickness: this.screenLength(3),
+      strokeThickness: this.screenLength(this.cellOnScreen < 28 ? 2 : 3),
       resolution: this.textResolution,
     };
-    if (!view.amount) view.amount = this.world(this.add.text(0, 0, '', style).setOrigin(1, 1).setDepth(12));
+    if (!view.amount) view.amount = this.world(this.add.text(0, 0, '', style).setOrigin(1, 1).setDepth(3));
     else view.amount.setStyle(style).setResolution(this.textResolution);
     view.amount.setText(`${view.item.amount ?? '?'}`);
   }

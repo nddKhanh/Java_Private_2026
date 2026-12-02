@@ -120,9 +120,6 @@ final class TutorialMoves {
 
     private static Set<Position> blockedCells(MatchState state, Unit mover, boolean avoidUnits, boolean overMines) {
         Set<Position> blocked = new HashSet<>();
-        if (!"WORKER".equals(mover.type())) {
-            state.resourceNodes().forEach(node -> blocked.add(node.position()));
-        }
         state.headquarters().stream().filter(hq -> hq.hp() > 0).forEach(hq -> blocked.add(hq.position()));
         state.buildings().stream()
                 .filter(building -> building.hp() > 0 && building.type() != BuildingType.BRIDGE)

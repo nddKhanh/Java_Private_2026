@@ -18,6 +18,9 @@ public interface GameBot extends AutoCloseable {
 
     GameState spawn(String sourceId, String unitId, String displayName, UnitType unitType, Direction direction);
 
+    /** Walks to the nearest mine within 2 cells when the worker stands on none, then harvests once. */
+    GameState mine();
+
     GameState harvest();
 
     GameState build(String buildingId, BuildingType buildingType, Direction direction);

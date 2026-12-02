@@ -25,7 +25,14 @@ public interface Bot {
     /** Attacks whatever stands on cell (x, y) when it is in range; only workers and siege engines can break a rock. */
     void hit(int x, int y);
 
+    /**
+     * Harvests once on its own: a worker that stands on no mine first walks to the nearest one within 2 cells.
+     * Every call is one harvest; the steps in between are added by the game.
+     */
     void mine();
+
+    /** Harvests once by hand: the worker must already stand on the mine. */
+    void harvest();
 
     void build(String id, String type, int direction);
 

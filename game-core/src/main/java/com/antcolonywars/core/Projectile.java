@@ -14,8 +14,10 @@ public record Projectile(
         List<Position> path,
         int pathIndex,
         int damage,
-        int buildingDamage
+        int buildingDamage,
+        List<Position> splash
 ) {
+    /** splash: the cells a bolt hurts all at once when it lands; empty for a shot that hits one thing. */
     public Projectile {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(teamId, "teamId");
@@ -35,13 +37,14 @@ public record Projectile(
             throw new IllegalArgumentException("Projectile damage must be positive");
         }
         buildingDamage = buildingDamage <= 0 ? damage : buildingDamage;
+        splash = splash == null ? List.of() : List.copyOf(splash);
     }
 
     public Projectile(
             String id, String teamId, String sourceUnitId, String targetId, Position position,
             Position targetPosition, List<Position> path, int pathIndex, int damage
     ) {
-        this(id, teamId, sourceUnitId, targetId, position, targetPosition, path, pathIndex, damage, damage);
+        this(id, teamId, sourceUnitId, targetId, position, targetPosition, path, pathIndex, damage, damage, List.of());
     }
 
     /** buildingDamage is what the shot deals to buildings and headquarters. */
@@ -49,7 +52,7 @@ public record Projectile(
             String id, String teamId, String sourceUnitId, String targetId, Position position,
             Position targetPosition, int damage, int buildingDamage
     ) {
-        this(id, teamId, sourceUnitId, targetId, position, targetPosition, null, 1, damage, buildingDamage);
+        this(id, teamId, sourceUnitId, targetId, position, targetPosition, null, 1, damage, buildingDamage, List.of());
     }
 
     public Projectile(
@@ -61,7 +64,7 @@ public record Projectile(
             Position targetPosition,
             int damage
     ) {
-        this(id, teamId, sourceUnitId, targetId, position, targetPosition, null, 1, damage, damage);
+        this(id, teamId, sourceUnitId, targetId, position, targetPosition, null, 1, damage, damage, List.of());
     }
 
     public Position nextPosition() {
@@ -75,7 +78,13 @@ public record Projectile(
     public Projectile moveNext() {
         return new Projectile(
                 id, teamId, sourceUnitId, targetId, nextPosition(), targetPosition, path, pathIndex + 1, damage,
-                buildingDamage
+                buildingDamage, splash
+        );
+    }
+
+    public Projectile withSplash(List<Position> cells) {
+        return new Projectile(
+                id, teamId, sourceUnitId, targetId, position, targetPosition, path, pathIndex, damage, buildingDamage, cells
         );
     }
 

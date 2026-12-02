@@ -126,6 +126,16 @@ class TutorialPlaythroughTest {
                     }
                 }
             }
+            case "break-rock" -> {
+                Position spot = new Position(11, 14);
+                if (worker != null && idle(worker.id())) {
+                    if (worker.position().equals(spot)) {
+                        commands.add(new com.antcolonywars.core.AttackCommand(id(), PLAYER, "w1", Direction.UP));
+                    } else {
+                        walk(worker, Set.of(spot), commands);
+                    }
+                }
+            }
             case "fight-boss" -> fighters().forEach(unit -> attack(unit, cellsOf("boss-1"), false, commands));
             case "more-troops" -> {
                 if (fighters().size() + 1 < 6) {

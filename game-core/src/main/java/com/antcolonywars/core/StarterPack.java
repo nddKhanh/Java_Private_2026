@@ -58,9 +58,13 @@ public record StarterPack(List<PackResource> resources, List<PackBuilding> build
                 String prefix = resource.type().name().toLowerCase(Locale.ROOT);
                 Position position = offset(hq, resource.dx(), resource.dy(), sx, sy);
                 claim(position, team, width, height, occupied);
-                placedResources.add(new ResourceNode(
-                        id(prefix, suffix, counters), resource.type(), position, resource.amount()
-                ));
+                List<Position> mine = growMine(position, hq.position(), resource.cells(), width, height, occupied);
+                occupied.addAll(mine);
+                for (Position cell : mine) {
+                    placedResources.add(new ResourceNode(
+                            id(prefix, suffix, counters), resource.type(), cell, resource.amount()
+                    ));
+                }
             }
             for (PackBuilding building : buildings) {
                 String prefix = "home-" + building.type().name().toLowerCase(Locale.ROOT);
@@ -98,6 +102,55 @@ public record StarterPack(List<PackResource> resources, List<PackBuilding> build
                 concat(placedResources, setup.resourceNodes()),
                 concat(placedBuildings, setup.buildings()), setup.terrain()
         );
+    }
+
+    /**
+     * Lines up mines in a zigzag, away from the headquarters, over free cells that leave the ring around the
+     * headquarters open and never fill a 2x2 square.
+     */
+    private static List<Position> growMine(
+            Position first, Position hq, int size, int width, int height, Set<Position> occupied
+    ) {
+        List<Position> cells = new ArrayList<>(List.of(first));
+        int sx = first.x() >= hq.x() ? 1 : -1;
+        int sy = first.y() >= hq.y() ? 1 : -1;
+        int[][] turns = {{sx, 0}, {0, sy}, {-sx, 0}, {0, -sy}};
+        while (cells.size() < size) {
+            Position next = null;
+            for (int from = cells.size() - 1; from >= 0 && next == null; from--) {
+                for (int turn = 0; turn < turns.length && next == null; turn++) {
+                    int[] step = turns[(cells.size() + 1 + turn) % turns.length];
+                    Position cell = new Position(cells.get(from).x() + step[0], cells.get(from).y() + step[1]);
+                    if (cell.x() >= 0 && cell.y() >= 0 && cell.x() < width && cell.y() < height
+                            && !occupied.contains(cell) && !cells.contains(cell) && ringOf(hq, cell) >= 2
+                            && !fillsSquare(cells, cell)) {
+                        next = cell;
+                    }
+                }
+            }
+            if (next == null) {
+                break;
+            }
+            cells.add(next);
+        }
+        return cells;
+    }
+
+    private static boolean fillsSquare(List<Position> cells, Position added) {
+        for (int dy = -1; dy <= 0; dy++) {
+            for (int dx = -1; dx <= 0; dx++) {
+                int filled = 0;
+                for (Position corner : cells(new Position(added.x() + dx, added.y() + dy), 2)) {
+                    if (corner.equals(added) || cells.contains(corner)) {
+                        filled++;
+                    }
+                }
+                if (filled == 4) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** Picks a random free footprint touching the nearest ring around the headquarters that still has room. */
@@ -168,7 +221,11 @@ public record StarterPack(List<PackResource> resources, List<PackBuilding> build
         return index == 1 ? prefix + "-" + suffix : prefix + "-" + suffix + "-" + index;
     }
 
-    public record PackResource(ResourceType type, int dx, int dy, int amount) {
+    /** cells is how many mines of that amount lie side by side; 0 means 1. */
+    public record PackResource(ResourceType type, int dx, int dy, int amount, int cells) {
+        public PackResource {
+            cells = Math.max(1, cells);
+        }
     }
 
     public record PackBuilding(BuildingType type, int dx, int dy) {

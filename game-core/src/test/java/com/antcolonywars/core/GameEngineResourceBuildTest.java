@@ -100,7 +100,7 @@ class GameEngineResourceBuildTest {
     @Test
     void starterPackPlacesEntitiesAroundHeadquartersAndMirrorsInward() {
         StarterPack pack = new StarterPack(
-                List.of(new StarterPack.PackResource(ResourceType.MEAT, 0, 2, 50)),
+                List.of(new StarterPack.PackResource(ResourceType.MEAT, 0, 2, 50, 1)),
                 List.of(new StarterPack.PackBuilding(BuildingType.TOWER, 2, 0)),
                 List.of(new StarterPack.PackUnit(UnitType.WORKER, null, null))
         );

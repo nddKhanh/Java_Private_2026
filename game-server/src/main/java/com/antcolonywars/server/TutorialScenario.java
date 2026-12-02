@@ -37,6 +37,7 @@ public record TutorialScenario(
         Map<String, Group> groups,
         List<Resource> resources,
         List<Boss> bosses,
+        List<Rock> rocks,
         List<Step> steps
 ) {
     public static final String PLAYER_TEAM = "TEAM_1";
@@ -48,6 +49,7 @@ public record TutorialScenario(
         groups = groups == null ? Map.of() : Map.copyOf(groups);
         resources = resources == null ? List.of() : List.copyOf(resources);
         bosses = bosses == null ? List.of() : List.copyOf(bosses);
+        rocks = rocks == null ? List.of() : List.copyOf(rocks);
         steps = List.copyOf(steps);
         if (steps.isEmpty()) {
             throw new IllegalArgumentException("A tutorial needs at least one step");
@@ -115,7 +117,7 @@ public record TutorialScenario(
                     Direction.LEFT, bossStats.size(), bossStats.size(), bossStats.hp(), position
             ));
         }
-        if (!bosses.isEmpty()) {
+        if (!bosses.isEmpty() || !rocks.isEmpty()) {
             // Bosses side with the enemy so they never chase the enemy's units waiting in the dark.
             teams.add(new Team(Team.NEUTRAL_ID, "Trung lập", "#9ca3af", "FACTION_2"));
         }
@@ -126,6 +128,10 @@ public record TutorialScenario(
                 BuildingType type = BuildingType.valueOf(building.type());
                 buildings.add(new Building(building.id(), teamId, type, building.position(), rules.building(type).hp()));
             }
+        }
+        for (Rock rock : rocks) {
+            buildings.add(new Building(rock.id(), Team.NEUTRAL_ID, BuildingType.ROCK,
+                    new Position(rock.x(), rock.y()), rules.building(BuildingType.ROCK).hp()));
         }
         List<ResourceNode> nodes = resources.stream()
                 .map(node -> new ResourceNode(node.id(), ResourceType.valueOf(node.type()),
@@ -169,6 +175,10 @@ public record TutorialScenario(
 
     /** Top-left cell of a 2x2 boss. */
     public record Boss(String id, int x, int y) {
+    }
+
+    /** A breakable rock. */
+    public record Rock(String id, int x, int y) {
     }
 
     public record Area(int x, int y, int w, int h) {

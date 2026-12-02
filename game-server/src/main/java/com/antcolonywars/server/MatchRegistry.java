@@ -139,7 +139,8 @@ public final class MatchRegistry {
 
     public List<MatchRuntime> runtimes() {
         return coordinators.entrySet().stream()
-                .filter(entry -> !entry.getKey().startsWith(TutorialService.MATCH_PREFIX))
+                .filter(entry -> !entry.getKey().startsWith(TutorialService.MATCH_PREFIX)
+                        && !entry.getKey().startsWith(BotMatchService.MATCH_PREFIX))
                 .map(entry -> {
             MatchState state = entry.getValue().state();
             TickMetrics metrics = tickMetrics.get(entry.getKey());

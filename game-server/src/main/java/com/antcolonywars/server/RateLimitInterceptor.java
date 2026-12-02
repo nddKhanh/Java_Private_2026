@@ -22,7 +22,9 @@ final class RateLimitInterceptor implements HandlerInterceptor {
             "/api/sessions", new Limit(30, MINUTE),
             "/api/accounts", new Limit(60, 60 * MINUTE),
             "/api/lobbies", new Limit(30, 60 * MINUTE),
+            "/api/lobbies/bots", new Limit(30, 60 * MINUTE),
             "/api/lobbies/join", new Limit(60, MINUTE),
+            "/api/bot-match", new Limit(60, 10 * MINUTE),
             "/api/tutorial", new Limit(60, 10 * MINUTE)
     );
 

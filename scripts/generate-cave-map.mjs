@@ -73,7 +73,7 @@ const bosses = FORDS.map((ford) => ({ x: 39, y: ford + 1 }));
 const script = {
   map: `${SIZE}x${SIZE}`,
   teams: 10,
-  accountsPerTeam: 3,
+  accountsPerTeam: 5,
   headquarters,
   resources,
   bosses,

@@ -94,13 +94,15 @@ game:
         - type: WOOD
           dx: 2
           dy: 2
-          amount: 400
+          amount: 80
+          cells: 3
         - type: MEAT
           dx: 0
           dy: 2
-          amount: 400
+          amount: 80
+          cells: 3
         - type: SULFUR
           dx: 2
           dy: 0
-          amount: 200
+          amount: 160
       buildings: []

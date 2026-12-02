@@ -5,8 +5,8 @@ game:
   profile:
     rules:
       # Rules version stored with every saved match.
-      version: r10-7
-      # Living units one team may own at the same time; ten teams share one map.
+      version: r11-3
+      # Living units one team may own at the same time; a lobby with many players raises it when it starts.
       max-units-per-team: 30
 
       economy:
@@ -68,14 +68,15 @@ game:
           train-ticks: 18
         SIEGE:
           hp: 50
-          damage: 12
-          range: 6
+          damage: 18
+          range: 8
           meat-cost: 80
           wood-cost: 150
           size: 2
           move-ticks: 4
           attack-ticks: 10
           train-ticks: 30
+          # Its bolt hurts every enemy in a 2x2 block.
           building-bonus: 2
         # Neutral guard placed by the map script; nobody spawns it, so it costs nothing.
         BOSS:
