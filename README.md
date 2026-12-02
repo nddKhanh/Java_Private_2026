@@ -17,13 +17,13 @@ Lần chạy đầu cần Internet để tải thư viện; từ lần sau chơi
 ## Tải trò chơi
 
 ```powershell
-git clone https://github.com/nddKhanh/Java_Private_2026.git
-cd Java_Private_2026\game
+git clone -b game https://github.com/nddKhanh/Java_Private_2026.git ant-colony-wars
+cd ant-colony-wars
 ```
 
 ## Chơi màn hướng dẫn
 
-1. Mở ba cửa sổ PowerShell trong thư mục `game`, mỗi cửa sổ chạy một lệnh dưới đây và để nguyên trong lúc chơi:
+1. Mở ba cửa sổ PowerShell trong thư mục `ant-colony-wars` vừa tải về, mỗi cửa sổ chạy một lệnh dưới đây và để nguyên trong lúc chơi:
 
    ```powershell
    .\scripts\start-server.ps1
