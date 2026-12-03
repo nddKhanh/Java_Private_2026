@@ -14,6 +14,7 @@ Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay 
 - Đội mất nhà chính thành khán giả kèm thông báo; bot Khó điều khiển quân còn lại.
 - Màn hướng dẫn có bước **Phá đá**, thành 20 bước.
 - Chế độ chơi online, mặc định tắt.
+- Trận có bot chuyển sang giai đoạn sụp đổ 300 nhịp sau khi hết mỏ: tường và tháp đổ, doanh trại sụp sau 10 nhịp, cả bản đồ sáng.
 
 ### Changed
 
@@ -24,6 +25,13 @@ Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay 
 - Mỗi đội 5 chỗ; trận nhiều người cho mỗi đội `max(30, số người × 10 / số đội)` quân.
 - Khung Kết quả chạy xóa sạch khi đổi trận.
 - Luật đổi phiên bản thành `r11-3`.
+- Bot gom quân ở vùng tập kết trước nhà địch rồi cùng xung phong theo đường của xe nỏ; khi sụp đổ mà quân không tới được nhà địch thì thợ xuất trận.
+- `start-desktop.ps1` bỏ qua Maven khi mã Desktop và các module nó dùng không đổi; `-Rebuild` ép build lại.
+
+### Fixed
+
+- Khi offline, người không có phiên chỉ xem được trận mẫu, sảnh chỉ liệt kê trận của mình và trận mẫu.
+- Người mở trang muộn không còn nhận lệnh cũ của quân địch.
 
 ## 2026-12-02 — Đuốc và tầm nhìn theo công trình
 

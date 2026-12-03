@@ -16,6 +16,7 @@ final class BotMatch {
     private final String token;
     private final Map<String, BotDifficulty> bots;
     private final BotEconomy economy;
+    private final BotCollapse collapse;
     private final List<BotBrain> brains;
     /** The player or the owner paused the match. */
     private boolean paused;
@@ -30,6 +31,7 @@ final class BotMatch {
         this.token = token;
         this.bots = Map.copyOf(bots);
         this.economy = new BotEconomy(coordinator, bots);
+        this.collapse = new BotCollapse(coordinator);
         Random seeds = new Random(seed);
         this.brains = bots.keySet().stream().sorted()
                 .map(team -> new BotBrain(coordinator, team, vision, seeds.nextLong())).toList();
@@ -56,6 +58,7 @@ final class BotMatch {
             return;
         }
         economy.afterTick(result);
+        collapse.afterTick(economy.endless());
         brains.forEach(BotBrain::afterTick);
     }
 
@@ -85,10 +88,10 @@ final class BotMatch {
     }
 
     synchronized View view() {
-        return new View(bots, solo(), paused);
+        return new View(bots, solo(), paused, collapse.on());
     }
 
-    /** What the page shows of the match: the level of each team the computer plays. */
-    record View(Map<String, BotDifficulty> bots, boolean solo, boolean paused) {
+    /** What the page shows of the match: the level of each team the computer plays, and whether it collapses. */
+    record View(Map<String, BotDifficulty> bots, boolean solo, boolean paused, boolean collapse) {
     }
 }

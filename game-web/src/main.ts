@@ -199,8 +199,8 @@ function bindForms(): void {
   document.querySelector('#watch-match')?.addEventListener('click', () => {
     const matchId = document.querySelector<HTMLSelectElement>('#match-select')?.value ?? '';
     if (!matchId) return;
-    // Online, watching needs the member's session.
-    startMatch(matchId, import.meta.env.DEV ? '' : sessionToken);
+    // A lobby match is watched with the member's session.
+    startMatch(matchId, sessionToken);
   });
   document.querySelector<HTMLFormElement>('#create-form')?.addEventListener('submit', (event) => void createLobby(event));
   document.querySelector<HTMLFormElement>('#find-form')?.addEventListener('submit', (event) => void findLobby(event));
@@ -1221,7 +1221,7 @@ document.querySelector('#queue-panel')?.addEventListener('click', (event) => {
 
 function updatePanel(state: MatchState): void {
   const finished = state.status === 'FINISHED';
-  setText('#match-status', finished ? 'Đã kết thúc' : botMatch?.paused ? 'Tạm dừng' : 'Đang diễn ra');
+  setText('#match-status', finished ? 'Đã kết thúc' : botMatch?.paused ? 'Tạm dừng' : botMatch?.collapse ? 'Sụp đổ: hết mỏ, công trình đổ, cả bản đồ sáng' : 'Đang diễn ra');
   setText('#revision', String(state.revision));
   setText('#winner', state.winnerTeamId ?? '—');
   setText('#tick', String(state.simulationTick));

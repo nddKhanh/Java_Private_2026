@@ -6,7 +6,9 @@
 - **Đã đạt:** Trận một mình và phòng có bot, ba mức khó, bản đồ 2–5 đội, đội thua thành khán giả.
 - **Đã đạt:** Mỏ ẩn trong bóng tối, khai thác tự động, xe nỏ bắn lan, quân đi qua mỏ.
 - **Bằng chứng:** 36 trận bot đấu bot, 35 trận phân thắng bại và bên mạnh hơn thắng 32; chạy code Java thật qua Desktop trong trận với bot; thử phòng có bot, thua trận và khởi động lại server bằng WebSocket thật.
-- **Chưa kiểm chứng:** Chơi hết một trận nhiều đội trên trình duyệt; độ mượt khi có hàng trăm quân.
+- **Đã đạt:** Giai đoạn sụp đổ 300 nhịp sau khi hết mỏ; bot gom quân ở vùng tập kết rồi cùng xung phong, thợ xuất trận khi quân không tới được nhà địch.
+- **Bằng chứng:** Bot Khó đấu nhau trên 9 bản đồ: 51/54 trận phân thắng bại trong 10.000 nhịp, trước khi sửa là 8/18.
+- **Chưa kiểm chứng:** Chơi hết một trận nhiều đội trên trình duyệt; độ mượt khi có hàng trăm quân; giai đoạn sụp đổ trên trình duyệt.
 
 ## 2026-12-02 — Đuốc, địa lôi kết liễu và bản đồ hang 100×100
 

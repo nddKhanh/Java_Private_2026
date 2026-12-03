@@ -149,6 +149,8 @@ Sau đó mở terminal thứ ba và để nó chạy suốt trận:
 .\scripts\start-desktop.ps1
 ```
 
+Script chỉ chạy Maven khi mã của Desktop hoặc các module nó dùng đã đổi; thêm `-Rebuild` để ép build lại.
+
 1. Mở `student-bot-template` bằng IntelliJ với JDK 21, sửa `src/main/java/Main.java` rồi lưu.
    Tệp mẫu đã import sẵn `java.util.*`, `java.util.stream.*`, `com.antcolonywars.core.*` và `GameState`.
 2. Trên trang trận đấu của chính máy này, bấm **Chạy**.
@@ -162,6 +164,7 @@ API ngắn gồm `select`, `go`, `hit`, `mine` (tự động), `harvest` (thủ 
 
 `BotBrain` quyết định cho một đội, chỉ từ phần trạng thái đội đó soi thấy, và gửi lệnh qua hàng chờ như người chơi.
 `BotEconomy` trừ phần tài nguyên bot Dễ và Vừa bị hụt, và giữ kho đầy khi mọi mỏ đã hết để trận luôn kết thúc được.
+`BotCollapse` mở giai đoạn sụp đổ 300 nhịp sau đó: phá tường, tháp, doanh trại và làm sáng cả bản đồ (xem [GUIDE](GUIDE.md#giai-đoạn-sụp-đổ)).
 `POST /api/bot-match` mở trận một mình với bot, giữ trong bộ nhớ server.
 `POST /api/lobbies/bots` tạo phòng có bot; `POST /api/lobbies/{matchCode}/bots` thêm hoặc bỏ bot, `POST /api/lobbies/{matchCode}/pause` tạm dừng.
 Bản đồ nằm ở `game-server/src/main/resources/bot/`, sinh bằng `scripts/generate-bot-maps.mjs` (2 đội) và `scripts/generate-bot-team-maps.mjs` (3–5 đội).

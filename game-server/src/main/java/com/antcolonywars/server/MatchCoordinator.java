@@ -1,9 +1,7 @@
 package com.antcolonywars.server;
 
 import com.antcolonywars.core.ActionCommand;
-import com.antcolonywars.core.CommandRejection;
 import com.antcolonywars.core.CommandQueue;
-import com.antcolonywars.core.GameEvent;
 import com.antcolonywars.core.GameSession;
 import com.antcolonywars.core.MatchSetup;
 import com.antcolonywars.core.MatchState;
@@ -11,8 +9,6 @@ import com.antcolonywars.core.MatchStatus;
 import com.antcolonywars.core.QueueTickResult;
 
 import java.time.Clock;
-import java.util.ArrayDeque;
-import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 
@@ -20,8 +16,6 @@ import java.util.Map;
 public final class MatchCoordinator {
     /** Base ticks of the scheduler per second; a match at speed n runs n of them each second. */
     public static final int MAX_SPEED = 8;
-    /** Latest events and failed commands kept for viewers who connect later. */
-    static final int LOG_HISTORY = 50;
 
     private GameSession session;
     private int speed;
@@ -33,8 +27,8 @@ public final class MatchCoordinator {
     private final MatchPersistence persistence;
     /** Cells each faction has lit at least once, row by row; kept in memory only. */
     private final Map<String, java.util.BitSet> seenCells = new java.util.HashMap<>();
-    private final Deque<GameEvent> recentEvents = new ArrayDeque<>();
-    private final Deque<CommandRejection> recentRejections = new ArrayDeque<>();
+    /** Every faction sees the whole map. */
+    private boolean allLit;
 
     public MatchCoordinator(MatchSetup setup) {
         this(setup, new GameProfileProperties.Limits(250), Clock.systemUTC());
@@ -127,8 +121,6 @@ public final class MatchCoordinator {
         }
         session = candidate;
         queue = candidateQueue;
-        remember(recentEvents, result.events());
-        remember(recentRejections, result.rejections());
         return result;
     }
 
@@ -145,16 +137,12 @@ public final class MatchCoordinator {
         return (java.util.BitSet) seen.clone();
     }
 
-    /** What the command log of a viewer who connects now starts with, oldest first. */
-    public synchronized Log recentLog() {
-        return new Log(List.copyOf(recentEvents), List.copyOf(recentRejections));
+    public synchronized boolean allLit() {
+        return allLit;
     }
 
-    private static <T> void remember(Deque<T> kept, List<T> added) {
-        added.forEach(kept::addLast);
-        while (kept.size() > LOG_HISTORY) {
-            kept.removeFirst();
-        }
+    public synchronized void setAllLit(boolean allLit) {
+        this.allLit = allLit;
     }
 
     public synchronized boolean paused() {
@@ -230,9 +218,6 @@ public final class MatchCoordinator {
     }
 
     public record Checkpoint(MatchState state, CommandQueue queue) {
-    }
-
-    public record Log(List<GameEvent> events, List<CommandRejection> rejections) {
     }
 
     public record EnqueueResult(int queuedCount, List<String> refusedSubjects, boolean matchFinished) {

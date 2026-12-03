@@ -59,6 +59,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     private static final String DEFEATED_ATTRIBUTE = "defeated";
     /** Torchlight of each faction for the state last sent, so one update computes it once per faction. */
     private MatchState visionState;
+    private boolean visionAllLit;
     private final Map<Set<String>, VisionFilter.View> visionViews = new java.util.HashMap<>();
 
     @Autowired
@@ -93,7 +94,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     public synchronized void afterConnectionEstablished(WebSocketSession session) throws Exception {
         sessions.add(session);
         botMatch(coordinator(session).state().matchId()).ifPresent(match -> match.setAlone(false));
-        sendState(session, coordinator(session).state(), List.of(), List.of(), true, List.of());
+        sendState(session, coordinator(session).state(), List.of(), List.of(), List.of());
     }
 
     @Override
@@ -332,7 +333,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
         for (Headquarters hq : state.headquarters()) {
             String faction = factionOf(state, hq.teamId());
             if (done.add(faction)) {
-                coordinator.see(faction, visionView(state, hq.teamId()).lit());
+                coordinator.see(faction, visionView(state, hq.teamId(), coordinator.allLit()).lit());
             }
         }
     }
@@ -488,7 +489,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                 return false;
             }
             try {
-                sendState(session, state, events, rejections, false, explosions);
+                sendState(session, state, events, rejections, explosions);
                 return false;
             } catch (IOException | IllegalStateException exception) {
                 // The socket closed after the isOpen check; drop it and keep serving the others.
@@ -526,16 +527,14 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             List<GameEvent> events,
             List<CommandRejection> rejections
     ) throws IOException {
-        sendState(session, state, events, rejections, false, List.of());
+        sendState(session, state, events, rejections, List.of());
     }
 
-    /** withHistory adds the match's recent command log, for a viewer who has just connected. */
     private void sendState(
             WebSocketSession session,
             MatchState state,
             List<GameEvent> events,
             List<CommandRejection> rejections,
-            boolean withHistory,
             List<com.antcolonywars.core.Position> explosions
     ) throws IOException {
         String viewerTeamId = teamId(session);
@@ -555,7 +554,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
         boolean[][] lit = null;
         String watchTeamId = viewerTeamId != null ? viewerTeamId : alliedLight(session, state);
         if (watchTeamId != null && vision != null) {
-            VisionFilter.View view = visionView(state, watchTeamId);
+            VisionFilter.View view = visionView(state, watchTeamId, coordinator.allLit());
             visible = view.state();
             lit = view.lit();
             hidden.addAll(view.hiddenIds());
@@ -606,15 +605,6 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             // The page cannot work the light out itself: buildings the player has not seen also block it.
             payload.set("lit", objectMapper.valueToTree(VisionFilter.runs(lit)));
         }
-        if (withHistory) {
-            MatchCoordinator.Log log = coordinator.recentLog();
-            ObjectNode history = payload.putObject("history");
-            history.set("events", objectMapper.valueToTree(log.events().stream().filter(shown).toList()));
-            history.set("rejections", objectMapper.valueToTree(log.rejections().stream()
-                    .filter(rejection -> rejection.teamId().equals(viewerTeamId))
-                    .map(RejectionMessage::onTurn)
-                    .toList()));
-        }
         if (!hidden.isEmpty() && payload.path("state").path("buildings") instanceof com.fasterxml.jackson.databind.node.ArrayNode buildings) {
             for (int index = buildings.size() - 1; index >= 0; index--) {
                 if (hidden.contains(buildings.get(index).path("id").asText())) {
@@ -655,13 +645,14 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                 ? lost : null;
     }
 
-    private VisionFilter.View visionView(MatchState state, String viewerTeamId) {
-        if (state != visionState) {
+    private VisionFilter.View visionView(MatchState state, String viewerTeamId, boolean allLit) {
+        if (state != visionState || allLit != visionAllLit) {
+            visionAllLit = allLit;
             visionState = state;
             visionViews.clear();
         }
         return visionViews.computeIfAbsent(VisionFilter.factionTeams(state, viewerTeamId),
-                faction -> VisionFilter.apply(state, viewerTeamId, vision));
+                faction -> VisionFilter.apply(state, viewerTeamId, vision, allLit));
     }
 
     private String factionOf(MatchState state, String teamId) {
