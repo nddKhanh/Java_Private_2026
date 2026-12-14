@@ -49,7 +49,7 @@ Lệnh này dùng database H2 dạng file và tiếp tục account, lobby cùng 
 .\scripts\start-web.ps1
 ```
 
-Mở `http://127.0.0.1:5173/` và chờ dòng trạng thái trực tuyến.
+Mở `http://localhost:5173/` và chờ dòng trạng thái trực tuyến.
 
 Đăng ký hoặc đăng nhập ngay trên web. Sau đó có thể tạo trận mới, tìm trận bằng mã, hoặc mở một trận đang chạy để quan sát.
 
