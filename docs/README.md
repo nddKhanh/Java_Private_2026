@@ -120,7 +120,7 @@ Terminal thứ hai chạy Phaser viewer:
 .\scripts\start-web.ps1
 ```
 
-Máy chủ mở `http://127.0.0.1:5173/`; các máy cùng Wi-Fi mở `http://IP_MAY_CHU:5173/` và chờ trạng thái `Đang trực tuyến`.
+Máy chủ mở `http://localhost:5173/`; các máy cùng Wi-Fi mở `http://IP_MAY_CHU:5173/` và chờ trạng thái `Đang trực tuyến`.
 Ví dụ: `http://192.168.1.23:5173/`.
 
 Đăng ký bằng username/password trên web.
