@@ -1,3 +1,5 @@
+package model;
+
 public class Order {
     private String id;
     private Customer customer;

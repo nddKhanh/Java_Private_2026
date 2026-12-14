@@ -1,3 +1,13 @@
+package dao.impl;
+
+import dao.CustomerDAO;
+import dao.DbConnection;
+import dao.OrderDAO;
+import dao.ProductDAO;
+import model.Customer;
+import model.Order;
+import model.Product;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -8,10 +18,16 @@ import java.util.List;
 
 // Đọc và ghi dữ liệu đơn hàng ở bảng orders.
 // Khách hàng và sản phẩm của đơn hàng được đọc qua CustomerDAO và ProductDAO.
-public class OrderDAO {
-    private CustomerDAO customerDAO = new CustomerDAO();
-    private ProductDAO productDAO = new ProductDAO();
+public class OrderDAOImpl implements OrderDAO {
+    private final CustomerDAO customerDAO;
+    private final ProductDAO productDAO;
 
+    public OrderDAOImpl(CustomerDAO customerDAO, ProductDAO productDAO) {
+        this.customerDAO = customerDAO;
+        this.productDAO = productDAO;
+    }
+
+    @Override
     public void addOrder(Order order) throws SQLException {
         String sql = "INSERT INTO orders (id, customer_id, product_id, quantity) VALUES (?, ?, ?, ?)";
 
@@ -27,7 +43,7 @@ public class OrderDAO {
         }
     }
 
-    // Trả về null nếu không có đơn hàng với mã này.
+    @Override
     public Order findById(String id) throws SQLException {
         String sql = "SELECT id, customer_id, product_id, quantity FROM orders WHERE id = ?";
 
@@ -46,6 +62,7 @@ public class OrderDAO {
         }
     }
 
+    @Override
     public List<Order> findAll() throws SQLException {
         String sql = "SELECT id, customer_id, product_id, quantity FROM orders ORDER BY id";
         List<Order> orders = new ArrayList<>();
@@ -64,7 +81,8 @@ public class OrderDAO {
     }
 
     // oldId là mã đơn hàng trước khi sửa, dùng để tìm đúng dòng cần cập nhật.
-    public void updateOrder(String oldId, Order order) throws SQLException {
+    @Override
+    public boolean updateOrder(String oldId, Order order) throws SQLException {
         String sql = "UPDATE orders SET id = ?, customer_id = ?, product_id = ?, quantity = ? WHERE id = ?";
 
         try (Connection connection = DbConnection.open();
@@ -77,13 +95,12 @@ public class OrderDAO {
             statement.setString(5, oldId);
 
             int updatedRows = statement.executeUpdate();
-            if (updatedRows == 0) {
-                throw new IllegalArgumentException("Không tìm thấy đơn hàng!");
-            }
+            return updatedRows > 0;
         }
     }
 
-    public void deleteOrder(String id) throws SQLException {
+    @Override
+    public boolean deleteOrder(String id) throws SQLException {
         String sql = "DELETE FROM orders WHERE id = ?";
 
         try (Connection connection = DbConnection.open();
@@ -92,9 +109,7 @@ public class OrderDAO {
             statement.setString(1, id);
 
             int deletedRows = statement.executeUpdate();
-            if (deletedRows == 0) {
-                throw new IllegalArgumentException("Không tìm thấy đơn hàng!");
-            }
+            return deletedRows > 0;
         }
     }
 

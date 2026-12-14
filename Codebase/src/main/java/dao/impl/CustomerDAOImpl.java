@@ -1,11 +1,18 @@
+package dao.impl;
+
+import dao.CustomerDAO;
+import dao.DbConnection;
+import model.Customer;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
 // Đọc và ghi dữ liệu khách hàng ở bảng customers.
-public class CustomerDAO {
+public class CustomerDAOImpl implements CustomerDAO {
 
+    @Override
     public void addCustomer(Customer customer) throws SQLException {
         String sql = "INSERT INTO customers (id, name, phone) VALUES (?, ?, ?)";
 
@@ -20,7 +27,7 @@ public class CustomerDAO {
         }
     }
 
-    // Trả về null nếu không có khách hàng với mã này.
+    @Override
     public Customer findById(String id) throws SQLException {
         String sql = "SELECT id, name, phone FROM customers WHERE id = ?";
 

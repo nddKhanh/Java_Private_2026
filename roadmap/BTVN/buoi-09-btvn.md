@@ -1,195 +1,358 @@
-# Bài Tập Về Nhà — Buổi 09
+# 🚀 BTVN BUỔI 09: SOLID, DEPENDENCY INJECTION, SINGLETON VÀ FACTORY — HITSHOP
 
-## I. Tổng Kết Bài Tập Về Nhà Buổi 08
+## I. Tổng kết buổi trước
 
-Sau bài tập buổi 8, project đã tách luồng View → Controller → Service → Repository interface → JDBC implementation, dùng `Optional` cho kết quả tìm kiếm và `OrderStatus` cho trạng thái đơn.
+Ở buổi 8, chúng ta đã refactor **HitShop** theo kiến trúc phân tầng: các class được chia vào package `model`, `dto`, `dao`, `service`, `controller`; `HitShop` chỉ còn đóng vai trò View; dữ liệu người dùng nhập được đóng gói trong DTO.
 
-### 1. Các Test Case Phải Chạy Được
+Tuy nhiên, các tầng vẫn còn phụ thuộc chặt vào nhau:
 
-| Mã | Thao tác | Kết quả mong đợi |
-|---|---|---|
-| `TC08-01` | Chạy CRUD Product qua Controller/ProductService | Kết quả giữ nguyên như buổi 7 |
-| `TC08-02` | Tìm P01 rồi P99 | P01 trả đúng dữ liệu; P99 là Optional.empty() |
-| `TC08-05` | Tìm C01 rồi C99 | C01 trả đúng dữ liệu; C99 là Optional.empty() |
-| `TC08-07` | Xác nhận Order rồi thử hủy | Trạng thái CONFIRMED không đổi |
-| `TC08-09` | Kiểm tra View/Controller | View không gọi Service/Repository; Controller chỉ điều phối |
-| `TC08-10` | Chạy ProductService với memory | Tìm/liệt kê P01/P02 không cần MySQL |
-| `TC08-11` | Kiểm tra main | Lắp dependency tại composition root |
+- Mỗi Service tự tạo DAO bằng `new ...DAOImpl()`, mỗi Controller tự tạo Service bằng `new ...ServiceImpl()`. Field đã khai báo kiểu interface nhưng class vẫn biết chính xác implementation nào đang được dùng.
+- Mỗi lần mở kết nối database, chương trình lại đọc file `application.properties`.
+- Controller thanh toán tự quyết định tạo `MoMoPaymentService` hay `BankPaymentService`; thêm hình thức thanh toán mới phải sửa Controller.
 
-### 2. Cây Thư Mục Sau Buổi 08
-
-Cấu trúc source tối thiểu của phần bắt buộc; các package cũ vẫn được giữ nếu còn được sử dụng:
+### Cấu trúc thư mục sau buổi 8
 
 ```text
-pom.xml
-README.md
-sql/
-├── schema.sql
-└── seed.sql
-src/main/java/
-├── app/HitShop.java
-├── controller/ShopController.java
-├── view/ConsoleView.java
-├── config/ConnectionFactory.java
-├── model/
-│   ├── Product.java
-│   ├── Customer.java
-│   ├── CartItem.java
-│   ├── Order.java
-│   └── OrderStatus.java
-├── repository/
-│   ├── ProductRepository.java
-│   ├── CustomerRepository.java
-│   ├── MemoryProductRepository.java
-│   └── jdbc/
-│       ├── JdbcProductRepository.java
-│       └── JdbcCustomerRepository.java
-└── service/
-    ├── ProductService.java
-    └── CustomerService.java
+HitShop/
+├── pom.xml
+├── README.md
+├── orders.txt
+└── src/main/
+    ├── resources/
+    │   └── application.properties
+    └── java/
+        ├── HitShop.java
+        ├── model/
+        │   ├── Product.java
+        │   ├── GeneralProduct.java
+        │   ├── Book.java
+        │   ├── Cake.java
+        │   ├── Customer.java
+        │   └── Order.java
+        ├── dto/
+        │   ├── CustomerDTO.java
+        │   ├── ProductDTO.java
+        │   └── OrderDTO.java
+        ├── dao/
+        │   ├── DbConnection.java
+        │   ├── OrderFileStore.java
+        │   ├── CustomerDAO.java
+        │   ├── ProductDAO.java
+        │   ├── OrderDAO.java
+        │   └── impl/
+        │       ├── CustomerDAOImpl.java
+        │       ├── ProductDAOImpl.java
+        │       └── OrderDAOImpl.java
+        ├── service/
+        │   ├── ProductService.java
+        │   ├── OrderService.java
+        │   ├── PaymentService.java
+        │   └── impl/
+        │       ├── ProductServiceImpl.java
+        │       ├── OrderServiceImpl.java
+        │       ├── MoMoPaymentService.java
+        │       └── BankPaymentService.java
+        └── controller/
+            ├── ProductController.java
+            ├── OrderController.java
+            └── PaymentController.java
 ```
 
-## II. Bài Bắt Buộc — Đơn Hàng Nhiều Bảng, JOIN Và Báo Cáo
+## II. Giới thiệu bài tập
 
-### 1. Mốc Chuyển Mô Hình
+Ở buổi 9, chúng ta tiếp tục **refactor** HitShop theo các nguyên tắc và mẫu thiết kế đã học:
 
-Tiếp tục repository `HitShop` bằng JDK 17 và database buổi 8. Từ buổi này, Order được lưu trong MySQL và `orders.id` là `BIGINT AUTO_INCREMENT`; mã chuỗi `O01` của giai đoạn file được thay bằng id số như `1`. Không duy trì đồng thời hai kiểu id trong model Order.
+| Kiến thức | Áp dụng vào HitShop |
+|---|---|
+| **DIP** và **Dependency Injection** | Service, Controller và `OrderDAOImpl` nhận dependency qua constructor, chỉ biết interface |
+| **Composition root** | `HitShop.main()` là nơi duy nhất tạo và lắp các DAO, Service, Controller |
+| **Singleton** | `AppConfig` đọc cấu hình một lần, dùng chung cho cả chương trình |
+| **Factory** | `PaymentServiceFactory` quyết định tạo hình thức thanh toán nào |
 
-### 2. Schema Bắt Buộc
-
-```sql
-CREATE TABLE orders (
-    id BIGINT PRIMARY KEY AUTO_INCREMENT,
-    customer_id VARCHAR(20) NOT NULL,
-    status VARCHAR(20) NOT NULL,
-    created_at DATETIME NOT NULL,
-    FOREIGN KEY (customer_id) REFERENCES customers(id)
-);
-
-CREATE TABLE order_items (
-    id BIGINT PRIMARY KEY AUTO_INCREMENT,
-    order_id BIGINT NOT NULL,
-    product_id VARCHAR(20) NOT NULL,
-    quantity INT NOT NULL,
-    unit_price DECIMAL(12,2) NOT NULL,
-    FOREIGN KEY (order_id) REFERENCES orders(id),
-    FOREIGN KEY (product_id) REFERENCES products(id)
-);
-```
-
-`quantity > 0`; `unit_price > 0`. `unit_price` là giá chốt khi mua, không đọc lại giá hiện tại để tính lịch sử đơn.
-
-### 3. Model Và Hợp Đồng Repository
-
-- `Order`: `long id`, `Customer customer`, `OrderStatus status`, `LocalDateTime createdAt`, `List<OrderItem> items`; `addItem(OrderItem)` thêm một dòng và `getTotal()` cộng các line total.
-- `OrderItem`: `long id`, `Product product`, `int quantity`, `double unitPrice`; `getLineTotal()` trả `quantity * unitPrice`.
-- `OrderRepository.insertOrder(String customerId, OrderStatus status, LocalDateTime createdAt): long` dùng generated key.
-- `OrderRepository.findById(long id): Optional<Order>` nạp phần header và Customer, khởi tạo items rỗng.
-- `OrderItemRepository.insertAll(long orderId, List<OrderItem> items): void`.
-- `OrderItemRepository.findByOrderId(long orderId): List<OrderItem>` JOIN Product để tạo từng OrderItem.
-- Tạo record `OrderItemInput(String productId, int quantity)` trong package `dto`. `ConsoleView.readOrderItems(): List<OrderItemInput>` chỉ thu productId/quantity; không tra Product hoặc nhận unitPrice.
-- `OrderService.createOrder(String customerId, List<OrderItemInput> inputs, LocalDateTime createdAt): long` tra Customer/Product qua repository, kiểm tra dữ liệu rồi tạo OrderItem với giá hiện tại. Nhận generated id của Order và truyền cho `OrderItemRepository.insertAll`.
-- `ShopController` nhận input từ View và gọi Service; thêm `ConsoleView.readCustomerId(): String`, `readCreatedAt(): LocalDateTime` và method hiển thị đơn/báo cáo. Main nối thêm OrderService/repository vào kiến trúc buổi 8.
-- Không giữ thêm overload `createOrder` nhận `List<OrderItem>` vì trùng chữ ký sau type erasure với `List<OrderItemInput>`.
-- `OrderService.findOrderById(long id): Optional<Order>` gọi cả hai repository và gắn danh sách item trước khi trả kết quả. View không tự ghép dữ liệu.
-- `OrderRepository.findRevenueByDay(): List<DailyRevenue>`.
-- `OrderRepository.findRevenueByCustomer(): List<CustomerRevenue>`.
-
-Các method của class ở hợp đồng trên là public; constructor nhận dependency cần dùng. `findOrderById` trả Optional như buổi 8, không đổi thành Order trực tiếp.
-
-### 4. Sơ Đồ Lớp Và Quan Hệ
-
-![Sơ đồ lớp BTVN buổi 09](assets/buoi-09-class-diagram.svg)
-
-`OrderService` ghép phần header từ `OrderRepository` với các dòng từ `OrderItemRepository`; `Order` chứa nhiều `OrderItem`, và mỗi dòng giữ một `Product` cùng `unitPrice` đã chốt.
-
-### 5. Hành Vi Bắt Buộc
-
-- Service từ chối customer không tồn tại, danh sách item rỗng, quantity không dương hoặc product không tồn tại.
-- Tạo Order trước OrderItem và dùng đúng khóa tự tăng vừa nhận; không đoán id bằng `MAX(id)`.
-- SQL nhận input dùng `PreparedStatement`.
-- Xem đơn in id, Customer, thời gian, trạng thái, từng dòng hàng và tổng.
-- Báo cáo ngày sắp xếp ngày tăng dần; báo cáo khách sắp xếp customer id tăng dần. Tổng là `SUM(quantity * unit_price)`.
-
-### 6. Dữ Liệu Chuẩn
-
-- Customers: C01/Linh Nguyễn, C02/Minh Trần.
-- Product hiện tại: P01 giá 160000, P02 giá 50000.
-- Order id 1: C01, `2026-01-15 10:00`, CONFIRMED; P01 × 2 với `unit_price=150000`, P02 × 1 với `unit_price=50000`; tổng `350000`.
-- Order id 2: C02, `2026-01-15 11:00`, CONFIRMED; P02 × 3 với `unit_price=50000`; tổng `150000`.
-- Báo cáo ngày `2026-01-15` là `500000`; C01 `350000`, C02 `150000`.
-- Order 1 vẫn hiển thị giá P01 là 150000 dù catalog hiện tại là 160000.
-
-### 7. Nộp Bài
-
-Nộp schema, seed, source repository/service và output tạo đơn, xem chi tiết, hai báo cáo. README ghi rõ bước reset database để id bắt đầu từ 1.
-
-## III. Nâng Cao — Transaction Và Tối Ưu
-
-- Đặt insert Order và toàn bộ OrderItem trong cùng transaction; cố ý làm một item lỗi để chứng minh không còn Order mồ côi.
-- Batch insert OrderItem.
-- Phân trang danh sách Order bằng `LIMIT/OFFSET`.
-- Tách `OrderItemRowMapper` dùng chung cho các truy vấn item.
-
-## IV. Tổng Kết Bài Tập Về Nhà Buổi 09
-
-Sau bài tập buổi 9, Order dùng khóa số do MySQL sinh, OrderItem giữ giá lịch sử và Service ghép dữ liệu từ nhiều repository trước khi trả cho View.
-
-### 1. Các Test Case Phải Chạy Được
-
-Reset database để Order đầu tiên có id `1` trước khi chạy bộ test.
-
-| Mã | Thao tác | Kết quả mong đợi |
-|---|---|---|
-| `TC09-01` | Tạo Order cho C01 với `P01 × 2`, `P02 × 1` | Nhận generated id `1`; header và hai item được lưu đúng khóa ngoại |
-| `TC09-02` | Tạo Order với customer không tồn tại, item rỗng, product sai hoặc quantity không dương | Service từ chối trước khi hoàn tất nghiệp vụ |
-| `TC09-03` | Xem Order id `1` | Hiển thị C01, thời gian, trạng thái, hai item và tổng `350000` |
-| `TC09-04` | Đổi giá hiện tại của P01 từ `150000` thành `160000`, xem lại Order 1 | Order vẫn dùng `unit_price=150000` và tổng vẫn là `350000` |
-| `TC09-05` | Tạo Order 2 cho C02 với `P02 × 3` | Tổng Order 2 bằng `150000` |
-| `TC09-06` | Chạy báo cáo ngày `2026-01-15` | Doanh thu ngày bằng `500000` |
-| `TC09-07` | Chạy báo cáo theo Customer | C01 bằng `350000`, C02 bằng `150000`, sắp xếp theo id tăng dần |
-| `TC09-08` | Kiểm tra code tạo Order | Dùng generated key của lệnh INSERT, không dùng `MAX(id)` |
-| `TC09-09` | Nhập productId/quantity qua console | View tạo OrderItemInput; Service tra Product và chốt giá, không lấy unitPrice từ người dùng |
-| `TC09-10` | Chạy lại Product/Customer sau khi thêm Order | Luồng View → Controller → Service → Repository vẫn đúng, không có SQL ngoài JDBC repository |
-
-### 2. Cây Thư Mục Sau Buổi 09
-
-Cấu trúc source tối thiểu của phần bắt buộc; các package cũ vẫn được giữ nếu còn được sử dụng:
+Sau khi hoàn thành, luồng tạo object của chương trình như sau:
 
 ```text
-pom.xml
-README.md
-sql/
-├── schema.sql
-└── seed.sql
-src/main/java/
-├── app/HitShop.java
-├── controller/ShopController.java
-├── view/ConsoleView.java
-├── config/ConnectionFactory.java
-├── dto/
-│   ├── OrderItemInput.java
-│   ├── DailyRevenue.java
-│   └── CustomerRevenue.java
-├── model/
-│   ├── Product.java
-│   ├── Customer.java
-│   ├── Order.java
-│   ├── OrderItem.java
-│   └── OrderStatus.java
-├── repository/
-│   ├── ProductRepository.java
-│   ├── CustomerRepository.java
-│   ├── MemoryProductRepository.java
-│   ├── OrderRepository.java
-│   ├── OrderItemRepository.java
-│   └── jdbc/
-│       ├── JdbcProductRepository.java
-│       ├── JdbcCustomerRepository.java
-│       ├── JdbcOrderRepository.java
-│       └── JdbcOrderItemRepository.java
-└── service/
-    ├── ProductService.java
-    ├── CustomerService.java
-    └── OrderService.java
+HitShop.main()
+   ├── tạo DAO          (CustomerDAOImpl, ProductDAOImpl, OrderDAOImpl)
+   ├── tạo Service      ← truyền DAO vào constructor
+   └── tạo Controller   ← truyền Service vào constructor
 ```
+
+Đây là bài refactor: **giữ nguyên menu 0–8, database và kết quả của các chức năng buổi 8**. Không bổ sung chức năng mới.
+
+## III. Yêu cầu bài tập
+
+### 1. Tạo class `AppConfig` theo mẫu Singleton
+
+Tạo package `config` trong `src/main/java/` và class `AppConfig.java`.
+
+`AppConfig` đọc file `application.properties` **một lần duy nhất** khi được sử dụng lần đầu, các lần sau dùng lại dữ liệu đã đọc.
+
+**Thuộc tính:**
+
+- `private static AppConfig instance`: object duy nhất của class.
+- `private Properties properties`: dữ liệu đọc được từ file cấu hình.
+
+**Constructor:**
+
+- `private AppConfig()`: đọc `application.properties` vào `properties`. Nếu không tìm thấy hoặc không đọc được file, throw `IllegalStateException` với thông báo phù hợp.
+
+**Method:**
+
+| Method | Mô tả |
+|---|---|
+| `public static AppConfig getInstance()` | Nếu `instance` chưa được tạo thì tạo mới; trả về `instance` |
+| `public String getDbUrl()` | Trả về giá trị `db.url` |
+| `public String getDbUsername()` | Trả về giá trị `db.username` |
+| `public String getDbPassword()` | Trả về giá trị `db.password` |
+
+**Cập nhật `DbConnection`:** không tự đọc file cấu hình nữa; lấy thông tin kết nối qua `AppConfig.getInstance()`.
+
+**Yêu cầu:** Không nơi nào trong chương trình tạo `AppConfig` bằng `new`, ngoài chính class `AppConfig`.
+
+### 2. Truyền dependency cho DAO qua constructor
+
+`OrderDAOImpl` sử dụng `CustomerDAO` và `ProductDAO` để đọc khách hàng, sản phẩm của đơn hàng.
+
+- Hai thuộc tính khai báo theo kiểu interface: `CustomerDAO customerDAO`, `ProductDAO productDAO`.
+- Bổ sung constructor nhận hai dependency:
+
+```java
+public OrderDAOImpl(CustomerDAO customerDAO, ProductDAO productDAO)
+```
+
+- `OrderDAOImpl` không tự tạo `CustomerDAOImpl`, `ProductDAOImpl`.
+
+### 3. Truyền dependency cho Service qua constructor
+
+Các class trong `service.impl` không tự tạo DAO; DAO được truyền vào qua constructor.
+
+**`ProductServiceImpl`**
+
+- Thuộc tính: `ProductDAO productDAO`.
+- Constructor:
+
+```java
+public ProductServiceImpl(ProductDAO productDAO)
+```
+
+**`OrderServiceImpl`**
+
+- Thuộc tính: `OrderDAO orderDAO`, `CustomerDAO customerDAO`, `ProductDAO productDAO`, `OrderFileStore orderFileStore`.
+- Constructor:
+
+```java
+public OrderServiceImpl(OrderDAO orderDAO, CustomerDAO customerDAO,
+                        ProductDAO productDAO, OrderFileStore orderFileStore)
+```
+
+**Yêu cầu chung:**
+
+- Kiểu tham số của constructor là **interface** (`ProductDAO`, không phải `ProductDAOImpl`). Riêng `OrderFileStore` không có interface nên giữ nguyên kiểu class.
+- Thuộc tính dependency khai báo `private final`.
+- Các method nghiệp vụ giữ nguyên.
+- Sau bước này, package `service.impl` không còn `import dao.impl...`.
+
+### 4. Truyền dependency cho Controller qua constructor
+
+**`ProductController`**
+
+- Thuộc tính: `ProductService productService`.
+- Constructor: `public ProductController(ProductService productService)`.
+
+**`OrderController`**
+
+- Thuộc tính: `OrderService orderService`.
+- Constructor: `public OrderController(OrderService orderService)`.
+
+Các method của Controller giữ nguyên. Sau bước này, package `controller` không còn `import service.impl...`.
+
+### 5. Tạo `PaymentServiceFactory` theo mẫu Factory
+
+Tạo class `PaymentServiceFactory.java` trong package `service`.
+
+**Method:**
+
+```java
+public static PaymentService create(int method)
+```
+
+| `method` | Kết quả |
+|---|---|
+| `1` | Trả về object `MoMoPaymentService` |
+| `2` | Trả về object `BankPaymentService` |
+| Giá trị khác | Throw `IllegalArgumentException` với thông báo `Lựa chọn không hợp lệ!` |
+
+Kiểu trả về là interface `PaymentService`.
+
+**Cập nhật `PaymentController`:**
+
+- Method `pay(String orderId, int method)` lấy object thanh toán từ `PaymentServiceFactory.create(method)` thay vì tự chọn class.
+- Bắt `IllegalArgumentException` và trả về thông báo lỗi.
+- `PaymentController` không còn `import service.impl...`.
+
+### 6. Cập nhật `HitShop.java` thành composition root
+
+`HitShop.main()` là nơi duy nhất tạo các object và nối chúng với nhau.
+
+- Ba thuộc tính `orderController`, `productController`, `paymentController` chỉ khai báo, không khởi tạo ngay tại dòng khai báo.
+- Đầu method `main()`, trước vòng lặp menu, tạo các object **theo thứ tự từ tầng dưới lên**:
+
+| Thứ tự | Object | Truyền vào constructor |
+|---|---|---|
+| 1 | `CustomerDAO`, `ProductDAO` | — |
+| 2 | `OrderDAO` | `CustomerDAO`, `ProductDAO` |
+| 3 | `OrderFileStore` | — |
+| 4 | `ProductService` | `ProductDAO` |
+| 5 | `OrderService` | `OrderDAO`, `CustomerDAO`, `ProductDAO`, `OrderFileStore` |
+| 6 | `ProductController`, `OrderController` | Service tương ứng |
+| 7 | `PaymentController` | — |
+
+- Biến lưu object khai báo theo kiểu interface, ví dụ `ProductDAO productDAO = new ProductDAOImpl();`.
+- Một object DAO được dùng chung cho mọi nơi cần nó; không tạo hai `ProductDAOImpl` khác nhau.
+- Phần menu và các chức năng giữ nguyên như buổi 8.
+
+## IV. Kết quả mong đợi
+
+Sau khi hoàn thành, HitShop vẫn hoạt động như buổi 8, nhưng các class chỉ phụ thuộc vào interface:
+
+| Thành phần | Biết đến class implementation nào |
+|---|---|
+| `HitShop.main()` | Tất cả DAO, Service: nơi duy nhất tạo và lắp object |
+| `PaymentServiceFactory` | `MoMoPaymentService`, `BankPaymentService` |
+| `controller` | Không biết class nào trong `service.impl` |
+| `service.impl` | Không biết class nào trong `dao.impl` |
+| `OrderDAOImpl` | Không biết `CustomerDAOImpl`, `ProductDAOImpl` |
+| `DbConnection` | Lấy cấu hình qua `AppConfig`, không đọc file |
+
+### Một số trường hợp cần kiểm tra
+
+Dữ liệu ban đầu: khách hàng C01, C02, sản phẩm P01, P02 như buổi 7; chưa có đơn hàng.
+
+| Trường hợp | Kết quả mong đợi |
+|---|---|
+| Thêm đơn O01 với C01, P01, số lượng 2 | Thêm thành công; không lưu trùng C01, P01 |
+| Thêm đơn với khách hàng mới và Book mới | Khách hàng, sản phẩm, đơn hàng được lưu vào database |
+| Thêm lại đơn mã O01 | `Mã đơn hàng đã tồn tại!` |
+| Xem danh sách đơn hàng | Hiển thị như buổi 8 |
+| Sửa mã, khách hàng, sản phẩm, số lượng của đơn hàng | Kết quả như buổi 8 |
+| Xóa đơn không tồn tại | `Không tìm thấy đơn hàng!` |
+| Kiểm tra giá sản phẩm | Kết quả như buổi 8 |
+| Lưu file rồi đọc file | Nội dung file đúng danh sách đơn hàng trong database |
+| Thanh toán bằng MoMo, HITBank | Thông báo như buổi 8 |
+| Thanh toán với lựa chọn 9 | `Lựa chọn không hợp lệ!` |
+| Đổi `db.password` thành mật khẩu sai rồi xem danh sách | Báo `Lỗi cơ sở dữ liệu: ...`, chương trình không thoát |
+
+Kiểm tra thêm:
+
+- Tìm `new` trong toàn bộ project: các class `...DAOImpl`, `...ServiceImpl` chỉ được tạo trong `HitShop.java`; `MoMoPaymentService`, `BankPaymentService` chỉ được tạo trong `PaymentServiceFactory`.
+- Package `controller` không `import service.impl`; package `service.impl` không `import dao.impl`.
+- `application.properties` chỉ được đọc trong `AppConfig`.
+
+### Cấu trúc thư mục sau buổi 9
+
+```text
+HitShop/
+├── pom.xml
+├── README.md
+├── orders.txt
+└── src/main/
+    ├── resources/
+    │   └── application.properties
+    └── java/
+        ├── HitShop.java                      (Cập nhật)
+        ├── config/
+        │   └── AppConfig.java                (Mới)
+        ├── model/
+        │   ├── Product.java
+        │   ├── GeneralProduct.java
+        │   ├── Book.java
+        │   ├── Cake.java
+        │   ├── Customer.java
+        │   └── Order.java
+        ├── dto/
+        │   ├── CustomerDTO.java
+        │   ├── ProductDTO.java
+        │   └── OrderDTO.java
+        ├── dao/
+        │   ├── DbConnection.java             (Cập nhật)
+        │   ├── OrderFileStore.java
+        │   ├── CustomerDAO.java
+        │   ├── ProductDAO.java
+        │   ├── OrderDAO.java
+        │   └── impl/
+        │       ├── CustomerDAOImpl.java
+        │       ├── ProductDAOImpl.java
+        │       └── OrderDAOImpl.java         (Cập nhật)
+        ├── service/
+        │   ├── ProductService.java
+        │   ├── OrderService.java
+        │   ├── PaymentService.java
+        │   ├── PaymentServiceFactory.java    (Mới)
+        │   └── impl/
+        │       ├── ProductServiceImpl.java   (Cập nhật)
+        │       ├── OrderServiceImpl.java     (Cập nhật)
+        │       ├── MoMoPaymentService.java
+        │       └── BankPaymentService.java
+        └── controller/
+            ├── ProductController.java        (Cập nhật)
+            ├── OrderController.java          (Cập nhật)
+            └── PaymentController.java        (Cập nhật)
+```
+
+![Biểu đồ lớp UML BTVN buổi 9](buoi-09-class-diagram.svg)
+
+## V. Tổng kết
+
+Sau khi hoàn thành bài tập, học viên cần nắm được:
+
+- **SRP:** Mỗi class chỉ có một lý do để thay đổi; kiến trúc phân tầng của buổi 8 là kết quả của SRP.
+- **DIP:** Service và Controller phụ thuộc vào interface, không phụ thuộc class cụ thể.
+- **Dependency Injection:** Class nhận dependency qua constructor thay vì tự tạo bằng `new`.
+- **Composition root:** Một nơi duy nhất tạo và lắp các object, theo thứ tự từ tầng dưới lên.
+- **Singleton:** Constructor `private`, thuộc tính `static` giữ object duy nhất, method `getInstance()` để truy cập.
+- **Factory:** Gom việc chọn và tạo object vào một chỗ; nơi sử dụng chỉ làm việc với interface.
+
+### 💡 Một số câu hỏi để suy ngẫm
+
+1. Sau khi refactor, nếu muốn đổi cách lưu sản phẩm từ MySQL sang file, cần sửa những class nào? Những class nào giữ nguyên?
+2. Vì sao `HitShop.main()` phải tạo DAO trước, rồi mới tạo Service và Controller?
+3. Vì sao `AppConfig` dùng Singleton, nhưng `Connection` không nên dùng Singleton?
+4. Khi thêm hình thức thanh toán qua ví điện tử mới, cần sửa những class nào? So sánh với cách làm trước khi có `PaymentServiceFactory`.
+
+## VI. Mở rộng — Chạy HitShop không cần MySQL
+
+Mục tiêu: chứng minh tầng Service đã độc lập với JDBC bằng cách chạy toàn bộ HitShop với dữ liệu lưu trong bộ nhớ, chỉ đổi cấu hình, không sửa Service và Controller.
+
+**1. Bổ sung cấu hình**
+
+Thêm vào `application.properties`:
+
+```properties
+# jdbc: lưu trong MySQL; memory: lưu trong bộ nhớ
+dao.type=jdbc
+```
+
+Thêm vào `AppConfig` method `public String getDaoType()`, trả về giá trị `dao.type`; mặc định `jdbc` nếu không khai báo.
+
+**2. Tạo các DAO lưu trong bộ nhớ** trong package `dao.impl`:
+
+| Class | Implements | Yêu cầu |
+|---|---|---|
+| `CustomerMemoryDAO` | `CustomerDAO` | Lưu trong `List<Customer>`; khởi tạo sẵn C01, C02 như dữ liệu mẫu buổi 7 |
+| `ProductMemoryDAO` | `ProductDAO` | Lưu trong `List<Product>`; khởi tạo sẵn P01, P02 như dữ liệu mẫu buổi 7 |
+| `OrderMemoryDAO` | `OrderDAO` | Lưu trong `List<Order>`; `updateOrder`, `deleteOrder` trả về `false` khi không tìm thấy đơn hàng |
+
+Các method có cùng ý nghĩa với implementation JDBC: `findById` trả về `null` khi không tìm thấy, `findAll` trả về danh sách mới.
+
+**3. Tạo class `DAOFactory`** trong package `dao`:
+
+| Method | Mô tả |
+|---|---|
+| `public static CustomerDAO createCustomerDAO()` | `dao.type=memory` trả về `CustomerMemoryDAO`, ngược lại trả về `CustomerDAOImpl` |
+| `public static ProductDAO createProductDAO()` | Tương tự với sản phẩm |
+| `public static OrderDAO createOrderDAO(CustomerDAO customerDAO, ProductDAO productDAO)` | Tương tự với đơn hàng |
+
+**4. Cập nhật `HitShop.main()`:** tạo các DAO qua `DAOFactory` thay vì `new ...DAOImpl()`.
+
+**Yêu cầu:** Với `dao.type=memory`, tắt MySQL Server, chạy lại các trường hợp kiểm tra tại mục IV (trừ trường hợp mật khẩu sai): kết quả giống với khi dùng MySQL. Dữ liệu bị mất khi thoát chương trình.
