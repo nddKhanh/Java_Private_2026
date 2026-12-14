@@ -8,7 +8,7 @@ Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay 
 ### Added
 
 - Bản online tại https://ant-colony-wars.duckdns.org, chạy trên VPS sau Caddy có HTTPS.
-- CI chạy test Maven và web trên mọi PR và khi push vào `game`.
+- CI chạy test Maven và web trên mọi PR.
 - Tự triển khai lên VPS khi push vào `ant-colony-wars`.
 - Maven tạo thêm `game-server-*-exec.jar` chạy được bằng `java -jar`.
 

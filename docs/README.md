@@ -241,7 +241,7 @@ Hướng dẫn tại [`GUIDE.md`](GUIDE.md) đi tuần tự từ khởi chạy c
 
 ## CI và triển khai online
 
-- `.github/workflows/ci.yml` chạy trên mọi PR và khi push vào `game`: `mvn install` kèm test, rồi `npm ci`, `npm test`, `npm run build` trong `game-web`.
+- `.github/workflows/ci.yml` chạy trên mọi PR: `mvn install` kèm test, rồi `npm ci`, `npm test`, `npm run build` trong `game-web`.
 - `.github/workflows/deploy.yml` chạy khi push vào `ant-colony-wars`: chạy CI, chép `game-server-*-exec.jar` và `game-web/dist` lên VPS, khởi động lại service và chờ server trả lời.
 - Bản online: https://ant-colony-wars.duckdns.org, EC2 `t3.small` Ubuntu ở Singapore, Elastic IP `54.169.242.52`.
 - Trên VPS, service systemd `ant-colony-wars` chạy jar ở `/opt/ant-colony-wars` với profile `online`, nghe `127.0.0.1:8080`; dữ liệu H2 ở `/opt/ant-colony-wars/data`.
