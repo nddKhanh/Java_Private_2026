@@ -70,6 +70,12 @@ final class BotBrain {
     private static final int BOSS_GROUP = 6;
     /** Order of a fighter sent against the enemy; any other order is the id of a boss. */
     private static final String ENEMY = "";
+    /** Order of a fighter that has gathered in front of the enemy and storms in with the others gathered there. */
+    private static final String ASSAULT = "!";
+    /** Walking distance short of the enemy headquarters where a group gathers, beyond its towers and walls. */
+    private static final int STAGING = 22;
+    /** Ticks the first fighter gathered waits for the others before the assault goes anyway. */
+    private static final int GATHER_TICKS = 200;
     /** Fighters beyond this only crowd the bot's own tunnels. */
     private static final int MAX_FIGHTERS = 90;
 
@@ -95,6 +101,8 @@ final class BotBrain {
     private final Map<String, String> orders = new HashMap<>();
     /** Enemies are near home now. */
     private boolean raided;
+    /** When the fighters now gathered in front of the enemy began to gather; -1 when none are there. */
+    private long gatherSince = -1;
 
     private long[] lastLit;
     private final Set<Position> rocks = new HashSet<>();
@@ -206,7 +214,7 @@ final class BotBrain {
     // ---- Seeing and remembering ------------------------------------------------------------------------------
 
     private void look(MatchState full) {
-        VisionFilter.View view = VisionFilter.apply(full, teamId, vision);
+        VisionFilter.View view = VisionFilter.apply(full, teamId, vision, coordinator.allLit());
         state = view.state();
         lit = view.lit();
         if (lastLit == null) {
@@ -707,6 +715,10 @@ final class BotBrain {
 
     private void commandWorkers() {
         List<Unit> workers = own.stream().filter(this::isWorker).toList();
+        if (coordinator.allLit() && !armyReachesEnemy()) {
+            lastStand(workers);
+            return;
+        }
         Set<String> ids = new HashSet<>(workers.stream().map(Unit::id).toList());
         harvestCells.keySet().retainAll(ids);
         scouts.retainAll(ids);
@@ -746,6 +758,21 @@ final class BotBrain {
                 build(worker, task);
             } else if (!plantTorch(worker) && !(scouts.contains(worker.id()) && scout(worker))) {
                 harvest(worker);
+            }
+        }
+    }
+
+    private boolean armyReachesEnemy() {
+        int[][] toEnemy = fields(attackGoal());
+        return fighters().stream().anyMatch(unit -> toEnemy[unit.width() - 1][grid.index(unit.position())] < BotGrid.FAR);
+    }
+
+    /** Once the match collapses and no fighter can reach the enemy, the workers march on its headquarters themselves. */
+    private void lastStand(List<Unit> workers) {
+        int[] field = grid.field(List.of(enemyHome()), 1, true);
+        for (Unit worker : workers) {
+            if (idle.contains(worker.id()) && !shoot(worker, null)) {
+                walk(worker, field, 2);
             }
         }
     }
@@ -963,7 +990,7 @@ final class BotBrain {
         List<Unit> fighters = fighters();
         orders.keySet().retainAll(fighters.stream().map(Unit::id).toList());
         // A group whose boss has fallen goes on to the enemy.
-        orders.replaceAll((unit, order) -> order.equals(ENEMY) || bosses.containsKey(order) ? order : ENEMY);
+        orders.replaceAll((unit, order) -> order.equals(ENEMY) || order.equals(ASSAULT) || bosses.containsKey(order) ? order : ENEMY);
         List<Foe> raiders = foes.stream().filter(foe -> foe.unit() && !isBoss(foe.type()) && nearHome(foe)).toList();
         raided = !raiders.isEmpty();
         sendGroup(fighters);
@@ -971,8 +998,10 @@ final class BotBrain {
         List<Position> rally = List.of(rally());
         int[][] toRally = fields(rally);
         int[][] toEnemy = fields(attackGoal());
+        int[][] toStaging = fields(List.of(staging()));
+        assault(fighters, toStaging);
         Map<String, int[][]> toBoss = new HashMap<>();
-        new HashSet<>(orders.values()).stream().filter(order -> !order.equals(ENEMY))
+        new HashSet<>(orders.values()).stream().filter(order -> !order.equals(ENEMY) && !order.equals(ASSAULT))
                 .forEach(id -> toBoss.put(id, fields(TutorialMoves.cells(bosses.get(id).position(), 2))));
         int[][] toRaiders = fields(raiders.stream().flatMap(foe -> foe.cells().stream()).toList());
         List<Position> hostile = new ArrayList<>(foeUnitCells);
@@ -992,7 +1021,16 @@ final class BotBrain {
             } else if (toFoes[body][at] <= (order == null ? 5 : 10)) {
                 moved = march(unit, toFoes[body], 1);
             } else if (order != null) {
-                moved = march(unit, (order.equals(ENEMY) ? toEnemy : toBoss.get(order))[body], 2);
+                int[][] goal = switch (order) {
+                    case ENEMY -> toStaging;
+                    case ASSAULT -> toEnemy;
+                    default -> toBoss.get(order);
+                };
+                // A group walks the road of its siege engines wherever that road reaches, so nobody walks against it.
+                int[] field = goal[1][at] < BotGrid.FAR ? goal[1] : goal[body];
+                if (!order.equals(ENEMY) || field[at] > gatherRadius()) {
+                    moved = march(unit, field, 2);
+                }
             } else if (toRally[body][at] > 2 + Math.sqrt(fighters.size())) {
                 moved = march(unit, toRally[body], 2);
             }
@@ -1000,6 +1038,35 @@ final class BotBrain {
             if (!moved && foes.stream().anyMatch(foe -> foe.cells().stream().anyMatch(cell -> apart(cell, unit.position()) <= 10))) {
                 send(AttackCommand.nearest(id(), teamId, unit.id()));
             }
+        }
+    }
+
+    /** Where groups sent against the enemy gather: on the road, STAGING steps short of the enemy headquarters. */
+    private Position staging() {
+        List<Position> road = road();
+        return road.isEmpty() ? enemyHome() : road.get(Math.max(0, road.size() - 1 - STAGING));
+    }
+
+    private double gatherRadius() {
+        return 2 + Math.sqrt(groupSize());
+    }
+
+    /** Fighters gathered in front of the enemy storm in together once most of those sent are there, or after a wait. */
+    private void assault(List<Unit> fighters, int[][] toStaging) {
+        List<Unit> sent = fighters.stream().filter(unit -> ENEMY.equals(orders.get(unit.id()))).toList();
+        List<Unit> gathered = sent.stream()
+                .filter(unit -> toStaging[unit.width() - 1][grid.index(unit.position())] <= gatherRadius())
+                .toList();
+        if (gathered.isEmpty()) {
+            gatherSince = -1;
+            return;
+        }
+        if (gatherSince < 0) {
+            gatherSince = ticks;
+        }
+        if (gathered.size() * 10 >= sent.size() * 7 || ticks - gatherSince >= GATHER_TICKS) {
+            gathered.forEach(unit -> orders.put(unit.id(), ASSAULT));
+            gatherSince = -1;
         }
     }
 
@@ -1018,7 +1085,8 @@ final class BotBrain {
         boolean noMines = state.resourceNodes().stream().noneMatch(node -> left(node) > 0) && !neverLit();
         boolean starving = meat < 45 && (noMines || own.stream().noneMatch(this::isWorker)
                 || ticks - lastGain > STARVING_TICKS);
-        if (waiting.isEmpty() || waiting.size() < groupSize() && !starving) {
+        // Once the match collapses no barracks is left to make up a group, so everyone goes.
+        if (waiting.isEmpty() || waiting.size() < groupSize() && !starving && !coordinator.allLit()) {
             return;
         }
         String order = ENEMY;

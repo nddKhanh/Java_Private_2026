@@ -67,7 +67,8 @@ public class TokenHandshakeInterceptor implements HandshakeInterceptor {
 
         String token = queryParameter(query, "token");
         if (token == null) {
-            return !online.enabled() && !botMatchService.owns(matchId);
+            // Without a session only the sample matches can be watched, and only offline.
+            return !online.enabled() && sampleMatch;
         }
         String teamId;
         if (tutorialService.owns(matchId)) {

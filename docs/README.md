@@ -149,6 +149,8 @@ Sau đó mở terminal thứ ba và để nó chạy suốt trận:
 .\scripts\start-desktop.ps1
 ```
 
+Script chỉ chạy Maven khi mã của Desktop hoặc các module nó dùng đã đổi; thêm `-Rebuild` để ép build lại.
+
 1. Mở `student-bot-template` bằng IntelliJ với JDK 21, sửa `src/main/java/Main.java` rồi lưu.
    Tệp mẫu đã import sẵn `java.util.*`, `java.util.stream.*`, `com.antcolonywars.core.*` và `GameState`.
 2. Trên trang trận đấu của chính máy này, bấm **Chạy**.
@@ -162,6 +164,7 @@ API ngắn gồm `select`, `go`, `hit`, `mine` (tự động), `harvest` (thủ 
 
 `BotBrain` quyết định cho một đội, chỉ từ phần trạng thái đội đó soi thấy, và gửi lệnh qua hàng chờ như người chơi.
 `BotEconomy` trừ phần tài nguyên bot Dễ và Vừa bị hụt, và giữ kho đầy khi mọi mỏ đã hết để trận luôn kết thúc được.
+`BotCollapse` mở giai đoạn sụp đổ 300 nhịp sau đó: phá tường, tháp, doanh trại và làm sáng cả bản đồ (xem [GUIDE](GUIDE.md#giai-đoạn-sụp-đổ)).
 `POST /api/bot-match` mở trận một mình với bot, giữ trong bộ nhớ server.
 `POST /api/lobbies/bots` tạo phòng có bot; `POST /api/lobbies/{matchCode}/bots` thêm hoặc bỏ bot, `POST /api/lobbies/{matchCode}/pause` tạm dừng.
 Bản đồ nằm ở `game-server/src/main/resources/bot/`, sinh bằng `scripts/generate-bot-maps.mjs` (2 đội) và `scripts/generate-bot-team-maps.mjs` (3–5 đội).
@@ -199,8 +202,15 @@ Danh sách match và tick latency đọc tại `GET /api/matches`; match trainin
 .\scripts\package-desktop.ps1
 ```
 
-App-image được tạo tại `game-desktop/target/package/AntColonyCodeStudio/`.
+App-image được tạo tại `game-desktop/target/package/AntColonyDesktop/`.
 Gói này chứa Java runtime, `jdk.compiler` và `java.exe` riêng cho child JVM.
+
+```powershell
+pwsh .\scripts\package-game.ps1
+```
+
+Tạo `game-desktop/target/ant-colony-wars-windows.zip` cho người chơi online: app-image Desktop, `student-bot-template` kèm jar SDK trong `lib/`, `Choi-online.bat` và `HUONG-DAN.txt`.
+Workflow Deploy đưa tệp này lên release `game-latest`; nút **Tải game cho Windows** trên trang trỏ tới đó.
 
 ## Kịch bản chiến thắng
 
@@ -235,6 +245,16 @@ Chạy bot khai thác và xây dựng:
 Script chạy Maven reactor tests, cài frontend theo lockfile và build TypeScript/Vite.
 
 Hướng dẫn tại [`GUIDE.md`](GUIDE.md) đi tuần tự từ khởi chạy các cửa sổ PowerShell đến viết và chạy Java, thử hành động, đối chiếu chức năng và ghi kết quả kiểm thử.
+
+## CI và triển khai online
+
+- `.github/workflows/ci.yml` chạy trên mọi PR: `mvn install` kèm test, rồi `npm ci`, `npm test`, `npm run build` trong `game-web`.
+- `.github/workflows/deploy.yml` chạy khi push vào `ant-colony-wars`: chạy CI, chép `game-server-*-exec.jar` và `game-web/dist` lên VPS, khởi động lại service và chờ server trả lời; đồng thời build gói zip trên Windows và đưa lên release `game-latest`.
+- Bản online: https://ant-colony-wars.duckdns.org, EC2 `t3.small` Ubuntu ở Singapore, Elastic IP `54.169.242.52`.
+- Trên VPS, service systemd `ant-colony-wars` chạy jar ở `/opt/ant-colony-wars` với profile `online`, nghe `127.0.0.1:8080`; dữ liệu H2 ở `/opt/ant-colony-wars/data`.
+- Caddy nhận cổng 80 và 443, tự xin chứng chỉ HTTPS và chuyển tiếp vào server.
+- Secret của repo: `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`; user `deploy` chỉ được khởi động lại service.
+- `web.origin` trong `game-desktop/src/main/resources/online.properties` là tên miền trên, để Desktop nhận lệnh Chạy từ trang online.
 
 ## Cấu hình trận
 
@@ -300,6 +320,7 @@ Không dùng các token này cho môi trường public hoặc production.
 - `game-desktop`: tiến trình chạy ngầm nhận lệnh chạy từ web qua loopback, compiler diagnostics và process control.
 - `game-web`: Phaser viewer đọc snapshot WebSocket.
 - `scripts`: lệnh chạy server, viewer, desktop, demo, đóng gói và toàn bộ test.
+- `.github/workflows`: CI và triển khai lên VPS.
 
 ## Tài liệu
 

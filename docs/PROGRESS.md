@@ -1,12 +1,22 @@
 # Tiến độ dự án
 
+## 2026-12-14 — Bản online và CI/CD
+
+- **Trạng thái:** `IMPLEMENTED`; server chạy trên VPS sau Caddy, workflow CI và deploy đã viết.
+- **Đã đạt:** https://ant-colony-wars.duckdns.org trả trang game qua HTTPS, `http://` chuyển sang `https://`.
+- **Bằng chứng:** Deploy tay jar `exec` và `dist` lên VPS: service khởi động sau khoảng 10 giây, dùng khoảng 640 MB RAM; user `deploy` đăng nhập bằng key của GitHub secret.
+- **Bằng chứng:** CI trên PR đạt; `package-game.ps1` tạo zip 26,6 MB, Desktop trong gói nhận ở cổng 17321 và project bot trong gói biên dịch được bằng Maven.
+- **Chưa kiểm chứng:** Lần chạy đầu của deploy và job đóng gói; đăng nhập, vào trận và nút Chạy trên bản online; mở project bot trong gói bằng IntelliJ trên máy chưa có JDK.
+
 ## 2026-12-03 — Đánh với bot
 
 - **Trạng thái:** `IMPLEMENTED`; Maven 155 test, `npm test` 73/73 và build web đạt.
 - **Đã đạt:** Trận một mình và phòng có bot, ba mức khó, bản đồ 2–5 đội, đội thua thành khán giả.
 - **Đã đạt:** Mỏ ẩn trong bóng tối, khai thác tự động, xe nỏ bắn lan, quân đi qua mỏ.
 - **Bằng chứng:** 36 trận bot đấu bot, 35 trận phân thắng bại và bên mạnh hơn thắng 32; chạy code Java thật qua Desktop trong trận với bot; thử phòng có bot, thua trận và khởi động lại server bằng WebSocket thật.
-- **Chưa kiểm chứng:** Chơi hết một trận nhiều đội trên trình duyệt; độ mượt khi có hàng trăm quân.
+- **Đã đạt:** Giai đoạn sụp đổ 300 nhịp sau khi hết mỏ; bot gom quân ở vùng tập kết rồi cùng xung phong, thợ xuất trận khi quân không tới được nhà địch.
+- **Bằng chứng:** Bot Khó đấu nhau trên 9 bản đồ: 51/54 trận phân thắng bại trong 10.000 nhịp, trước khi sửa là 8/18.
+- **Chưa kiểm chứng:** Chơi hết một trận nhiều đội trên trình duyệt; độ mượt khi có hàng trăm quân; giai đoạn sụp đổ trên trình duyệt.
 
 ## 2026-12-02 — Đuốc, địa lôi kết liễu và bản đồ hang 100×100
 

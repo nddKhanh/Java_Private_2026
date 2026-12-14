@@ -25,6 +25,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BooleanSupplier;
 
 public final class BotProcessRunner implements AutoCloseable {
     private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
@@ -52,8 +53,9 @@ public final class BotProcessRunner implements AutoCloseable {
         Process process = builder.start();
         AtomicBoolean stopped = new AtomicBoolean();
         AtomicBoolean timedOut = new AtomicBoolean();
-        Future<String> stdout = executor.submit(() -> readLimited(process.getInputStream(), request.maxOutputBytes()));
-        Future<String> stderr = executor.submit(() -> readLimited(process.getErrorStream(), request.maxOutputBytes()));
+        BooleanSupplier destroyed = () -> stopped.get() || timedOut.get();
+        Future<String> stdout = executor.submit(() -> readLimited(process.getInputStream(), request.maxOutputBytes(), destroyed));
+        Future<String> stderr = executor.submit(() -> readLimited(process.getErrorStream(), request.maxOutputBytes(), destroyed));
         CompletableFuture<BotRunResult> completion = CompletableFuture.supplyAsync(
                 () -> waitFor(process, request.timeout(), stopped, timedOut, stdout, stderr),
                 executor
@@ -126,13 +128,13 @@ public final class BotProcessRunner implements AutoCloseable {
         }
     }
 
-    private static String readLimited(InputStream input, int limit) throws IOException {
+    private static String readLimited(InputStream input, int limit, BooleanSupplier destroyed) throws IOException {
         ByteArrayOutputStream output = new ByteArrayOutputStream(Math.min(limit, 8192));
         byte[] buffer = new byte[4096];
         int total = 0;
         boolean truncated = false;
         int read;
-        while ((read = input.read(buffer)) != -1) {
+        while ((read = readOrEnd(input, buffer, destroyed)) != -1) {
             int remaining = limit - total;
             if (remaining > 0) {
                 int accepted = Math.min(remaining, read);
@@ -145,5 +147,17 @@ public final class BotProcessRunner implements AutoCloseable {
         }
         String text = output.toString(StandardCharsets.UTF_8);
         return truncated ? text + System.lineSeparator() + "[output truncated]" : text;
+    }
+
+    /** On Linux and macOS destroying a process closes its pipes under a blocked read; that ends the output. */
+    private static int readOrEnd(InputStream input, byte[] buffer, BooleanSupplier destroyed) throws IOException {
+        try {
+            return input.read(buffer);
+        } catch (IOException exception) {
+            if (!destroyed.getAsBoolean()) {
+                throw exception;
+            }
+            return -1;
+        }
     }
 }

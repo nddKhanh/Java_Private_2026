@@ -161,6 +161,16 @@ Bot chỉ biết những gì nó soi thấy và dùng cùng luật, cùng giá v
 Ba mức dùng chung một cách chơi; bot Dễ và Vừa bị hụt dần tài nguyên khai thác.
 Trận với bot không giới hạn số quân.
 
+### Giai đoạn sụp đổ
+
+Để trận với bot luôn kết thúc, 300 nhịp sau khi mỏ trên bản đồ cạn thì trận chuyển sang giai đoạn sụp đổ:
+
+- Tường và tháp canh đổ ngay; doanh trại mất dần máu và sụp sau 10 nhịp.
+- Công trình xây mới trong giai đoạn này cũng đổ như vậy; nhà chính không bị ảnh hưởng.
+- Cả bản đồ sáng cho mọi phe, chỉ địa lôi của địch vẫn ẩn.
+
+Ô trạng thái trận ghi **Sụp đổ** trong suốt giai đoạn này.
+
 ### Khi nhà chính vỡ
 
 Đội mất nhà chính là thua: người chơi sang ghế khán giả, bot Khó điều khiển quân còn lại.

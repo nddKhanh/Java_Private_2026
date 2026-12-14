@@ -133,6 +133,8 @@ export interface BotMatchView {
   /** Played by one player without a lobby. */
   solo: boolean;
   paused: boolean;
+  /** The mines are spent: walls and towers have fallen, barracks crumble and the whole map is lit. */
+  collapse: boolean;
 }
 
 export interface StateUpdatedMessage {
@@ -169,7 +171,6 @@ export interface StateUpdatedMessage {
   /** Cells the player's faction lights, as alternating dark and lit run lengths row by row; players only. */
   lit?: number[];
   /** Recent command log of the match, sent once when this connection opens. */
-  history?: { events: GameEvent[]; rejections: CommandRejection[] };
   /** Cells of the mines that blew up in this update, hidden enemy mines included. */
   explosions?: Position[];
 }

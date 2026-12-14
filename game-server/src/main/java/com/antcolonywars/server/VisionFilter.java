@@ -32,8 +32,18 @@ final class VisionFilter {
     }
 
     static View apply(MatchState state, String viewerTeamId, GameProfileProperties.Vision vision) {
+        return apply(state, viewerTeamId, vision, false);
+    }
+
+    /** allLit: every cell counts as lit, such as when a match against the computer collapses. */
+    static View apply(MatchState state, String viewerTeamId, GameProfileProperties.Vision vision, boolean allLit) {
         Set<String> faction = factionTeams(state, viewerTeamId);
         boolean[][] lit = lit(state, faction, vision);
+        if (allLit) {
+            for (boolean[] row : lit) {
+                java.util.Arrays.fill(row, true);
+            }
+        }
         Set<String> hidden = new HashSet<>();
 
         List<Unit> units = state.units().stream()

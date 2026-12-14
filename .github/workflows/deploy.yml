@@ -1,0 +1,86 @@
+name: Deploy
+
+on:
+  push:
+    branches: [ant-colony-wars]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  build:
+    uses: ./.github/workflows/ci.yml
+
+  package:
+    needs: build
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Build the game package
+        shell: pwsh
+        run: ./scripts/package-game.ps1
+
+      - name: Publish to the game-latest release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $zip = "game-desktop/target/ant-colony-wars-windows.zip"
+          gh release view game-latest *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create game-latest $zip --target $env:GITHUB_SHA --title "Ant Colony Wars cho Windows" --notes "Gói chơi online, build từ bản mới nhất của nhánh ant-colony-wars. Giải nén rồi chạy Choi-online.bat."
+          } else {
+            gh release upload game-latest $zip --clobber
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://ant-colony-wars.duckdns.org
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+
+      - name: Set up SSH
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Upload and restart
+        env:
+          TARGET: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
+        run: |
+          scp -q game-server/target/game-server-*-exec.jar "$TARGET:/opt/ant-colony-wars/game-server.jar.new"
+          rsync -az --delete game-web/dist/ "$TARGET:/opt/ant-colony-wars/web/"
+          ssh "$TARGET" 'set -e
+            mv /opt/ant-colony-wars/game-server.jar.new /opt/ant-colony-wars/game-server.jar
+            sudo systemctl restart ant-colony-wars
+            for i in $(seq 1 30); do
+              if curl -fs -o /dev/null http://127.0.0.1:8080/; then echo "Server is up"; exit 0; fi
+              sleep 2
+            done
+            echo "Server did not answer within 60 seconds"
+            exit 1'

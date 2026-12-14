@@ -3,6 +3,25 @@
 Ghi các thay đổi đã hoàn thành theo kết quả cuối cùng.
 Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay đổi.
 
+## 2026-12-14 — Bản online và CI/CD
+
+### Added
+
+- Bản online tại https://ant-colony-wars.duckdns.org, chạy trên VPS sau Caddy có HTTPS.
+- CI chạy test Maven và web trên mọi PR.
+- Tự triển khai lên VPS khi push vào `ant-colony-wars`.
+- Maven tạo thêm `game-server-*-exec.jar` chạy được bằng `java -jar`.
+- Gói `ant-colony-wars-windows.zip` cho người chơi online, có Java đi kèm và `Choi-online.bat`; tải bằng nút **Tải game cho Windows** trên trang.
+
+### Changed
+
+- Desktop nhận lệnh Chạy từ trang `https://ant-colony-wars.duckdns.org`.
+- README tách hai mục Chơi offline và Chơi online.
+
+### Fixed
+
+- Dừng bot trên Linux và macOS không còn báo lỗi đọc output.
+
 ## 2026-12-03 — Đánh với bot
 
 ### Added
@@ -14,6 +33,7 @@ Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay 
 - Đội mất nhà chính thành khán giả kèm thông báo; bot Khó điều khiển quân còn lại.
 - Màn hướng dẫn có bước **Phá đá**, thành 20 bước.
 - Chế độ chơi online, mặc định tắt.
+- Trận có bot chuyển sang giai đoạn sụp đổ 300 nhịp sau khi hết mỏ: tường và tháp đổ, doanh trại sụp sau 10 nhịp, cả bản đồ sáng.
 
 ### Changed
 
@@ -24,6 +44,13 @@ Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay 
 - Mỗi đội 5 chỗ; trận nhiều người cho mỗi đội `max(30, số người × 10 / số đội)` quân.
 - Khung Kết quả chạy xóa sạch khi đổi trận.
 - Luật đổi phiên bản thành `r11-3`.
+- Bot gom quân ở vùng tập kết trước nhà địch rồi cùng xung phong theo đường của xe nỏ; khi sụp đổ mà quân không tới được nhà địch thì thợ xuất trận.
+- `start-desktop.ps1` bỏ qua Maven khi mã Desktop và các module nó dùng không đổi; `-Rebuild` ép build lại.
+
+### Fixed
+
+- Khi offline, người không có phiên chỉ xem được trận mẫu, sảnh chỉ liệt kê trận của mình và trận mẫu.
+- Người mở trang muộn không còn nhận lệnh cũ của quân địch.
 
 ## 2026-12-02 — Đuốc và tầm nhìn theo công trình
 
