@@ -5,7 +5,8 @@
 - **Trạng thái:** `IMPLEMENTED`; server chạy trên VPS sau Caddy, workflow CI và deploy đã viết.
 - **Đã đạt:** https://ant-colony-wars.duckdns.org trả trang game qua HTTPS, `http://` chuyển sang `https://`.
 - **Bằng chứng:** Deploy tay jar `exec` và `dist` lên VPS: service khởi động sau khoảng 10 giây, dùng khoảng 640 MB RAM; user `deploy` đăng nhập bằng key của GitHub secret.
-- **Chưa kiểm chứng:** Lần chạy đầu của CI và deploy; đăng nhập, vào trận và nút Chạy trên bản online.
+- **Bằng chứng:** CI trên PR đạt; `package-game.ps1` tạo zip 26,6 MB, Desktop trong gói nhận ở cổng 17321 và project bot trong gói biên dịch được bằng Maven.
+- **Chưa kiểm chứng:** Lần chạy đầu của deploy và job đóng gói; đăng nhập, vào trận và nút Chạy trên bản online; mở project bot trong gói bằng IntelliJ trên máy chưa có JDK.
 
 ## 2026-12-03 — Đánh với bot
 

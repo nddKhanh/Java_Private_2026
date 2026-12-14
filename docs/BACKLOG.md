@@ -52,4 +52,3 @@ Bản online chạy ở https://ant-colony-wars.duckdns.org; mục C áp dụng 
 ## Không làm
 
 - Tạm dừng, xem chậm/nhanh, đổi tốc độ xem trận: trận đấu online, viewer luôn hiện trực tiếp.
-- Đóng gói zip kèm JRE cho màn hướng dẫn: người mới clone repo và làm theo README.

@@ -202,8 +202,15 @@ Danh sách match và tick latency đọc tại `GET /api/matches`; match trainin
 .\scripts\package-desktop.ps1
 ```
 
-App-image được tạo tại `game-desktop/target/package/AntColonyCodeStudio/`.
+App-image được tạo tại `game-desktop/target/package/AntColonyDesktop/`.
 Gói này chứa Java runtime, `jdk.compiler` và `java.exe` riêng cho child JVM.
+
+```powershell
+pwsh .\scripts\package-game.ps1
+```
+
+Tạo `game-desktop/target/ant-colony-wars-windows.zip` cho người chơi online: app-image Desktop, `student-bot-template` kèm jar SDK trong `lib/`, `Choi-online.bat` và `HUONG-DAN.txt`.
+Workflow Deploy đưa tệp này lên release `game-latest`; nút **Tải game cho Windows** trên trang trỏ tới đó.
 
 ## Kịch bản chiến thắng
 
@@ -242,7 +249,7 @@ Hướng dẫn tại [`GUIDE.md`](GUIDE.md) đi tuần tự từ khởi chạy c
 ## CI và triển khai online
 
 - `.github/workflows/ci.yml` chạy trên mọi PR: `mvn install` kèm test, rồi `npm ci`, `npm test`, `npm run build` trong `game-web`.
-- `.github/workflows/deploy.yml` chạy khi push vào `ant-colony-wars`: chạy CI, chép `game-server-*-exec.jar` và `game-web/dist` lên VPS, khởi động lại service và chờ server trả lời.
+- `.github/workflows/deploy.yml` chạy khi push vào `ant-colony-wars`: chạy CI, chép `game-server-*-exec.jar` và `game-web/dist` lên VPS, khởi động lại service và chờ server trả lời; đồng thời build gói zip trên Windows và đưa lên release `game-latest`.
 - Bản online: https://ant-colony-wars.duckdns.org, EC2 `t3.small` Ubuntu ở Singapore, Elastic IP `54.169.242.52`.
 - Trên VPS, service systemd `ant-colony-wars` chạy jar ở `/opt/ant-colony-wars` với profile `online`, nghe `127.0.0.1:8080`; dữ liệu H2 ở `/opt/ant-colony-wars/data`.
 - Caddy nhận cổng 80 và 443, tự xin chứng chỉ HTTPS và chuyển tiếp vào server.

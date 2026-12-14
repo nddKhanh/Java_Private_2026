@@ -249,6 +249,8 @@ body.tutorial-open:has(#arena:not(.hidden)) #app { width: auto; max-width: none;
 .guide-row.guide-flash { animation: guide-flash 1.6s ease-out 2; border-radius: 10px; }
 .tutorial-mode .status-row:has(#speed-select), .tutorial-mode .status-row:has(#match-code), .tutorial-mode #vision-view { display: none; }
 .hero-copy .start-tutorial { margin-top: 18px; }
+.hero-copy .download-game { display: inline-block; margin-top: 18px; border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; color: #cbd5e1; font-weight: 850; text-decoration: none; }
+.hero-copy .download-game:hover { border-color: var(--accent); color: var(--accent); }
 @keyframes guide-flash { 0%, 100% { background: transparent; } 30% { background: rgba(251,191,36,.25); box-shadow: 0 0 0 2px var(--accent); } }
 
 .bot-levels { display: flex; flex-wrap: wrap; gap: 8px; }

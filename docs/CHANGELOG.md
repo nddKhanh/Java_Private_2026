@@ -11,10 +11,16 @@ Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay 
 - CI chạy test Maven và web trên mọi PR.
 - Tự triển khai lên VPS khi push vào `ant-colony-wars`.
 - Maven tạo thêm `game-server-*-exec.jar` chạy được bằng `java -jar`.
+- Gói `ant-colony-wars-windows.zip` cho người chơi online, có Java đi kèm và `Choi-online.bat`; tải bằng nút **Tải game cho Windows** trên trang.
 
 ### Changed
 
 - Desktop nhận lệnh Chạy từ trang `https://ant-colony-wars.duckdns.org`.
+- README tách hai mục Chơi offline và Chơi online.
+
+### Fixed
+
+- Dừng bot trên Linux và macOS không còn báo lỗi đọc output.
 
 ## 2026-12-03 — Đánh với bot
 
