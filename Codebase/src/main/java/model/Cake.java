@@ -1,3 +1,5 @@
+package model;
+
 public class Cake extends Product {
     private String brand;
 

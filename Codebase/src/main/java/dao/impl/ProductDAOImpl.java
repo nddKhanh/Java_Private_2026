@@ -1,3 +1,12 @@
+package dao.impl;
+
+import dao.DbConnection;
+import dao.ProductDAO;
+import model.Book;
+import model.Cake;
+import model.GeneralProduct;
+import model.Product;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -9,8 +18,9 @@ import java.util.List;
 
 // Đọc và ghi dữ liệu sản phẩm ở bảng products.
 // Cột type cho biết sản phẩm là GeneralProduct, Book hay Cake.
-public class ProductDAO {
+public class ProductDAOImpl implements ProductDAO {
 
+    @Override
     public void addProduct(Product product) throws SQLException {
         String sql = "INSERT INTO products (id, name, price, stock, type, author, brand)"
                 + " VALUES (?, ?, ?, ?, ?, ?, ?)";
@@ -43,7 +53,7 @@ public class ProductDAO {
         }
     }
 
-    // Trả về null nếu không có sản phẩm với mã này.
+    @Override
     public Product findById(String id) throws SQLException {
         String sql = "SELECT id, name, price, stock, type, author, brand FROM products WHERE id = ?";
 
@@ -62,6 +72,7 @@ public class ProductDAO {
         }
     }
 
+    @Override
     public List<Product> findAll() throws SQLException {
         String sql = "SELECT id, name, price, stock, type, author, brand FROM products ORDER BY id";
         List<Product> products = new ArrayList<>();

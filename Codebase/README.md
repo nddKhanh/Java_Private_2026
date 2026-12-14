@@ -1,6 +1,8 @@
-# Codebase — HitShop BTVN buổi 07
+# Codebase — HitShop BTVN buổi 09
 
-Codebase làm theo đề `Lesson7/buoi-07-btvn.md`: HitShop là Maven project và lưu dữ liệu trong MySQL qua JDBC.
+Codebase làm theo đề `Lesson9/buoi-09-btvn.md` (gồm cả phần Mở rộng): Service, Controller và `OrderDAOImpl` nhận dependency qua constructor; `HitShop.main()` là composition root; `AppConfig` (Singleton) đọc cấu hình một lần; `PaymentServiceFactory` và `DAOFactory` chọn implementation.
+
+Đặt `dao.type=memory` trong `application.properties` để chạy không cần MySQL; mặc định `dao.type=jdbc`.
 
 Giữ cách viết Java console với `Scanner`, `switch-case`, vòng lặp `for`, method `static` và thông báo tiếng Việt.
 
@@ -94,3 +96,21 @@ File `orders.txt` được ghi và đọc tại thư mục chạy chương trìn
 0. Thoát.
 
 Nhập sai dữ liệu, không tìm thấy dữ liệu hoặc lỗi kết nối MySQL đều được báo lỗi, rồi chương trình hiển thị lại menu.
+
+## Kiến trúc
+
+```text
+HitShop (View) → controller → service → dao → MySQL
+```
+
+| Package | Class | Trách nhiệm |
+|---|---|---|
+| (gốc) | `HitShop` | In menu, đọc dữ liệu nhập, tạo DTO, in kết quả do Controller trả về |
+| `controller` | `OrderController`, `ProductController`, `PaymentController` | Gọi Service, bắt exception, trả nội dung hiển thị |
+| `service` | `OrderService`, `ProductService`, `PaymentService`, `PaymentServiceFactory` | Interface khai báo nghiệp vụ; Factory chọn hình thức thanh toán |
+| `service.impl` | `OrderServiceImpl`, `ProductServiceImpl`, `MoMoPaymentService`, `BankPaymentService` | Quy tắc nghiệp vụ, chuyển DTO thành model |
+| `config` | `AppConfig` | Singleton đọc `application.properties` |
+| `dao` | `CustomerDAO`, `ProductDAO`, `OrderDAO` (interface), `DbConnection`, `OrderFileStore`, `DAOFactory` | Khai báo thao tác dữ liệu; kết nối MySQL; đọc/ghi file; chọn DAO theo `dao.type` |
+| `dao.impl` | `...DAOImpl` (JDBC), `...MemoryDAO` (bộ nhớ) | Cài đặt DAO |
+| `dto` | `CustomerDTO`, `ProductDTO`, `OrderDTO` | Dữ liệu người dùng nhập |
+| `model` | `Product`, `GeneralProduct`, `Book`, `Cake`, `Customer`, `Order` | Đối tượng nghiệp vụ |
