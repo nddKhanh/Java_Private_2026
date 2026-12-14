@@ -1,5 +1,12 @@
 # Tiến độ dự án
 
+## 2026-12-14 — Bản online và CI/CD
+
+- **Trạng thái:** `IMPLEMENTED`; server chạy trên VPS sau Caddy, workflow CI và deploy đã viết.
+- **Đã đạt:** https://ant-colony-wars.duckdns.org trả trang game qua HTTPS, `http://` chuyển sang `https://`.
+- **Bằng chứng:** Deploy tay jar `exec` và `dist` lên VPS: service khởi động sau khoảng 10 giây, dùng khoảng 640 MB RAM; user `deploy` đăng nhập bằng key của GitHub secret.
+- **Chưa kiểm chứng:** Lần chạy đầu của CI và deploy; đăng nhập, vào trận và nút Chạy trên bản online.
+
 ## 2026-12-03 — Đánh với bot
 
 - **Trạng thái:** `IMPLEMENTED`; Maven 155 test, `npm test` 73/73 và build web đạt.

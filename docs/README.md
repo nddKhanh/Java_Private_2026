@@ -239,6 +239,16 @@ Script chạy Maven reactor tests, cài frontend theo lockfile và build TypeScr
 
 Hướng dẫn tại [`GUIDE.md`](GUIDE.md) đi tuần tự từ khởi chạy các cửa sổ PowerShell đến viết và chạy Java, thử hành động, đối chiếu chức năng và ghi kết quả kiểm thử.
 
+## CI và triển khai online
+
+- `.github/workflows/ci.yml` chạy trên mọi PR và khi push vào `game`: `mvn install` kèm test, rồi `npm ci`, `npm test`, `npm run build` trong `game-web`.
+- `.github/workflows/deploy.yml` chạy khi push vào `ant-colony-wars`: chạy CI, chép `game-server-*-exec.jar` và `game-web/dist` lên VPS, khởi động lại service và chờ server trả lời.
+- Bản online: https://ant-colony-wars.duckdns.org, EC2 `t3.small` Ubuntu ở Singapore, Elastic IP `54.169.242.52`.
+- Trên VPS, service systemd `ant-colony-wars` chạy jar ở `/opt/ant-colony-wars` với profile `online`, nghe `127.0.0.1:8080`; dữ liệu H2 ở `/opt/ant-colony-wars/data`.
+- Caddy nhận cổng 80 và 443, tự xin chứng chỉ HTTPS và chuyển tiếp vào server.
+- Secret của repo: `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`; user `deploy` chỉ được khởi động lại service.
+- `web.origin` trong `game-desktop/src/main/resources/online.properties` là tên miền trên, để Desktop nhận lệnh Chạy từ trang online.
+
 ## Cấu hình trận
 
 Profile mặc định nằm tại `game-server/src/main/resources/application.yml`.
@@ -303,6 +313,7 @@ Không dùng các token này cho môi trường public hoặc production.
 - `game-desktop`: tiến trình chạy ngầm nhận lệnh chạy từ web qua loopback, compiler diagnostics và process control.
 - `game-web`: Phaser viewer đọc snapshot WebSocket.
 - `scripts`: lệnh chạy server, viewer, desktop, demo, đóng gói và toàn bộ test.
+- `.github/workflows`: CI và triển khai lên VPS.
 
 ## Tài liệu
 

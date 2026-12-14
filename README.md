@@ -29,6 +29,11 @@ Mở ba cửa sổ PowerShell trong thư mục vừa tải, mỗi cửa sổ ch�
 Khi cửa sổ thứ ba in `Desktop đã sẵn sàng`, mở `http://127.0.0.1:5173/` và bấm **Chơi màn hướng dẫn**.
 Muốn tắt game thì bấm `Ctrl+C` trong từng cửa sổ.
 
+## Chơi online
+
+Game có bản chạy sẵn tại **https://ant-colony-wars.duckdns.org**.
+Lúc này chỉ cần chạy cửa sổ thứ ba `.\scripts\start-desktop.ps1` để bấm **▶ Chạy**, rồi mở link trên.
+
 ## Vòng chơi
 
 ```

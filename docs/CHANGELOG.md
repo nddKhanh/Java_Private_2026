@@ -3,6 +3,19 @@
 Ghi các thay đổi đã hoàn thành theo kết quả cuối cùng.
 Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay đổi.
 
+## 2026-12-14 — Bản online và CI/CD
+
+### Added
+
+- Bản online tại https://ant-colony-wars.duckdns.org, chạy trên VPS sau Caddy có HTTPS.
+- CI chạy test Maven và web trên mọi PR và khi push vào `game`.
+- Tự triển khai lên VPS khi push vào `ant-colony-wars`.
+- Maven tạo thêm `game-server-*-exec.jar` chạy được bằng `java -jar`.
+
+### Changed
+
+- Desktop nhận lệnh Chạy từ trang `https://ant-colony-wars.duckdns.org`.
+
 ## 2026-12-03 — Đánh với bot
 
 ### Added
