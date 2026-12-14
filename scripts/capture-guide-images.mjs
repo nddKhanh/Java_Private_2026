@@ -1,4 +1,4 @@
-// Captures the guide images into docs/images/ and rewrites the model table in docs/GUIDE.md from game-rules.yml.
+// Captures the guide and README images into docs/images/ and rewrites the model table in docs/GUIDE.md from game-rules.yml.
 // Needs the server on :8080 (an in-memory database keeps test lobbies out of saved data), `npm run dev` on :5173
 // and Desktop (.\scripts\start-desktop.ps1), which runs the tutorial's second step for the run console image.
 // Usage: node scripts/capture-guide-images.mjs
@@ -115,6 +115,20 @@ try {
   await call('Runtime.enable');
   await call('Page.enable');
   await call('Emulation.setDeviceMetricsOverride', { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
+
+  // README steps on the signed-out home page.
+  await open(WEB);
+  await evaluate(`localStorage.removeItem('acw-session'); true`);
+  await open(WEB);
+  await waitFor(`!document.querySelector('#auth').classList.contains('hidden')`);
+  await mark([['.hero-copy .start-tutorial', 1]]);
+  await shot('readme-tutorial-button.png', '.hero-copy');
+  await mark([['.hero-copy .download-game', 1]]);
+  await shot('readme-download.png', '.hero-copy');
+  await evaluate(`(() => { const form = document.querySelector('#register-form');
+    form.username.value = 'nguoi_choi_moi'; form.password.value = 'matkhau123'; return true; })()`);
+  await mark([['#register-form input[name=username]', 1], ['#register-form input[name=password]', 2], ['#register-form button', 3]]);
+  await shot('readme-register.png', '#register-form');
 
   // Lobby screens as the match owner.
   await open(WEB);

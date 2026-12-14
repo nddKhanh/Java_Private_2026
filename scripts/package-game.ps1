@@ -90,15 +90,17 @@ Ant Colony Wars - chơi online
 2. Nếu Windows hiện "Windows protected your PC", bấm More info.
 3. Bấm Run anyway.
 4. Chờ cửa sổ đen in dòng "Desktop đã sẵn sàng" và để nguyên cửa sổ này.
-5. Trên trang $onlineUrl vừa tự mở, bấm Đăng ký để tạo tài khoản.
-6. Bấm Tạo trận để mở phòng mới.
+5. Trên trang $onlineUrl vừa tự mở, nhập tên đăng nhập ở khung Đăng ký.
+6. Nhập mật khẩu.
+7. Bấm Tạo tài khoản.
+8. Bấm Tạo trận để mở phòng mới.
    Muốn vào phòng của bạn bè thì bấm Tìm trận thay cho bước này, rồi nhập mã trận bạn bè gửi.
-7. Mở IntelliJ IDEA.
-8. Chọn File -> Open.
-9. Chọn thư mục student-bot-template trong thư mục này rồi bấm OK.
-10. Nếu IntelliJ hỏi JDK, chọn tải JDK 21.
-11. Viết code trong src\main\java\Main.java và lưu (Ctrl+S).
-12. Trên trang trận đấu, bấm Chạy.
+9. Mở IntelliJ IDEA.
+10. Chọn File -> Open.
+11. Chọn thư mục student-bot-template trong thư mục này rồi bấm OK.
+12. Nếu IntelliJ hỏi JDK, chọn tải JDK 21.
+13. Viết code trong src\main\java\Main.java và lưu (Ctrl+S).
+14. Trên trang trận đấu, bấm Chạy.
 
 Luật chơi và mọi lệnh:https://github.com/nddKhanh/Java_Private_2026/blob/ant-colony-wars/docs/GUIDE.md
 "@

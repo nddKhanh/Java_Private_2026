@@ -29,9 +29,17 @@ Chơi một mình hoặc cùng bạn bè chung mạng Wi-Fi, không cần Intern
 4. Chạy `.\scripts\start-web.ps1` và để nguyên cửa sổ này.
 5. Mở cửa sổ PowerShell thứ ba trong thư mục `ant-colony-wars`.
 6. Chạy `.\scripts\start-desktop.ps1` và để nguyên cửa sổ này.
-7. Chờ cửa sổ thứ ba in dòng `Desktop đã sẵn sàng`.
+7. Chờ cửa sổ thứ ba in dòng sau:
+
+   ```
+   Desktop đã sẵn sàng tại 127.0.0.1:17321.
+   ```
+
 8. Mở trình duyệt vào `http://localhost:5173/`.
-9. Bấm **Chơi màn hướng dẫn**.
+9. Bấm **Chơi màn hướng dẫn** (ô số 1).
+
+   <img src="docs/images/readme-tutorial-button.png" width="320" alt="Nút Chơi màn hướng dẫn">
+
 10. Mở IntelliJ IDEA.
 11. Chọn **File → Open**.
 12. Chọn thư mục `ant-colony-wars\student-bot-template` rồi bấm **OK**.
@@ -49,7 +57,10 @@ Không cần cài Java, Git hay Node.js.
 **Tải game** (chỉ làm một lần):
 
 1. Mở trình duyệt vào https://ant-colony-wars.duckdns.org.
-2. Bấm **Tải game cho Windows**.
+2. Bấm **Tải game cho Windows** (ô số 1).
+
+   <img src="docs/images/readme-download.png" width="320" alt="Nút Tải game cho Windows">
+
 3. Giải nén tệp `ant-colony-wars-windows.zip` vừa tải.
 
 **Chạy game** (mỗi lần chơi):
@@ -58,14 +69,27 @@ Không cần cài Java, Git hay Node.js.
 2. Nhấp đúp `Choi-online.bat`.
 3. Nếu Windows hiện **Windows protected your PC**, bấm **More info**.
 4. Bấm **Run anyway**.
-5. Chờ cửa sổ đen in dòng `Desktop đã sẵn sàng` và để nguyên cửa sổ này.
-6. Trên trang https://ant-colony-wars.duckdns.org vừa tự mở, bấm **Đăng ký** để tạo tài khoản.
-7. Bấm **Tạo trận** để mở phòng mới.
-   Muốn vào phòng của bạn bè thì bấm **Tìm trận** thay cho bước này, rồi nhập mã trận bạn bè gửi.
-8. Mở IntelliJ IDEA.
-9. Chọn **File → Open**.
-10. Chọn thư mục `student-bot-template` trong thư mục `ant-colony-wars` vừa giải nén rồi bấm **OK**.
-11. Nếu IntelliJ hỏi JDK, chọn tải **JDK 21**.
+5. Chờ cửa sổ đen in dòng sau và để nguyên cửa sổ này:
+
+   ```
+   Desktop đã sẵn sàng tại 127.0.0.1:17321.
+   ```
+
+6. Trên trang https://ant-colony-wars.duckdns.org vừa tự mở, nhập tên đăng nhập ở khung **Đăng ký** (ô số 1).
+7. Nhập mật khẩu (ô số 2).
+8. Bấm **Tạo tài khoản** (ô số 3).
+
+   <img src="docs/images/readme-register.png" width="280" alt="Khung Đăng ký">
+
+9. Bấm **Tạo trận** (ô số 1) để mở phòng mới.
+   Muốn vào phòng của bạn bè thì bấm **Tìm trận** (ô số 2) thay cho bước này, rồi nhập mã trận bạn bè gửi.
+
+   <img src="docs/images/ui-dashboard.png" width="560" alt="Tạo trận và Tìm trận">
+
+10. Mở IntelliJ IDEA.
+11. Chọn **File → Open**.
+12. Chọn thư mục `student-bot-template` trong thư mục `ant-colony-wars` vừa giải nén rồi bấm **OK**.
+13. Nếu IntelliJ hỏi JDK, chọn tải **JDK 21**.
 
 Muốn tắt game thì đóng cửa sổ đen.
 
@@ -73,7 +97,7 @@ Muốn tắt game thì đóng cửa sổ đen.
 
 1. Mở cửa sổ PowerShell trong thư mục `ant-colony-wars`.
 2. Chạy `.\scripts\start-desktop.ps1` và để nguyên cửa sổ này.
-3. Chờ cửa sổ in dòng `Desktop đã sẵn sàng`.
+3. Chờ cửa sổ in dòng `Desktop đã sẵn sàng tại 127.0.0.1:17321.`
 4. Mở trình duyệt vào https://ant-colony-wars.duckdns.org.
 
 ## Vòng chơi
@@ -83,6 +107,10 @@ Sửa Main.java  →  Lưu (Ctrl+S)  →  Bấm ▶ Chạy trên trang  →  Xem
 ```
 
 File code để bắt đầu trò chơi: `student-bot-template/src/main/java/Main.java`.
+
+<img src="docs/images/ui-tutorial.png" width="720" alt="Màn hướng dẫn">
+
+Trong trận: ô số 1 là bước hướng dẫn và code mẫu, ô số 2 là nút **▶ Chạy**, ô số 4 là khung **Kết quả chạy**.
 
 ## Chơi gì?
 

@@ -25,7 +25,7 @@ Mục nào xong thì xóa hẳn khỏi file, không ghi lại diễn biến.
   5. Hào quang quanh đuốc, vách hang luôn tối trong vùng sáng, hoạt ảnh nổ địa lôi.
   6. Thông báo Bạn đã thua, hiệu ứng xe nỏ bắn lan và chơi hết một trận nhiều đội có bot.
   7. Màn hướng dẫn: hai bước Tập hợp đội xung kích và Xung phong; code mẫu bước truy lùng chạy trong trận thật; mũi tên bay chéo.
-- **Chụp lại ảnh:** `docs/images/ui-arena.png`, `ui-dashboard.png` và `ui-tutorial.png` chưa có giao diện hiện tại.
+- **Ảnh bản đồ và model:** `capture-guide-images.mjs` hết giờ chờ trang `showcase.html`, nên `board-*.png`, `models/` và `banner.png` chưa chụp lại được.
 - **Mỏ đã thấy:** server khởi động lại thì quên, phải chiếu sáng lại.
 - **Công cụ:**
   - Ảnh hướng dẫn: bật `.\scripts\start-server.ps1 -Fresh`, `npm run dev -- --host 127.0.0.1 --port 5173` và `.\scripts\start-desktop.ps1`, rồi chạy `node scripts/capture-guide-images.mjs`.
