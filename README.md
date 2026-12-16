@@ -10,9 +10,11 @@ Có hai cách chơi: **offline** trên máy của mình, hoặc **online** cùng
 Cần máy Windows 10, 11 hoặc Ubuntu bản 64-bit, và Internet ở lần chạy đầu.
 Máy thiếu JDK 21, Node.js hay Maven thì game tự tải vào thư mục của nó, không cần quyền quản trị.
 
+### Windows
+
 **Tải game** (chỉ làm một lần), chọn một trong hai cách:
 
-- Có [Git](https://git-scm.com/): chạy `git clone -b ant-colony-wars https://github.com/nddKhanh/Java_Private_2026.git ant-colony-wars`.
+- Có [Git](https://git-scm.com/): mở PowerShell ở thư mục muốn lưu game rồi chạy `git clone -b ant-colony-wars https://github.com/nddKhanh/Java_Private_2026.git ant-colony-wars`.
 - Không có Git: tải [tệp ZIP](https://github.com/nddKhanh/Java_Private_2026/archive/refs/heads/ant-colony-wars.zip) rồi giải nén ra một thư mục.
 
 Nên cài thêm [IntelliJ IDEA](https://www.jetbrains.com/idea/download/) để viết code.
@@ -21,16 +23,43 @@ Nên cài thêm [IntelliJ IDEA](https://www.jetbrains.com/idea/download/) để 
 
 1. Mở thư mục game.
 2. Nhấp đúp `start.bat`.
-   Trên Ubuntu, mở Terminal trong thư mục game rồi chạy `bash start.sh`.
 3. Nếu Windows hiện **Windows protected your PC**, bấm **More info** rồi bấm **Run anyway**.
 4. Chờ cửa sổ đen in dòng `Game đã sẵn sàng` và để nguyên cửa sổ này; lần đầu có thể mất vài phút.
-5. Trang offline, trang online và tệp `Main.java` tự mở.
-   Máy chưa có IntelliJ thì cửa sổ đen hỏi bạn muốn mở bằng gì.
-6. Nếu IntelliJ hỏi **Trust Project**, bấm đồng ý; nếu hỏi JDK, chọn **JDK 21**.
 
-Muốn tắt game thì bấm `Ctrl+C` trong cửa sổ đen hoặc đóng cửa sổ đó.
+### Ubuntu
 
-**Gặp lỗi khi chạy:**
+**Tải game** (chỉ làm một lần):
+
+1. Mở Terminal bằng `Ctrl+Alt+T`.
+2. Chạy hai lệnh sau:
+
+   ```bash
+   sudo apt install git
+   git clone -b ant-colony-wars https://github.com/nddKhanh/Java_Private_2026.git ant-colony-wars
+   ```
+
+Nên cài thêm IntelliJ IDEA từ **App Center** hoặc từ [trang JetBrains](https://www.jetbrains.com/idea/download/) để viết code.
+
+**Chạy game** (mỗi lần chơi):
+
+1. Mở Terminal bằng `Ctrl+Alt+T`.
+2. Chạy hai lệnh sau:
+
+   ```bash
+   cd ~/ant-colony-wars
+   bash start.sh
+   ```
+
+3. Chờ Terminal in dòng `Game đã sẵn sàng` và để nguyên cửa sổ này; lần đầu có thể mất vài phút.
+
+### Khi game đã sẵn sàng
+
+- Trang offline, trang online và tệp `Main.java` tự mở.
+  Máy chưa có IntelliJ thì cửa sổ vừa chạy game hỏi bạn muốn mở bằng gì.
+- Nếu IntelliJ hỏi **Trust Project**, bấm đồng ý; nếu hỏi JDK, chọn **JDK 21**.
+- Muốn tắt game thì bấm `Ctrl+C` trong cửa sổ đó hoặc đóng cửa sổ.
+
+### Gặp lỗi khi chạy
 
 | Lỗi | Cách sửa |
 |---|---|
@@ -50,7 +79,7 @@ Chơi một mình hoặc cùng bạn bè chung mạng Wi-Fi, không cần Intern
 
 ## Chơi online
 
-1. Chạy game như trên và để nguyên cửa sổ đen.
+1. Chạy game như trên và để nguyên cửa sổ đó.
 2. Chuyển sang trang https://ant-colony-wars.duckdns.org vừa tự mở.
 3. Nhập tên đăng nhập ở khung **Đăng ký** (ô số 1).
 4. Nhập mật khẩu (ô số 2).
