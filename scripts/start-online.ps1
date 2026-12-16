@@ -29,9 +29,9 @@ $previousPort = $env:GAME_SERVER_PORT
 $tunnel = $null
 Push-Location (Join-Path $projectRoot "game-web")
 try {
-    & npm ci
+    & npm.cmd ci
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-    & npm run build
+    & npm.cmd run build
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
     Set-Location $projectRoot

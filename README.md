@@ -15,20 +15,21 @@ Chơi một mình hoặc cùng bạn bè chung mạng Wi-Fi, không cần Intern
 2. Cài [JDK 21](https://adoptium.net/).
 3. Cài [Node.js 22.18 trở lên](https://nodejs.org/).
 4. Cài [IntelliJ IDEA](https://www.jetbrains.com/idea/download/).
+5. Đóng mọi cửa sổ PowerShell đang mở để Windows nhận phần mềm vừa cài.
 
 **Tải game** (chỉ làm một lần):
 
-1. Mở PowerShell ở thư mục muốn lưu game.
+1. Mở PowerShell mới ở thư mục muốn lưu game.
 2. Chạy `git clone -b ant-colony-wars https://github.com/nddKhanh/Java_Private_2026.git ant-colony-wars`.
 
 **Chạy game** (mỗi lần chơi):
 
 1. Mở cửa sổ PowerShell thứ nhất trong thư mục `ant-colony-wars`.
-2. Chạy `.\scripts\start-server.ps1` và để nguyên cửa sổ này.
+2. Chạy `powershell -ExecutionPolicy Bypass -File .\scripts\start-server.ps1` và để nguyên cửa sổ này.
 3. Mở cửa sổ PowerShell thứ hai trong thư mục `ant-colony-wars`.
-4. Chạy `.\scripts\start-web.ps1` và để nguyên cửa sổ này.
+4. Chạy `powershell -ExecutionPolicy Bypass -File .\scripts\start-web.ps1` và để nguyên cửa sổ này.
 5. Mở cửa sổ PowerShell thứ ba trong thư mục `ant-colony-wars`.
-6. Chạy `.\scripts\start-desktop.ps1` và để nguyên cửa sổ này.
+6. Chạy `powershell -ExecutionPolicy Bypass -File .\scripts\start-desktop.ps1` và để nguyên cửa sổ này.
 7. Chờ cửa sổ thứ ba in dòng sau:
 
    ```
@@ -45,6 +46,14 @@ Chơi một mình hoặc cùng bạn bè chung mạng Wi-Fi, không cần Intern
 12. Chọn thư mục `ant-colony-wars\student-bot-template` rồi bấm **OK**.
 
 Muốn tắt game thì bấm `Ctrl+C` trong từng cửa sổ PowerShell.
+
+**Gặp lỗi khi chạy:**
+
+| Lỗi | Cách sửa |
+|---|---|
+| `running scripts is disabled on this system` | Chạy đúng lệnh ở trên, có đủ phần `powershell -ExecutionPolicy Bypass -File` |
+| `npm` hoặc `java` `is not recognized` | Đóng hết cửa sổ PowerShell (và IntelliJ, VS Code nếu chạy lệnh trong đó) rồi mở lại. Vẫn lỗi thì khởi động lại máy, sau đó cài lại Node.js hoặc JDK 21 và giữ nguyên lựa chọn **Add to PATH** |
+| `Unknown command: "pm"` | Chạy `git pull` trong thư mục `ant-colony-wars` để lấy script mới rồi chạy lại |
 
 ## Chơi online
 
@@ -96,7 +105,7 @@ Muốn tắt game thì đóng cửa sổ đen.
 Đã tải game theo cách offline thì không cần tải gói zip, thay bằng các bước:
 
 1. Mở cửa sổ PowerShell trong thư mục `ant-colony-wars`.
-2. Chạy `.\scripts\start-desktop.ps1` và để nguyên cửa sổ này.
+2. Chạy `powershell -ExecutionPolicy Bypass -File .\scripts\start-desktop.ps1` và để nguyên cửa sổ này.
 3. Chờ cửa sổ in dòng `Desktop đã sẵn sàng tại 127.0.0.1:17321.`
 4. Mở trình duyệt vào https://ant-colony-wars.duckdns.org.
 

@@ -3,6 +3,17 @@
 Ghi các thay đổi đã hoàn thành theo kết quả cuối cùng.
 Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay đổi.
 
+## 2026-12-16 — Sửa lỗi chạy script trên Windows
+
+### Changed
+
+- README chạy script bằng `powershell -ExecutionPolicy Bypass -File` để không bị Windows chặn, kèm bảng lỗi thường gặp.
+
+### Fixed
+
+- Script gọi `npm.cmd` thay cho `npm` để tránh lỗi `Unknown command: "pm"`.
+- `start-web.ps1` tự tìm Node.js khi cửa sổ PowerShell còn giữ PATH cũ, và báo rõ khi chưa cài.
+
 ## 2026-12-14 — Bản online và CI/CD
 
 ### Added
