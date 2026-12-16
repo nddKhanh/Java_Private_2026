@@ -215,7 +215,7 @@
     {
       "id": "setup",
       "title": "Chuẩn bị",
-      "message": "Trong màn này bạn điều khiển quân bằng một chương trình Java nhỏ. Trước khi chơi, làm ba việc:\n1. Bật Desktop: mở PowerShell trong thư mục game, chạy lệnh dưới đây và để cửa sổ đó mở suốt lúc chơi. Desktop biên dịch và chạy code của bạn trên chính máy này.\n`.\\scripts\\start-desktop.ps1`\n2. Mở thư mục {student-bot-template} bằng IntelliJ (hoặc trình soạn thảo bất kỳ), rồi mở tệp {src/main/java/Main.java}. Mọi lệnh bạn viết nằm trong hàm `main(Bot bot)`.\n3. Viết code xong thì lưu tệp, sau đó bấm nút ▶ Chạy ở góc trên bên trái màn hình này. Lỗi biên dịch và dòng in ra hiện trong khung Kết quả chạy ngay dưới bản đồ.",
+      "message": "Trong màn này bạn điều khiển quân bằng một chương trình Java nhỏ. Trước khi chơi, làm ba việc:\n1. Bật Desktop: nhấp đúp {start.bat} trong thư mục game và để cửa sổ đó mở suốt lúc chơi. Desktop biên dịch và chạy code của bạn trên chính máy này.\n2. Mở thư mục {student-bot-template} bằng IntelliJ (hoặc trình soạn thảo bất kỳ), rồi mở tệp {src/main/java/Main.java}. Mọi lệnh bạn viết nằm trong hàm `main(Bot bot)`.\n3. Viết code xong thì lưu tệp, sau đó bấm nút ▶ Chạy ở góc trên bên trái màn hình này. Lỗi biên dịch và dòng in ra hiện trong khung Kết quả chạy ngay dưới bản đồ.",
       "mode": "continue",
       "view": {
         "x": 2,

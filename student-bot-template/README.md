@@ -1,7 +1,7 @@
 # Project Java mẫu cho học viên
 
 1. Mở thư mục này bằng IntelliJ IDEA (hoặc trình soạn thảo bất kỳ) và chờ Maven tải dependency.
-2. Bật Desktop bằng `.\scripts\start-desktop.ps1` ở thư mục gốc rồi để cửa sổ đó mở.
+2. Chạy `start.bat` ở thư mục gốc để bật Desktop rồi để cửa sổ đó mở.
 3. Viết chiến thuật tại `Main.main(Bot bot)` trong `src/main/java/Main.java` và lưu tệp.
 4. Trên trang trận đấu, bấm **Chạy**; lỗi biên dịch hoặc lỗi khi chạy hiện ngay dưới nút.
 

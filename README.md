@@ -5,109 +5,64 @@
 Bạn viết code Java, **đội quân trong game làm theo đúng code của bạn**.
 Có hai cách chơi: **offline** trên máy của mình, hoặc **online** cùng mọi người tại https://ant-colony-wars.duckdns.org.
 
-## Chơi offline
+## Cài và chạy game
 
-Chơi một mình hoặc cùng bạn bè chung mạng Wi-Fi, không cần Internet sau lần cài đầu tiên.
+Cần máy Windows 10 hoặc 11 bản 64-bit, và Internet ở lần chạy đầu.
+Máy thiếu JDK 21, Node.js hay Maven thì game tự tải vào thư mục của nó, không cần quyền quản trị.
 
-**Cài phần mềm** (máy Windows, chỉ làm một lần):
+**Tải game** (chỉ làm một lần), chọn một trong hai cách:
 
-1. Cài [Git](https://git-scm.com/).
-2. Cài [JDK 21](https://adoptium.net/).
-3. Cài [Node.js 22.18 trở lên](https://nodejs.org/).
-4. Cài [IntelliJ IDEA](https://www.jetbrains.com/idea/download/).
-5. Đóng mọi cửa sổ PowerShell đang mở để Windows nhận phần mềm vừa cài.
+- Có [Git](https://git-scm.com/): chạy `git clone -b ant-colony-wars https://github.com/nddKhanh/Java_Private_2026.git ant-colony-wars`.
+- Không có Git: tải [tệp ZIP](https://github.com/nddKhanh/Java_Private_2026/archive/refs/heads/ant-colony-wars.zip) rồi giải nén ra một thư mục.
 
-**Tải game** (chỉ làm một lần):
-
-1. Mở PowerShell mới ở thư mục muốn lưu game.
-2. Chạy `git clone -b ant-colony-wars https://github.com/nddKhanh/Java_Private_2026.git ant-colony-wars`.
+Nên cài thêm [IntelliJ IDEA](https://www.jetbrains.com/idea/download/) để viết code.
 
 **Chạy game** (mỗi lần chơi):
 
-1. Mở cửa sổ PowerShell thứ nhất trong thư mục `ant-colony-wars`.
-2. Chạy `powershell -ExecutionPolicy Bypass -File .\scripts\start-server.ps1` và để nguyên cửa sổ này.
-3. Mở cửa sổ PowerShell thứ hai trong thư mục `ant-colony-wars`.
-4. Chạy `powershell -ExecutionPolicy Bypass -File .\scripts\start-web.ps1` và để nguyên cửa sổ này.
-5. Mở cửa sổ PowerShell thứ ba trong thư mục `ant-colony-wars`.
-6. Chạy `powershell -ExecutionPolicy Bypass -File .\scripts\start-desktop.ps1` và để nguyên cửa sổ này.
-7. Chờ cửa sổ thứ ba in dòng sau:
+1. Mở thư mục game.
+2. Nhấp đúp `start.bat`.
+3. Nếu Windows hiện **Windows protected your PC**, bấm **More info** rồi bấm **Run anyway**.
+4. Chờ cửa sổ đen in dòng `Game đã sẵn sàng` và để nguyên cửa sổ này; lần đầu có thể mất vài phút.
+5. Trang offline, trang online và tệp `Main.java` tự mở.
+   Máy chưa có IntelliJ thì cửa sổ đen hỏi bạn muốn mở bằng gì.
+6. Nếu IntelliJ hỏi **Trust Project**, bấm đồng ý; nếu hỏi JDK, chọn **JDK 21**.
 
-   ```
-   Desktop đã sẵn sàng tại 127.0.0.1:17321.
-   ```
-
-8. Mở trình duyệt vào `http://localhost:5173/`.
-9. Bấm **Chơi màn hướng dẫn** (ô số 1).
-
-   <img src="docs/images/readme-tutorial-button.png" width="320" alt="Nút Chơi màn hướng dẫn">
-
-10. Mở IntelliJ IDEA.
-11. Chọn **File → Open**.
-12. Chọn thư mục `ant-colony-wars\student-bot-template` rồi bấm **OK**.
-
-Muốn tắt game thì bấm `Ctrl+C` trong từng cửa sổ PowerShell.
+Muốn tắt game thì bấm `Ctrl+C` trong cửa sổ đen hoặc đóng cửa sổ đó.
 
 **Gặp lỗi khi chạy:**
 
 | Lỗi | Cách sửa |
 |---|---|
-| `running scripts is disabled on this system` | Chạy đúng lệnh ở trên, có đủ phần `powershell -ExecutionPolicy Bypass -File` |
-| `npm` hoặc `java` `is not recognized` | Đóng hết cửa sổ PowerShell (và IntelliJ, VS Code nếu chạy lệnh trong đó) rồi mở lại. Vẫn lỗi thì khởi động lại máy, sau đó cài lại Node.js hoặc JDK 21 và giữ nguyên lựa chọn **Add to PATH** |
-| `Unknown command: "pm"` | Chạy `git pull` trong thư mục `ant-colony-wars` để lấy script mới rồi chạy lại |
+| Không tải được thư viện | Kiểm tra Internet hoặc đổi sang mạng khác rồi chạy lại |
+| Tệp đang bị khóa | Đóng các cửa sổ game cũ rồi chạy lại |
+| Tệp trong thư mục game tự biến mất | Phần mềm diệt virus đã xóa; khôi phục tệp trong phần mềm đó rồi chạy lại |
+| Muốn đổi chương trình viết code | Chạy `.\start.bat --ide` |
+
+## Chơi offline
+
+Chơi một mình hoặc cùng bạn bè chung mạng Wi-Fi, không cần Internet sau lần chạy đầu tiên.
+
+1. Chạy `start.bat` như trên.
+2. Trên trang `localhost` vừa tự mở, bấm **Chơi màn hướng dẫn** (ô số 1).
+
+   <img src="docs/images/readme-tutorial-button.png" width="320" alt="Nút Chơi màn hướng dẫn">
 
 ## Chơi online
 
-Không cần cài Java, Git hay Node.js.
-
-**Cài phần mềm** (chỉ làm một lần):
-
-1. Cài [IntelliJ IDEA](https://www.jetbrains.com/idea/download/).
-
-**Tải game** (chỉ làm một lần):
-
-1. Mở trình duyệt vào https://ant-colony-wars.duckdns.org.
-2. Bấm **Tải game cho Windows** (ô số 1).
-
-   <img src="docs/images/readme-download.png" width="320" alt="Nút Tải game cho Windows">
-
-3. Giải nén tệp `ant-colony-wars-windows.zip` vừa tải.
-
-**Chạy game** (mỗi lần chơi):
-
-1. Mở thư mục `ant-colony-wars` vừa giải nén.
-2. Nhấp đúp `Choi-online.bat`.
-3. Nếu Windows hiện **Windows protected your PC**, bấm **More info**.
-4. Bấm **Run anyway**.
-5. Chờ cửa sổ đen in dòng sau và để nguyên cửa sổ này:
-
-   ```
-   Desktop đã sẵn sàng tại 127.0.0.1:17321.
-   ```
-
-6. Trên trang https://ant-colony-wars.duckdns.org vừa tự mở, nhập tên đăng nhập ở khung **Đăng ký** (ô số 1).
-7. Nhập mật khẩu (ô số 2).
-8. Bấm **Tạo tài khoản** (ô số 3).
+1. Chạy `start.bat` như trên và để nguyên cửa sổ đen.
+2. Chuyển sang trang https://ant-colony-wars.duckdns.org vừa tự mở.
+3. Nhập tên đăng nhập ở khung **Đăng ký** (ô số 1).
+4. Nhập mật khẩu (ô số 2).
+5. Bấm **Tạo tài khoản** (ô số 3).
 
    <img src="docs/images/readme-register.png" width="280" alt="Khung Đăng ký">
 
-9. Bấm **Tạo trận** (ô số 1) để mở phòng mới.
+6. Bấm **Tạo trận** (ô số 1) để mở phòng mới.
    Muốn vào phòng của bạn bè thì bấm **Tìm trận** (ô số 2) thay cho bước này, rồi nhập mã trận bạn bè gửi.
 
    <img src="docs/images/ui-dashboard.png" width="560" alt="Tạo trận và Tìm trận">
 
-10. Mở IntelliJ IDEA.
-11. Chọn **File → Open**.
-12. Chọn thư mục `student-bot-template` trong thư mục `ant-colony-wars` vừa giải nén rồi bấm **OK**.
-13. Nếu IntelliJ hỏi JDK, chọn tải **JDK 21**.
-
-Muốn tắt game thì đóng cửa sổ đen.
-
-Đã tải game theo cách offline thì không cần tải gói zip, thay bằng các bước:
-
-1. Mở cửa sổ PowerShell trong thư mục `ant-colony-wars`.
-2. Chạy `powershell -ExecutionPolicy Bypass -File .\scripts\start-desktop.ps1` và để nguyên cửa sổ này.
-3. Chờ cửa sổ in dòng `Desktop đã sẵn sàng tại 127.0.0.1:17321.`
-4. Mở trình duyệt vào https://ant-colony-wars.duckdns.org.
+Nếu trình duyệt hỏi quyền truy cập thiết bị hoặc mạng nội bộ, bấm cho phép.
 
 ## Vòng chơi
 

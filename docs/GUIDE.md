@@ -23,33 +23,26 @@ Khi cách dùng, chức năng, trạng thái hoặc quy trình thay đổi, ph�
 
 ## <img src="images/models/worker.png" width="28" alt=""> 2. Chuẩn bị
 
-- [ ] Cài JDK 21.
-- [ ] Cài Node.js 22.18 trở lên.
-- [ ] Mở PowerShell tại thư mục gốc của dự án.
-- [ ] Đã tải xong các thư viện Maven và npm.
+- [ ] Máy Windows 10 hoặc 11 bản 64-bit, có Internet ở lần chạy đầu.
+- [ ] Đã tải game về máy.
+
+JDK 21, Node.js và Maven còn thiếu thì `start.bat` tự tải vào thư mục game.
 
 ## <img src="images/models/barracks.png" width="28" alt=""> 3. Bắt đầu một trận
 
-Mở ba cửa sổ PowerShell tại thư mục gốc.
-
-### Cửa sổ 1 — bật máy chủ
+Nhấp đúp `start.bat` ở thư mục gốc, hoặc chạy trong PowerShell:
 
 ```powershell
-.\scripts\start-server.ps1
+.\start.bat
 ```
 
-Lệnh này dùng database H2 dạng file và tiếp tục account, lobby cùng trận đã lưu sau khi khởi động lại.
+Một cửa sổ này bật máy chủ, trang game và Desktop, rồi mở trang offline, trang online và `Main.java`.
+Giữ cửa sổ mở trong khi chơi; nó in kết quả mỗi lần chạy code.
+Trang game ở `http://localhost:8080/`; cổng 8080 bận thì game dùng cổng khác và in địa chỉ ra cửa sổ.
+Account, lobby và trận được lưu lại cho lần chạy sau.
 
 > [!TIP]
-> Muốn chạy một trận tạm thời từ state seed mà không đụng database đã lưu, thay lệnh trên bằng `.\scripts\start-server.ps1 -Fresh`.
-
-### Cửa sổ 2 — bật màn hình bản đồ
-
-```powershell
-.\scripts\start-web.ps1
-```
-
-Mở `http://localhost:5173/` và chờ dòng trạng thái trực tuyến.
+> Muốn chạy một trận tạm thời mà không đụng dữ liệu đã lưu, chạy `.\start.bat --fresh`.
 
 Đăng ký hoặc đăng nhập ngay trên web. Sau đó có thể tạo trận mới, tìm trận bằng mã, hoặc mở một trận đang chạy để quan sát.
 
@@ -85,25 +78,17 @@ Mở `http://localhost:5173/` và chờ dòng trạng thái trực tuyến.
 
 ### Chơi cùng Wi-Fi trong mạng LAN
 
-Một máy làm máy chủ và chạy cả server lẫn web viewer.
+Một máy làm máy chủ và chạy `start.bat`.
 Tìm địa chỉ IPv4 của máy đó bằng `ipconfig`, ví dụ `192.168.1.23`.
-Chạy `.\scripts\start-server.ps1`, sau đó chạy `.\scripts\start-web.ps1`.
 
 > [!WARNING]
-> Mở cổng TCP `8080` và `5173` trên Windows Firewall nếu máy khác không truy cập được.
+> Mở cổng TCP `8080` trên Windows Firewall nếu máy khác không truy cập được.
 
-Người chơi khác cùng Wi-Fi mở `http://192.168.1.23:5173/` bằng địa chỉ IPv4 vừa tìm.
+Người chơi khác cùng Wi-Fi mở `http://192.168.1.23:8080/` bằng địa chỉ IPv4 vừa tìm.
 Viewer tự nối API và WebSocket về đúng máy đang phát trang, nên không cần sửa mã nguồn hay đặt `localhost` thủ công.
 LAN nhanh hơn đường Internet vì dữ liệu đi thẳng trong mạng nội bộ.
 
-### Cửa sổ 3 — bật Desktop để chạy Java
-
-```powershell
-.\scripts\start-desktop.ps1
-```
-
-Desktop không có giao diện; cửa sổ PowerShell này báo `Desktop đã sẵn sàng` rồi in kết quả mỗi lần chạy.
-Giữ cả ba cửa sổ PowerShell hoạt động trong khi chơi; mỗi cửa sổ chạy một lệnh ở trên.
+Người chơi khác cũng chạy `start.bat` trên máy của mình để có Desktop, rồi mở địa chỉ của máy chủ thay cho trang vừa tự mở.
 
 > [!NOTE]
 > Desktop chỉ nghe tại `127.0.0.1:17321`, nên mở trang trận đấu trên chính máy chạy Desktop thì mới bấm **Chạy** được.
@@ -260,7 +245,7 @@ Khung **Kết quả chạy** báo lệnh bị từ chối ngay khi gửi, rồi 
 
 Muốn hủy lệnh đã vào hàng chờ, bấm vào bot trên viewer rồi chọn **Xóa toàn bộ lệnh**.
 Khởi động lại server mặc định sẽ phục hồi trận đã lưu.
-Để thử kịch bản từ state seed mà không xóa dữ liệu, dừng máy chủ bằng `Ctrl+C`, chạy `.\scripts\start-server.ps1 -Fresh` rồi chờ bản đồ kết nối lại.
+Để thử kịch bản từ state seed mà không xóa dữ liệu, dừng máy chủ bằng `Ctrl+C`, chạy `.\start.bat --fresh` rồi chờ bản đồ kết nối lại.
 
 ### Bước 2 — thay hành động muốn thử
 

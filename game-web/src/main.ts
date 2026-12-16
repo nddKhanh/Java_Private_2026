@@ -74,7 +74,7 @@ function botButtons(): string {
     + '<button class="quiet-button start-bot" type="button" data-level="HARD">Khó</button></div>';
 }
 
-const GAME_DOWNLOAD_URL = 'https://github.com/nddKhanh/Java_Private_2026/releases/download/game-latest/ant-colony-wars-windows.zip';
+const INSTALL_GUIDE_URL = 'https://github.com/nddKhanh/Java_Private_2026/tree/ant-colony-wars#readme';
 const app = document.querySelector<HTMLElement>('#app');
 if (!app) throw new Error('Missing #app element');
 
@@ -86,7 +86,7 @@ app.innerHTML = `
     </header>
     <main>
       <section id="auth" class="auth-layout">
-        <div class="hero-copy"><p class="eyebrow">SẢNH NGƯỜI CHƠI</p><h2>Đăng nhập để tạo hoặc tìm trận</h2><p>Mỗi tài khoản giữ một vị trí trong đội. Khi trận chạy, viết Main.java trong IDE, lưu rồi bấm Chạy để Desktop trên máy này gửi lệnh cho đội của bạn.</p><button class="start-tutorial" type="button">Chơi màn hướng dẫn</button><div class="bot-start"><p class="panel-label">ĐÁNH VỚI BOT</p>${botButtons()}</div><p class="muted-copy">Không cần tài khoản, chạy ngay trên máy này.</p><a class="download-game" href="${GAME_DOWNLOAD_URL}">Tải game cho Windows</a><p class="muted-copy">Giải nén rồi chạy <code>Choi-online.bat</code> để bật Desktop.</p></div>
+        <div class="hero-copy"><p class="eyebrow">SẢNH NGƯỜI CHƠI</p><h2>Đăng nhập để tạo hoặc tìm trận</h2><p>Mỗi tài khoản giữ một vị trí trong đội. Khi trận chạy, viết Main.java trong IDE, lưu rồi bấm Chạy để Desktop trên máy này gửi lệnh cho đội của bạn.</p><button class="start-tutorial" type="button">Chơi màn hướng dẫn</button><div class="bot-start"><p class="panel-label">ĐÁNH VỚI BOT</p>${botButtons()}</div><p class="muted-copy">Không cần tài khoản, chạy ngay trên máy này.</p><a class="install-guide" href="${INSTALL_GUIDE_URL}" target="_blank" rel="noopener">Hướng dẫn cài game</a><p class="muted-copy">Tải game về rồi chạy <code>start.bat</code> để bật Desktop.</p></div>
         <div class="auth-grid">
           <form id="login-form" class="card form-stack"><div><p class="panel-label">ĐÃ CÓ TÀI KHOẢN</p><h3>Đăng nhập</h3></div><label>Tên đăng nhập<input name="username" autocomplete="username" required minlength="3" maxlength="32"></label><label>Mật khẩu<input name="password" type="password" autocomplete="current-password" required maxlength="72"></label><button type="submit">Đăng nhập</button><p class="form-message" data-message="login"></p></form>
           <form id="register-form" class="card form-stack"><div><p class="panel-label">NGƯỜI CHƠI MỚI</p><h3>Đăng ký</h3></div><label>Tên đăng nhập<input name="username" autocomplete="username" required minlength="3" maxlength="32"></label><label>Mật khẩu<input name="password" type="password" autocomplete="new-password" required maxlength="72"></label><button type="submit">Tạo tài khoản</button><p class="form-message" data-message="register"></p></form>
@@ -753,7 +753,7 @@ async function runCode(): Promise<void> {
     status.classList.add('error');
     status.textContent = 'Không kết nối được Desktop.';
     output.className = 'run-output error';
-    output.textContent = 'Chạy .\\scripts\\start-desktop.ps1 (hoặc Choi-online.bat trong gói tải về) trên máy này, chờ dòng "Desktop đã sẵn sàng" rồi bấm ▶ Chạy lại.';
+    output.textContent = 'Chạy start.bat trong thư mục game trên máy này, chờ dòng "Desktop đã sẵn sàng" rồi bấm ▶ Chạy lại.';
   } finally {
     button.disabled = false;
   }

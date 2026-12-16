@@ -36,7 +36,7 @@ public final class BotProcessRunner implements AutoCloseable {
             throw new IllegalArgumentException("Compiled classes directory does not exist");
         }
 
-        ProcessBuilder builder = new ProcessBuilder(command(request, classesDirectory));
+        ProcessBuilder builder = new ProcessBuilder(command(request));
         builder.directory(classesDirectory.toFile());
         builder.environment().put("GAME_WS_URL", request.serverUrl());
         builder.environment().put("GAME_TEAM_TOKEN", request.teamToken());
@@ -68,7 +68,7 @@ public final class BotProcessRunner implements AutoCloseable {
         executor.close();
     }
 
-    private static List<String> command(BotRunRequest request, Path classesDirectory) {
+    private static List<String> command(BotRunRequest request) {
         List<String> command = new ArrayList<>();
         command.add(javaExecutable().toString());
         command.add("-Dfile.encoding=UTF-8");
@@ -76,7 +76,8 @@ public final class BotProcessRunner implements AutoCloseable {
         command.add("-Dsun.stderr.encoding=UTF-8");
         command.add("-Xmx" + request.maxHeapMegabytes() + "m");
         command.add("-cp");
-        command.add(classesDirectory + File.pathSeparator + runtimeClassPath());
+        // "." is the process directory: the launcher cannot read a temp path with Vietnamese letters.
+        command.add("." + File.pathSeparator + runtimeClassPath());
         command.add(BotRunnerMain.class.getName());
         command.add(request.className());
         return command;

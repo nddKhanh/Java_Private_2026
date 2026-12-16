@@ -123,8 +123,6 @@ try {
   await waitFor(`!document.querySelector('#auth').classList.contains('hidden')`);
   await mark([['.hero-copy .start-tutorial', 1]]);
   await shot('readme-tutorial-button.png', '.hero-copy');
-  await mark([['.hero-copy .download-game', 1]]);
-  await shot('readme-download.png', '.hero-copy');
   await evaluate(`(() => { const form = document.querySelector('#register-form');
     form.username.value = 'nguoi_choi_moi'; form.password.value = 'matkhau123'; return true; })()`);
   await mark([['#register-form input[name=username]', 1], ['#register-form input[name=password]', 2], ['#register-form button', 3]]);

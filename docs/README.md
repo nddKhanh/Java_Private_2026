@@ -96,12 +96,31 @@ Khi trận kết thúc, mọi hàng chờ được xóa.
 
 ## Yêu cầu
 
-- JDK 21.
-- Node.js 22.18 hoặc mới hơn.
-- PowerShell 5.1 hoặc PowerShell 7.
+- Windows 10 bản 1803 trở lên hoặc Windows 11, 64-bit.
+- JDK 21 đến 25 và Node.js 22.18 trở lên; thiếu thì `start.bat` tải vào `.tools/`.
+- PowerShell 5.1 hoặc PowerShell 7 nếu dùng các script `.ps1`.
 - Internet ở lần tải Maven và npm dependency đầu tiên.
 
-## Chạy MVP
+## Chạy bằng một lệnh
+
+```powershell
+.\start.bat
+```
+
+`start.bat` tìm hoặc tải Node.js rồi gọi `scripts/play.mjs`; cả hai không dùng PowerShell.
+`play.mjs` chuẩn bị JDK, build phần đã đổi, chạy server và Desktop, rồi mở trang offline, trang online và `Main.java`.
+Server phát luôn trang đã build trên cổng 8080, hoặc cổng trống kế tiếp khi 8080 bận.
+`mvnw.cmd` tải Maven vào `.mvn/` bằng `curl` và `tar` của Windows.
+Thư mục game có dấu tiếng Việt hoặc ký tự đặc biệt thì được gắn thành ổ ảo bằng `subst` trong lúc chạy.
+Log nằm ở `.tools/logs/`.
+
+| Tùy chọn | Tác dụng |
+|---|---|
+| `--fresh` | Dùng database trong bộ nhớ, không đụng dữ liệu đã lưu |
+| `--ide` | Hỏi lại chương trình mở `Main.java` |
+| `--no-open` | Không mở trình duyệt và chương trình viết code |
+
+## Chạy từng phần khi phát triển
 
 Mở PowerShell tại thư mục gốc của project.
 
@@ -205,13 +224,6 @@ Danh sách match và tick latency đọc tại `GET /api/matches`; match trainin
 App-image được tạo tại `game-desktop/target/package/AntColonyDesktop/`.
 Gói này chứa Java runtime, `jdk.compiler` và `java.exe` riêng cho child JVM.
 
-```powershell
-pwsh .\scripts\package-game.ps1
-```
-
-Tạo `game-desktop/target/ant-colony-wars-windows.zip` cho người chơi online: app-image Desktop, `student-bot-template` kèm jar SDK trong `lib/`, `Choi-online.bat` và `HUONG-DAN.txt`.
-Workflow Deploy đưa tệp này lên release `game-latest`; nút **Tải game cho Windows** trên trang trỏ tới đó.
-
 ## Kịch bản chiến thắng
 
 Khởi động lại server để trận trở về state seed rồi chạy:
@@ -244,12 +256,12 @@ Chạy bot khai thác và xây dựng:
 
 Script chạy Maven reactor tests, cài frontend theo lockfile và build TypeScript/Vite.
 
-Hướng dẫn tại [`GUIDE.md`](GUIDE.md) đi tuần tự từ khởi chạy các cửa sổ PowerShell đến viết và chạy Java, thử hành động, đối chiếu chức năng và ghi kết quả kiểm thử.
+Hướng dẫn tại [`GUIDE.md`](GUIDE.md) đi tuần tự từ khởi chạy game đến viết và chạy Java, thử hành động, đối chiếu chức năng và ghi kết quả kiểm thử.
 
 ## CI và triển khai online
 
 - `.github/workflows/ci.yml` chạy trên mọi PR: `mvn install` kèm test, rồi `npm ci`, `npm test`, `npm run build` trong `game-web`.
-- `.github/workflows/deploy.yml` chạy khi push vào `ant-colony-wars`: chạy CI, chép `game-server-*-exec.jar` và `game-web/dist` lên VPS, khởi động lại service và chờ server trả lời; đồng thời build gói zip trên Windows và đưa lên release `game-latest`.
+- `.github/workflows/deploy.yml` chạy khi push vào `ant-colony-wars`: chạy CI, chép `game-server-*-exec.jar` và `game-web/dist` lên VPS, khởi động lại service và chờ server trả lời.
 - Bản online: https://ant-colony-wars.duckdns.org, EC2 `t3.small` Ubuntu ở Singapore, Elastic IP `54.169.242.52`.
 - Trên VPS, service systemd `ant-colony-wars` chạy jar ở `/opt/ant-colony-wars` với profile `online`, nghe `127.0.0.1:8080`; dữ liệu H2 ở `/opt/ant-colony-wars/data`.
 - Caddy nhận cổng 80 và 443, tự xin chứng chỉ HTTPS và chuyển tiếp vào server.

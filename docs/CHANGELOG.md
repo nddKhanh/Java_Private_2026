@@ -3,16 +3,30 @@
 Ghi các thay đổi đã hoàn thành theo kết quả cuối cùng.
 Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay đổi.
 
-## 2026-12-16 — Sửa lỗi chạy script trên Windows
+## 2026-12-16 — Chạy game bằng một lệnh
+
+### Added
+
+- `start.bat` tự tải JDK, Node.js và Maven còn thiếu, build, bật server và Desktop, rồi mở trang offline, trang online và `Main.java`.
+- Máy không có IntelliJ IDEA thì được chọn chương trình khác để mở `Main.java`.
+- `.gitattributes` giữ kiểu xuống dòng CRLF cho `.bat`, `.cmd` và `.ps1`.
 
 ### Changed
 
-- README chạy script bằng `powershell -ExecutionPolicy Bypass -File` để không bị Windows chặn, kèm bảng lỗi thường gặp.
+- Chơi offline và online dùng chung `start.bat`.
+- `mvnw.cmd` tải Maven bằng `curl` và `tar` của Windows, không dùng PowerShell.
+- Trang chủ có liên kết **Hướng dẫn cài game**.
 
 ### Fixed
 
+- Game chạy được trong thư mục có dấu tiếng Việt và khi cổng 8080 bận.
 - Script gọi `npm.cmd` thay cho `npm` để tránh lỗi `Unknown command: "pm"`.
 - `start-web.ps1` tự tìm Node.js khi cửa sổ PowerShell còn giữ PATH cũ, và báo rõ khi chưa cài.
+
+### Removed
+
+- Gói `ant-colony-wars-windows.zip`, `Choi-online.bat`, `package-game.ps1` và job đóng gói trong workflow Deploy.
+- `scripts/bootstrap-maven.ps1`.
 
 ## 2026-12-14 — Bản online và CI/CD
 
