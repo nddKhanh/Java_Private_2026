@@ -1,5 +1,5 @@
 // Prepares and starts the offline game: JDK, Maven, web page, server, Desktop, browser and IDE.
-// Started by start.bat. Options: --fresh, --ide, --no-open.
+// Started by start.bat on Windows and start.sh on Linux. Options: --fresh, --ide, --no-open.
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -14,19 +14,31 @@ const unknown = [...options].filter((option) => !['--fresh', '--ide', '--no-open
 const realRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tools = path.join(realRoot, '.tools');
 const logs = path.join(tools, 'logs');
+const windows = process.platform === 'win32';
+const script = windows ? 'start.bat' : 'start.sh';
+const exe = (name) => (windows ? `${name}.exe` : name);
+const pathFolders = (process.env.PATH ?? '').split(path.delimiter).map((folder) => folder.replaceAll('"', '')).filter(Boolean);
 const system32 = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32');
 const cmd = process.env.ComSpec ?? path.join(system32, 'cmd.exe');
 const DESKTOP_URL = 'http://127.0.0.1:17321/status';
 const PORTS = [8080, 8081, 8082, 8090, 18080, 28080];
 const ADOPTIUM = 'https://github.com/adoptium/temurin21-binaries/releases/download';
 const JDKS = {
-  x64: {
+  'win32-x64': {
     url: `${ADOPTIUM}/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_x64_windows_hotspot_21.0.13.1_2.zip`,
     sha256: 'bbebea1469996b276683c9299c227b294f85c847039c82633218186a4ad4fbf2',
   },
-  arm64: {
+  'win32-arm64': {
     url: `${ADOPTIUM}/jdk-21.0.12.1%2B1/OpenJDK21U-jdk_aarch64_windows_hotspot_21.0.12.1_1.zip`,
     sha256: 'ccf2e51f527d542a70ba5794a600d3aac04b4e967950e227834c7566cb1bec7b',
+  },
+  'linux-x64': {
+    url: `${ADOPTIUM}/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_x64_linux_hotspot_21.0.13.1_2.tar.gz`,
+    sha256: 'bb8a93f9ae6e7a693b2b721e85dbeff26ae1a77447985a8d7afcdd9c7cf6222e',
+  },
+  'linux-arm64': {
+    url: `${ADOPTIUM}/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_aarch64_linux_hotspot_21.0.13.1_2.tar.gz`,
+    sha256: '8c72816a6b308842d5ed1f13e5826b69c567da4784f7238d7e800efa71fe54b1',
   },
 };
 
@@ -75,13 +87,15 @@ function failure(title, log, name) {
   return new PlayError(`${tail}\n\n✗ ${title}${hint ? `\n  ${hint}` : ''}\n  Log đầy đủ: ${path.join(logs, `${name}.log`)}`);
 }
 
-/** curl uses the certificates and proxy of Windows; the path is relative because curl and tar break on Vietnamese letters. */
+/** curl uses the certificates and proxy of the system; the path is relative because curl and tar break on Vietnamese letters. */
 function download(url, name) {
   const file = path.join(tools, name);
-  for (const extra of [[], ['--ssl-no-revoke']]) {
-    const result = spawnSync(path.join(system32, 'curl.exe'), [...extra, '-fL', '--retry', '3', '-o', name, url], { cwd: tools, stdio: 'inherit' });
+  const curl = ['-fL', '--retry', '3', '-o', name, url];
+  const system = path.join(system32, 'curl.exe');
+  const commands = windows ? [[system, curl], [system, ['--ssl-no-revoke', ...curl]]] : [['curl', curl], ['wget', ['-O', name, url]]];
+  for (const [command, args] of commands) {
+    const result = spawnSync(command, args, { cwd: tools, stdio: 'inherit' });
     if (result.status === 0) return file;
-    if (result.error) break;
   }
   fs.rmSync(file, { force: true });
   throw new PlayError(`✗ Không tải được ${url}\n  Kiểm tra Internet rồi chạy lại.`);
@@ -102,9 +116,9 @@ async function rename(from, to) {
 
 // ---------------------------------------------------------------- project path
 
-/** Java and Maven cannot start from a path with Vietnamese letters, so such a project gets a drive letter. */
+/** On Windows Java and Maven cannot start from a path with Vietnamese letters, so such a project gets a drive letter. */
 function plainRoot() {
-  if (/^[A-Za-z]:[A-Za-z0-9 _.\-()\\]+$/.test(realRoot)) return realRoot;
+  if (!windows || /^[A-Za-z]:[A-Za-z0-9 _.\-()\\]+$/.test(realRoot)) return realRoot;
   const real = fs.realpathSync.native(realRoot).toLowerCase();
   for (const letter of 'ZYXWVUTSRQPONMLKJIHG') {
     const root = `${letter}:\\`;
@@ -134,9 +148,9 @@ function jdkMajor(home) {
     const release = fs.readFileSync(path.join(home, 'release'), 'utf8');
     const major = Number(/JAVA_VERSION="(\d+)/.exec(release)?.[1] ?? 0);
     if (major < 21 || major > 25 || /OS_ARCH="(x86|i\d86)"/.test(release)) return 0;
-    if (!fs.existsSync(path.join(home, 'bin', 'javac.exe'))) return 0;
-    // java.exe fails in a folder with Vietnamese letters, so it has to prove itself.
-    return spawnSync(path.join(home, 'bin', 'java.exe'), ['-version']).status === 0 ? major : 0;
+    if (!fs.existsSync(path.join(home, 'bin', exe('javac')))) return 0;
+    // The launcher of Windows fails in a folder with Vietnamese letters, so it has to prove itself.
+    return spawnSync(path.join(home, 'bin', exe('java')), ['-version']).status === 0 ? major : 0;
   } catch {
     return 0;
   }
@@ -153,12 +167,16 @@ function subfolders(folder) {
 async function findJdk(root) {
   const programs = process.env.ProgramW6432 ?? process.env.ProgramFiles ?? 'C:\\Program Files';
   const vendors = ['Java', 'Eclipse Adoptium', 'Microsoft', 'Amazon Corretto', 'Zulu', 'BellSoft', 'OpenJDK', 'Semeru'];
-  const onPath = (process.env.Path ?? '').split(';').filter(Boolean)
-    .map((folder) => path.dirname(path.resolve(folder.replaceAll('"', ''))));
+  // On Linux /usr/bin/java is a link into the JDK.
+  const onPath = pathFolders.filter((folder) => fs.existsSync(path.join(folder, exe('java'))))
+    .map((folder) => path.resolve(windows ? folder : path.dirname(fs.realpathSync(path.join(folder, 'java'))), '..'));
+  const installed = windows
+    ? vendors.flatMap((vendor) => subfolders(path.join(programs, vendor)))
+    : ['/usr/lib/jvm', path.join(os.homedir(), '.sdkman', 'candidates', 'java')].flatMap(subfolders);
   const candidates = [
     ...(process.env.JAVA_HOME ? [process.env.JAVA_HOME.replaceAll('"', '')] : []),
     ...onPath,
-    ...vendors.flatMap((vendor) => subfolders(path.join(programs, vendor))),
+    ...installed,
     ...subfolders(path.join(os.homedir(), '.jdks')),
     path.join(root, '.tools', 'jdk-21'),
   ];
@@ -170,10 +188,10 @@ async function findJdk(root) {
   }
   if (newer) return newer;
 
-  const jdk = JDKS[process.arch];
-  if (!jdk) throw new PlayError('✗ Game cần Windows 64-bit và Node.js 64-bit.');
+  const jdk = JDKS[`${process.platform}-${process.arch}`];
+  if (!jdk) throw new PlayError('✗ Game cần Windows hoặc Linux 64-bit, và Node.js 64-bit.');
   say('Chưa có JDK 21, đang tải vào thư mục game (khoảng 200 MB, chỉ một lần)');
-  const zip = download(jdk.url, 'jdk.zip');
+  const zip = download(jdk.url, 'jdk.download');
   const hash = createHash('sha256');
   for await (const chunk of fs.createReadStream(zip)) hash.update(chunk);
   if (hash.digest('hex') !== jdk.sha256) {
@@ -184,7 +202,7 @@ async function findJdk(root) {
   const target = path.join(tools, 'jdk-21');
   for (const folder of [unpacked, target]) fs.rmSync(folder, { recursive: true, force: true });
   fs.mkdirSync(unpacked);
-  const tar = spawnSync(path.join(system32, 'tar.exe'), ['-xf', 'jdk.zip', '-C', 'jdk-unpack', '--strip-components', '1'], { cwd: tools, stdio: 'inherit' });
+  const tar = spawnSync(windows ? path.join(system32, 'tar.exe') : 'tar', ['-xf', 'jdk.download', '-C', 'jdk-unpack', '--strip-components', '1'], { cwd: tools, stdio: 'inherit' });
   if (tar.status !== 0) throw new PlayError('✗ Không giải nén được JDK. Kiểm tra dung lượng ổ đĩa và phần mềm diệt virus rồi chạy lại.');
   await rename(unpacked, target);
   fs.rmSync(zip, { force: true });
@@ -234,12 +252,13 @@ function javaIsBuilt() {
 }
 
 async function maven(root, env, name, args) {
-  const run = (extra, runEnv) => logged(name, cmd, ['/d', '/c', '.\\mvnw.cmd', '-B', '-ntp', ...extra, ...args], { cwd: root, env: runEnv });
+  const [command, prefix] = windows ? [cmd, ['/d', '/c', '.\\mvnw.cmd']] : ['sh', ['./mvnw']];
+  const run = (extra, runEnv) => logged(name, command, [...prefix, '-B', '-ntp', ...extra, ...args], { cwd: root, env: runEnv });
   let log = await run([], env);
   // Only a failed download is worth a second try.
   if (log && /Could not (transfer|find|resolve)|PKIX|could not be downloaded|zip END header/i.test(log)) {
     console.log('  Tải thư viện bị lỗi, đang thử lại...');
-    log = await run(['-U'], /PKIX/.test(log)
+    log = await run(['-U'], windows && /PKIX/.test(log)
       ? { ...env, MAVEN_OPTS: `${env.MAVEN_OPTS ?? ''} -Djavax.net.ssl.trustStoreType=Windows-ROOT`.trim() }
       : env);
   }
@@ -254,7 +273,7 @@ async function buildJava(root, env) {
   await maven(root, env, 'maven-install', ['-DskipTests', '-pl', 'game-server,game-desktop,game-client-java', '-am', 'install']);
   fs.rmSync(path.join(realRoot, DESKTOP_LIB), { recursive: true, force: true });
   // Jars beside the Desktop keep the user folder, which may have Vietnamese letters, off the Java command line.
-  await maven(root, env, 'maven-desktop', ['-f', 'game-desktop\\pom.xml', 'dependency:copy-dependencies',
+  await maven(root, env, 'maven-desktop', ['-f', 'game-desktop/pom.xml', 'dependency:copy-dependencies',
     '-DincludeScope=runtime', '-DoutputDirectory=target/lib']);
   stamp('java', value);
 }
@@ -263,17 +282,18 @@ async function buildWeb() {
   const web = path.join(realRoot, 'game-web');
   const env = { ...process.env };
   // npm trusts the certificates of Windows too, for networks and antivirus programs that inspect HTTPS.
-  if (process.allowedNodeEnvironmentFlags.has('--use-system-ca')) {
+  if (windows && process.allowedNodeEnvironmentFlags.has('--use-system-ca')) {
     env.NODE_OPTIONS = `${env.NODE_OPTIONS ?? ''} --use-system-ca`.trim();
   }
-  const lock = fingerprint('game-web/package.json', 'game-web/package-lock.json');
+  // The packages hold programs for one system, so a folder shared by two systems installs again.
+  const lock = process.platform + fingerprint('game-web/package.json', 'game-web/package-lock.json');
   const vite = path.join('node_modules', 'vite', 'bin', 'vite.js');
   if (!current('npm', lock, path.join('game-web', vite))) {
     say('Đang tải thư viện của trang web');
     stamp('npm', null);
     // npm-cli.js through node: no npm.ps1 ("Unknown command: pm", blocked scripts) and no install scripts.
-    const npm = path.join(path.dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
-    const [command, prefix] = fs.existsSync(npm) ? [process.execPath, [npm]] : [cmd, ['/d', '/c', 'npm.cmd']];
+    const npm = path.join(path.dirname(process.execPath), ...(windows ? [] : ['..', 'lib']), 'node_modules', 'npm', 'bin', 'npm-cli.js');
+    const [command, prefix] = fs.existsSync(npm) ? [process.execPath, [npm]] : windows ? [cmd, ['/d', '/c', 'npm.cmd']] : ['npm', []];
     const log = await logged('npm', command,
       [...prefix, 'ci', '--include=dev', '--include=optional', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: web, env });
     if (log) throw failure('Không cài được thư viện của trang web.', log, 'npm');
@@ -358,7 +378,7 @@ async function startServer(root, java, env) {
 
 async function startDesktop(root, java, env) {
   const desktop = start('Desktop', java, ['-Dstdout.encoding=UTF-8', '-Dstderr.encoding=UTF-8',
-    '-cp', 'game-desktop/target/classes;game-desktop/target/lib/*', 'com.antcolonywars.desktop.DesktopMain',
+    '-cp', ['game-desktop/target/classes', 'game-desktop/target/lib/*'].join(path.delimiter), 'com.antcolonywars.desktop.DesktopMain',
   ], { cwd: root, env, stdio: ['ignore', 'inherit', 'inherit'] });
   for (let attempt = 0; attempt < 120; attempt++) {
     if (desktop.exitCode !== null || desktop.pid === undefined) break;
@@ -372,11 +392,11 @@ async function startDesktop(root, java, env) {
 
 function open(command, args, env = process.env) {
   const child = spawn(command, args, { detached: true, stdio: 'ignore', env });
-  child.on('error', () => console.log(`  Không mở được ${command}`));
+  child.on('error', () => console.log(`  Không tự mở được, hãy tự mở: ${args.at(-1)}`));
   child.unref();
 }
 
-const openPage = (url) => open(path.join(system32, 'rundll32.exe'), ['url.dll,FileProtocolHandler', url]);
+const openPage = (url) => (windows ? open(path.join(system32, 'rundll32.exe'), ['url.dll,FileProtocolHandler', url]) : open('xdg-open', [url]));
 
 /** Address of the online game that Desktop accepts runs from; empty when there is none. */
 function onlineUrl() {
@@ -398,7 +418,21 @@ function registered(executable) {
   return found;
 }
 
+/** The first of the named programs found in PATH or /snap/bin, for Linux. */
+function command(...names) {
+  return names.flatMap((name) => [...pathFolders, '/snap/bin'].map((folder) => path.join(folder, name)))
+    .find((file) => fs.existsSync(file)) ?? null;
+}
+
 function findIntellij() {
+  if (!windows) {
+    const share = path.join(os.homedir(), '.local', 'share', 'JetBrains', 'Toolbox');
+    const homes = [path.join(share, 'apps'), '/opt', os.homedir()].flatMap(subfolders)
+      .filter((folder) => /idea/i.test(path.basename(folder))).sort().reverse();
+    return command('idea', 'idea.sh', 'intellij-idea', 'intellij-idea-ultimate', 'intellij-idea-community')
+      ?? [path.join(share, 'scripts', 'idea'), ...homes.flatMap((home) => [path.join(home, 'bin', 'idea'), path.join(home, 'bin', 'idea.sh')])]
+        .find((file) => fs.existsSync(file)) ?? null;
+  }
   const local = process.env.LOCALAPPDATA ?? path.join(os.homedir(), 'AppData', 'Local');
   const toolbox = path.join(local, 'JetBrains', 'Toolbox', 'apps');
   const homes = [
@@ -409,12 +443,19 @@ function findIntellij() {
     // Older Toolbox versions: apps\IDEA-U\ch-0\<build>.
     ...subfolders(toolbox).flatMap(subfolders).flatMap(subfolders),
   ].sort().reverse();
-  const onPath = (process.env.Path ?? '').split(';').filter(Boolean).map((folder) => path.join(folder, 'idea64.exe'));
+  const onPath = pathFolders.map((folder) => path.join(folder, 'idea64.exe'));
   return [...registered('idea64.exe'), ...homes.map((home) => path.join(home, 'bin', 'idea64.exe')), ...onPath]
     .find((file) => fs.existsSync(file)) ?? null;
 }
 
 function otherEditors() {
+  if (!windows) {
+    return [['VS Code', true, 'code'], ['Cursor', true, 'cursor'], ['Antigravity', true, 'antigravity'],
+      ['Text Editor', false, 'gnome-text-editor', 'gedit', 'kate']].flatMap(([name, project, ...names]) => {
+      const file = command(...names);
+      return file ? [{ name, file, project }] : [];
+    });
+  }
   const local = process.env.LOCALAPPDATA ?? '';
   const programs = process.env.ProgramFiles ?? 'C:\\Program Files';
   const known = [
@@ -445,8 +486,8 @@ async function chooseEditor() {
   const choices = [
     ...intellij,
     ...otherEditors(),
-    { name: 'Notepad', file: path.join(system32, 'notepad.exe'), project: false },
-    ...(found ? [] : [{ name: 'Mở trang tải IntelliJ IDEA (cài xong thì chạy lại)', page: 'https://www.jetbrains.com/idea/download/?section=windows' }]),
+    ...(windows ? [{ name: 'Notepad', file: path.join(system32, 'notepad.exe'), project: false }] : []),
+    ...(found ? [] : [{ name: 'Mở trang tải IntelliJ IDEA (cài xong thì chạy lại)', page: 'https://www.jetbrains.com/idea/download/' }]),
     { name: 'Không mở gì, tôi tự mở' },
   ];
   if (!process.stdin.isTTY) return choices.at(-1);
@@ -483,7 +524,7 @@ function stop(code) {
 }
 
 async function main() {
-  if (process.platform !== 'win32') throw new PlayError('✗ Script này chỉ chạy trên Windows.');
+  if (!windows && process.platform !== 'linux') throw new PlayError('✗ Script này chỉ chạy trên Windows và Linux.');
   if (unknown.length) throw new PlayError(`✗ Không có tùy chọn ${unknown.join(' ')}. Dùng --fresh, --ide hoặc --no-open.`);
   fs.mkdirSync(logs, { recursive: true });
   try {
@@ -492,11 +533,13 @@ async function main() {
 
   const root = plainRoot();
   const javaHome = await findJdk(root);
-  const java = path.join(javaHome, 'bin', 'java.exe');
+  const java = path.join(javaHome, 'bin', exe('java'));
   console.log(`✓ Node.js ${process.versions.node}\n✓ JDK: ${javaHome}`);
   // Settings of other Spring projects on this machine must not reach the game.
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(SPRING|SERVER)_|^JAVA_HOME$/i.test(name)));
   env.JAVA_HOME = javaHome;
+  // Java on Linux reads Vietnamese letters in paths only with a UTF-8 locale.
+  if (!windows && !/utf-?8/i.test(env.LC_ALL || env.LC_CTYPE || env.LANG || '')) env.LC_ALL = 'C.UTF-8';
   // "Z:\." instead of "Z:\": mvn.cmd quotes this path and a final backslash would escape the quote.
   env.MAVEN_BASEDIR = root.endsWith('\\') ? `${root}.` : root;
 
@@ -547,7 +590,7 @@ async function main() {
   })));
   // Ctrl+C reaches the children too; let its handler end the script first.
   await sleep(500);
-  throw new PlayError(`✗ ${name} đã dừng. Xem log ở ${logs} rồi chạy lại start.bat.`);
+  throw new PlayError(`✗ ${name} đã dừng. Xem log ở ${logs} rồi chạy lại ${script}.`);
 }
 
 process.on('SIGINT', () => stop(0));

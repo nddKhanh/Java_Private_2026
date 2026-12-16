@@ -7,7 +7,7 @@ Có hai cách chơi: **offline** trên máy của mình, hoặc **online** cùng
 
 ## Cài và chạy game
 
-Cần máy Windows 10 hoặc 11 bản 64-bit, và Internet ở lần chạy đầu.
+Cần máy Windows 10, 11 hoặc Ubuntu bản 64-bit, và Internet ở lần chạy đầu.
 Máy thiếu JDK 21, Node.js hay Maven thì game tự tải vào thư mục của nó, không cần quyền quản trị.
 
 **Tải game** (chỉ làm một lần), chọn một trong hai cách:
@@ -21,6 +21,7 @@ Nên cài thêm [IntelliJ IDEA](https://www.jetbrains.com/idea/download/) để 
 
 1. Mở thư mục game.
 2. Nhấp đúp `start.bat`.
+   Trên Ubuntu, mở Terminal trong thư mục game rồi chạy `bash start.sh`.
 3. Nếu Windows hiện **Windows protected your PC**, bấm **More info** rồi bấm **Run anyway**.
 4. Chờ cửa sổ đen in dòng `Game đã sẵn sàng` và để nguyên cửa sổ này; lần đầu có thể mất vài phút.
 5. Trang offline, trang online và tệp `Main.java` tự mở.
@@ -36,20 +37,20 @@ Muốn tắt game thì bấm `Ctrl+C` trong cửa sổ đen hoặc đóng cửa 
 | Không tải được thư viện | Kiểm tra Internet hoặc đổi sang mạng khác rồi chạy lại |
 | Tệp đang bị khóa | Đóng các cửa sổ game cũ rồi chạy lại |
 | Tệp trong thư mục game tự biến mất | Phần mềm diệt virus đã xóa; khôi phục tệp trong phần mềm đó rồi chạy lại |
-| Muốn đổi chương trình viết code | Chạy `.\start.bat --ide` |
+| Muốn đổi chương trình viết code | Chạy `.\start.bat --ide`, trên Ubuntu là `bash start.sh --ide` |
 
 ## Chơi offline
 
 Chơi một mình hoặc cùng bạn bè chung mạng Wi-Fi, không cần Internet sau lần chạy đầu tiên.
 
-1. Chạy `start.bat` như trên.
+1. Chạy game như trên.
 2. Trên trang `localhost` vừa tự mở, bấm **Chơi màn hướng dẫn** (ô số 1).
 
    <img src="docs/images/readme-tutorial-button.png" width="320" alt="Nút Chơi màn hướng dẫn">
 
 ## Chơi online
 
-1. Chạy `start.bat` như trên và để nguyên cửa sổ đen.
+1. Chạy game như trên và để nguyên cửa sổ đen.
 2. Chuyển sang trang https://ant-colony-wars.duckdns.org vừa tự mở.
 3. Nhập tên đăng nhập ở khung **Đăng ký** (ô số 1).
 4. Nhập mật khẩu (ô số 2).

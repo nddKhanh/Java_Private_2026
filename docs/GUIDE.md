@@ -23,7 +23,7 @@ Khi cách dùng, chức năng, trạng thái hoặc quy trình thay đổi, ph�
 
 ## <img src="images/models/worker.png" width="28" alt=""> 2. Chuẩn bị
 
-- [ ] Máy Windows 10 hoặc 11 bản 64-bit, có Internet ở lần chạy đầu.
+- [ ] Máy Windows 10, 11 hoặc Ubuntu bản 64-bit, có Internet ở lần chạy đầu.
 - [ ] Đã tải game về máy.
 
 JDK 21, Node.js và Maven còn thiếu thì `start.bat` tự tải vào thư mục game.
@@ -35,6 +35,8 @@ Nhấp đúp `start.bat` ở thư mục gốc, hoặc chạy trong PowerShell:
 ```powershell
 .\start.bat
 ```
+
+Trên Ubuntu, chạy `bash start.sh`; các tùy chọn giống `start.bat`.
 
 Một cửa sổ này bật máy chủ, trang game và Desktop, rồi mở trang offline, trang online và `Main.java`.
 Giữ cửa sổ mở trong khi chơi; nó in kết quả mỗi lần chạy code.

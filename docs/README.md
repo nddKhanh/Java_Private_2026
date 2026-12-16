@@ -96,8 +96,8 @@ Khi trận kết thúc, mọi hàng chờ được xóa.
 
 ## Yêu cầu
 
-- Windows 10 bản 1803 trở lên hoặc Windows 11, 64-bit.
-- JDK 21 đến 25 và Node.js 22.18 trở lên; thiếu thì `start.bat` tải vào `.tools/`.
+- Windows 10 bản 1803 trở lên, Windows 11 hoặc Ubuntu, 64-bit.
+- JDK 21 đến 25 và Node.js 22.18 trở lên; thiếu thì `start.bat` và `start.sh` tải vào `.tools/`.
 - PowerShell 5.1 hoặc PowerShell 7 nếu dùng các script `.ps1`.
 - Internet ở lần tải Maven và npm dependency đầu tiên.
 
@@ -107,11 +107,17 @@ Khi trận kết thúc, mọi hàng chờ được xóa.
 .\start.bat
 ```
 
-`start.bat` tìm hoặc tải Node.js rồi gọi `scripts/play.mjs`; cả hai không dùng PowerShell.
+Trên Ubuntu:
+
+```bash
+bash start.sh
+```
+
+`start.bat` và `start.sh` tìm hoặc tải Node.js rồi gọi `scripts/play.mjs`; không tệp nào dùng PowerShell.
 `play.mjs` chuẩn bị JDK, build phần đã đổi, chạy server và Desktop, rồi mở trang offline, trang online và `Main.java`.
 Server phát luôn trang đã build trên cổng 8080, hoặc cổng trống kế tiếp khi 8080 bận.
-`mvnw.cmd` tải Maven vào `.mvn/` bằng `curl` và `tar` của Windows.
-Thư mục game có dấu tiếng Việt hoặc ký tự đặc biệt thì được gắn thành ổ ảo bằng `subst` trong lúc chạy.
+`mvnw.cmd` và `mvnw` tải Maven vào `.mvn/` bằng `curl` và `tar`.
+Trên Windows, thư mục game có dấu tiếng Việt hoặc ký tự đặc biệt thì được gắn thành ổ ảo bằng `subst` trong lúc chạy.
 Log nằm ở `.tools/logs/`.
 
 | Tùy chọn | Tác dụng |

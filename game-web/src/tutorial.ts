@@ -17,7 +17,7 @@ const CHECK_TEXT: Record<string, [string, string, string]> = {
   desktop: [
     'Đang tìm Desktop trên máy này…',
     '✓ Desktop đang chạy trên máy này.',
-    '✗ Chưa thấy Desktop. Chạy start.bat trong thư mục game và chờ dòng "Desktop đã sẵn sàng".',
+    '✗ Chưa thấy Desktop. Chạy start.bat (Ubuntu: start.sh) trong thư mục game và chờ dòng "Desktop đã sẵn sàng".',
   ],
 };
 

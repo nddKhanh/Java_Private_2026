@@ -8,6 +8,7 @@ Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay 
 ### Added
 
 - `start.bat` tự tải JDK, Node.js và Maven còn thiếu, build, bật server và Desktop, rồi mở trang offline, trang online và `Main.java`.
+- `start.sh` làm điều tương tự trên Ubuntu.
 - Máy không có IntelliJ IDEA thì được chọn chương trình khác để mở `Main.java`.
 - `.gitattributes` giữ kiểu xuống dòng CRLF cho `.bat`, `.cmd` và `.ps1`.
 
