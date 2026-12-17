@@ -28,13 +28,14 @@ import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * WebSocket protocol: COMMAND and BATCH append to bot queues and are acknowledged at once;
@@ -53,6 +54,11 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     /** Null where no match against the computer runs, such as in unit tests. */
     private final BotMatchService botMatchService;
     private final Set<WebSocketSession> sessions = ConcurrentHashMap.newKeySet();
+    /** Session attribute holding the SessionOutbox of that connection. */
+    private static final String OUTBOX_ATTRIBUTE = "outbox";
+    /** Grows with the connections being written to; a stuck one holds one thread until its send times out. */
+    private final ExecutorService senders = Executors.newCachedThreadPool(
+            Thread.ofPlatform().name("ws-send-", 0).daemon(true).factory());
     /** Session attribute holding the terrain rows last sent on that connection. */
     private static final String SENT_TERRAIN_ATTRIBUTE = "sentTerrain";
     /** Session attribute naming the team a viewer has just lost, until the viewer is told. */
@@ -144,7 +150,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     }
 
     /** Speed and pause of a match of one player against the computer. */
-    private void handleBotMatch(WebSocketSession session, ClientMessage request, MatchState state) throws IOException {
+    private void handleBotMatch(WebSocketSession session, ClientMessage request, MatchState state) {
         BotMatch match = botMatch(state.matchId()).orElse(null);
         // The owner of a lobby match sets these through the lobby.
         if (match == null || !match.solo()) {
@@ -187,7 +193,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             String batchId,
             List<BatchCommandMessage> items,
             MatchCoordinator coordinator
-    ) throws IOException {
+    ) {
         if (batchId == null || batchId.isBlank() || items == null || items.isEmpty()
                 || items.size() > coordinator.maxBatchCommands()) {
             sendFailure(session, batchId, "INVALID_BATCH");
@@ -252,7 +258,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     }
 
     /** Continue or retry from the tutorial's floating message; only the tutorial's own player sends them. */
-    private void handleTutorial(WebSocketSession session, ClientMessage request, MatchState state) throws IOException {
+    private void handleTutorial(WebSocketSession session, ClientMessage request, MatchState state) {
         TutorialDirector director = tutorial(state.matchId()).orElse(null);
         if (director == null) {
             sendFailure(session, request.commandId(), "INVALID_MESSAGE_TYPE");
@@ -277,7 +283,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             String teamId,
             ClientMessage request,
             MatchCoordinator coordinator
-    ) throws IOException {
+    ) {
         if (request.subjectId() == null || request.subjectId().isBlank()) {
             sendFailure(session, request.commandId(), "INVALID_COMMAND");
             return;
@@ -447,7 +453,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
         return value;
     }
 
-    private void sendFailure(WebSocketSession session, String commandId, String error) throws IOException {
+    private void sendFailure(WebSocketSession session, String commandId, String error) {
         MatchState state = coordinator(session).state();
         send(session, CommandResultMessage.failure(
                 state.matchId(),
@@ -491,7 +497,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             try {
                 sendState(session, state, events, rejections, explosions);
                 return false;
-            } catch (IOException | IllegalStateException exception) {
+            } catch (IllegalStateException exception) {
                 // The socket closed after the isOpen check; drop it and keep serving the others.
                 return true;
             }
@@ -526,7 +532,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             MatchState state,
             List<GameEvent> events,
             List<CommandRejection> rejections
-    ) throws IOException {
+    ) {
         sendState(session, state, events, rejections, List.of());
     }
 
@@ -536,7 +542,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             List<GameEvent> events,
             List<CommandRejection> rejections,
             List<com.antcolonywars.core.Position> explosions
-    ) throws IOException {
+    ) {
         String viewerTeamId = teamId(session);
         Map<String, List<QueuedCommandView>> queues = new LinkedHashMap<>();
         if (viewerTeamId != null) {
@@ -578,6 +584,10 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                 coordinator.maxUnitsPerTeam(), coordinator.moveTicks(), vision, coordinator.costs(),
                 tutorial(state.matchId()).map(TutorialDirector::view).orElse(null)
         ));
+        // The server alone needs the recent command ids; an empty list keeps older clients able to read the state.
+        if (payload.path("state") instanceof ObjectNode stateNode) {
+            stateNode.putArray("processedCommandIds");
+        }
         // Terrain is large on big maps and rarely changes: it goes out once per connection and again only when it
         // changes, such as when a tutorial step opens more of the map. A state without it keeps the last one.
         if (session.getAttributes().get(SENT_TERRAIN_ATTRIBUTE) == state.terrain()
@@ -631,7 +641,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                 node.remove(List.of("wood", "meat", "sulfur"));
             }
         }
-        send(session, payload);
+        outbox(session).addState(payload);
     }
 
     /** The team whose light a player who has lost still sees by: their own while an ally fights on, else none. */
@@ -667,8 +677,13 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
         return (String) session.getAttributes().get(TokenHandshakeInterceptor.TEAM_ID_ATTRIBUTE);
     }
 
-    private void send(WebSocketSession session, Object payload) throws IOException {
-        session.sendMessage(new TextMessage(objectMapper.writeValueAsString(payload)));
+    private void send(WebSocketSession session, CommandResultMessage result) {
+        outbox(session).addResult(result);
+    }
+
+    private SessionOutbox outbox(WebSocketSession session) {
+        return (SessionOutbox) session.getAttributes().computeIfAbsent(OUTBOX_ATTRIBUTE,
+                key -> new SessionOutbox(session, objectMapper, senders));
     }
 
     private MatchCoordinator coordinator(WebSocketSession session) {

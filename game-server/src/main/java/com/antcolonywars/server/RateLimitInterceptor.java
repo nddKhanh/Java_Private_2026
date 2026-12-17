@@ -19,13 +19,13 @@ final class RateLimitInterceptor implements HandlerInterceptor {
     private static final long MINUTE = 60_000;
     private static final int MAX_TRACKED = 10_000;
     private static final Map<String, Limit> LIMITS = Map.of(
-            "/api/sessions", new Limit(30, MINUTE),
-            "/api/accounts", new Limit(60, 60 * MINUTE),
+            "/api/sessions", new Limit(120, MINUTE),
+            "/api/accounts", new Limit(200, 60 * MINUTE),
             "/api/lobbies", new Limit(30, 60 * MINUTE),
             "/api/lobbies/bots", new Limit(30, 60 * MINUTE),
-            "/api/lobbies/join", new Limit(60, MINUTE),
-            "/api/bot-match", new Limit(60, 10 * MINUTE),
-            "/api/tutorial", new Limit(60, 10 * MINUTE)
+            "/api/lobbies/join", new Limit(120, MINUTE),
+            "/api/bot-match", new Limit(200, 10 * MINUTE),
+            "/api/tutorial", new Limit(200, 10 * MINUTE)
     );
 
     private final Clock clock;
@@ -61,11 +61,18 @@ final class RateLimitInterceptor implements HandlerInterceptor {
         return ++window.calls <= limit.calls();
     }
 
-    /** The tunnel connects from this machine and names the player's address; other machines cannot set it. */
+    /**
+     * The proxy connects from this machine and puts the player's address last in X-Forwarded-For.
+     * Earlier entries, and the header from other machines, could be made up.
+     */
     private static String clientAddress(HttpServletRequest request) {
         String remote = request.getRemoteAddr();
-        String forwarded = request.getHeader("CF-Connecting-IP");
-        return forwarded != null && !forwarded.isBlank() && isLoopback(remote) ? forwarded.trim() : remote;
+        String forwarded = request.getHeader("X-Forwarded-For");
+        if (forwarded == null || !isLoopback(remote)) {
+            return remote;
+        }
+        String last = forwarded.substring(forwarded.lastIndexOf(',') + 1).trim();
+        return last.isEmpty() ? remote : last;
     }
 
     private static boolean isLoopback(String address) {
