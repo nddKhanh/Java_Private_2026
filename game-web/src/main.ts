@@ -652,8 +652,8 @@ function startMatch(matchId: string, token: string): void {
   document.querySelectorAll('.tutorial-pulse').forEach((element) => element.classList.remove('tutorial-pulse'));
   document.body.classList.toggle('tutorial-mode', tutorialMode);
   document.querySelector('#tutorial-card')?.classList.add('hidden');
-  const query = new URLSearchParams({ matchId });
-  // No token, or the session of a lobby member without a team, watches as a spectator.
+  // No token, or the session of a player without a team, watches as a spectator.
+  const query = new URLSearchParams({ matchId, watch: '1' });
   if (token) query.set('token', token);
   const url = `${socketBase}${socketBase.includes('?') ? '&' : '?'}${query.toString()}`;
   gameSocket = new GameSocket(url, setConnection, receiveState);

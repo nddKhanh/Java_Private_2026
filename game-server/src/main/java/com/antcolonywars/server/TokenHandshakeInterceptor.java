@@ -93,6 +93,11 @@ public class TokenHandshakeInterceptor implements HandshakeInterceptor {
             }
         } else {
             teamId = accountService.resolveTeamId(token);
+            if (teamId == null && sampleMatch && "1".equals(queryParameter(query, "watch"))
+                    && accountService.findAccount(token).isPresent()) {
+                // The page of a player without a team watches a sample match; a bot of theirs is refused.
+                return true;
+            }
         }
         String resolvedTeamId = teamId;
         boolean teamExists = coordinator.state().teams().stream()

@@ -20,6 +20,7 @@ Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay 
 ### Fixed
 
 - Giới hạn số lần gọi tính theo địa chỉ thật của người chơi sau Caddy.
+- Tài khoản chưa thuộc đội nào xem được trận mẫu khi chơi offline.
 
 ### Removed
 
