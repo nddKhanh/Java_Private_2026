@@ -1,5 +1,14 @@
 # Tiến độ dự án
 
+## 2026-12-17 — Chơi đông người
+
+- **Trạng thái:** `IMPLEMENTED`; Maven 154 test, `npm test` 73/73 và build web đạt; bản online chạy `9cca513`.
+- **Đã đạt:** 30 người, mỗi người 10 bot, trên server thử ở VPS: từ lúc gửi lệnh đến khi thấy trên màn hình chậm nhất 143 ms, server gửi ra 0,3 Mbps.
+- **Đã đạt:** 50 người ở tốc độ 8: chậm nhất 147 ms, CPU trung bình 49% trên tổng 200%.
+- **Đã đạt:** Server chỉ giữ trận đang chơi và tự xóa trận cũ.
+- **Bằng chứng:** Số đo ở `LOAD-TEST.md`; 515 bản tin ghép từ phần thay đổi giống hệt bản đầy đủ; deploy tự động đạt sau mỗi lần push.
+- **Chưa kiểm chứng:** Trận dài hàng giờ, Wi-Fi yếu, trận chung đông người qua HTTPS và nút Chạy trên bản online.
+
 ## 2026-12-14 — Bản online và CI/CD
 
 - **Trạng thái:** `IMPLEMENTED`; server chạy trên VPS sau Caddy, workflow CI và deploy đã viết.

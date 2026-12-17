@@ -29,6 +29,7 @@ Các việc chưa đo nằm ở mục "Chưa đo" trong [`LOAD-TEST.md`](LOAD-TE
   6. Thông báo Bạn đã thua, hiệu ứng xe nỏ bắn lan và chơi hết một trận nhiều đội có bot.
   7. Màn hướng dẫn: hai bước Tập hợp đội xung kích và Xung phong; code mẫu bước truy lùng chạy trong trận thật; mũi tên bay chéo.
 - **Ảnh bản đồ và model:** `capture-guide-images.mjs` hết giờ chờ trang `showcase.html`, nên `board-*.png`, `models/` và `banner.png` chưa chụp lại được.
+- **Kết trận trong `check-viewer-animation.mjs`:** trận biểu diễn chưa đánh xong trong giới hạn 90 giây của script, nên cảnh phá nhà chính và kết trận chưa được kiểm.
 - **Mỏ đã thấy:** server khởi động lại thì quên, phải chiếu sáng lại.
 - **Công cụ:**
   - Ảnh hướng dẫn: bật `.\scripts\start-server.ps1 -Fresh`, `npm run dev -- --host 127.0.0.1 --port 5173` và `.\scripts\start-desktop.ps1`, rồi chạy `node scripts/capture-guide-images.mjs`.
@@ -45,11 +46,10 @@ Các việc chưa đo nằm ở mục "Chưa đo" trong [`LOAD-TEST.md`](LOAD-TE
 
 Bản online chạy ở https://ant-colony-wars.duckdns.org; mục C áp dụng cho bản này.
 
-1. **Chạy thử phần mã online:** chưa thử duyệt khán giả, khóa trận mẫu, giới hạn số lần gọi và WebSocket sau đăng nhập.
-2. **CI trên Linux:** chưa chạy lần nào; test Desktop có thể lệ thuộc đường dẫn Windows.
-3. **Thử nút Chạy trên tên miền thật:** trình duyệt có thể hỏi quyền hoặc chặn trang gọi Desktop ở `127.0.0.1`.
-4. **Mật khẩu:** `AccountService.validatePassword()` chấp nhận 1 ký tự; nâng tối thiểu lên 8.
-5. **Tài liệu:** thêm mục "Chơi qua Internet" vào `GUIDE.md` cho người mở server và người chơi, viết sau khi đã thử trên tên miền thật.
+1. **Chạy thử phần mã online:** chưa thử duyệt khán giả, khóa trận mẫu và WebSocket sau đăng nhập.
+2. **Thử nút Chạy trên tên miền thật:** trình duyệt có thể hỏi quyền hoặc chặn trang gọi Desktop ở `127.0.0.1`.
+3. **Mật khẩu:** `AccountService.validatePassword()` chấp nhận 1 ký tự; nâng tối thiểu lên 8.
+4. **Tài liệu:** thêm mục "Chơi qua Internet" vào `GUIDE.md` cho người mở server và người chơi, viết sau khi đã thử trên tên miền thật.
 
 ## Không làm
 

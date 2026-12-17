@@ -15,7 +15,7 @@
 | Chương trình điều khiển | Java 21 | Một Java client nhỏ chạy local, gọi API mức cao |
 | Giao diện 2D | TypeScript + Phaser | Hiển thị map, đơn vị, HQ, HP, log và kết quả |
 | Giao tiếp online | WebSocket + JSON | Java client gửi lệnh; server phát kết quả và state |
-| Lưu trữ | H2 + Flyway | Account, session, lobby membership, match snapshot và event history |
+| Lưu trữ | H2 + Flyway | Account, session, lobby membership và match snapshot |
 | Xác thực | BCrypt + session token | REST đăng ký/đăng nhập/join team; demo token giữ cho local flow |
 | Desktop | Java 21 + Java Compiler API + JDK HTTP server | Tiến trình chạy ngầm nhận lệnh chạy từ web qua loopback, biên dịch local và child JVM runner |
 
