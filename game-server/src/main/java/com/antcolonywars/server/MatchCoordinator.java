@@ -56,7 +56,9 @@ public final class MatchCoordinator {
         speed = Math.clamp(Math.round(1000f / limits.tickMillis()), 1, MAX_SPEED);
         // The first base tick is due, so a new match does not wait before its first step.
         speedBudget = MAX_SPEED - speed;
-        persistence.save(session.state(), null);
+        if (restoredState == null) {
+            persistence.save(session.state());
+        }
     }
 
     /** Commands each bot runs per second. */
@@ -111,13 +113,13 @@ public final class MatchCoordinator {
         return session.state();
     }
 
-    /** Runs one tick on copies and keeps them only after the tick's events are persisted. */
+    /** Runs one tick on copies and keeps them only after the new state is persisted. */
     public synchronized QueueTickResult advanceTick() {
         GameSession candidate = new GameSession(setup, session.state());
         CommandQueue candidateQueue = queue.copy();
         QueueTickResult result = candidate.advanceTick(candidateQueue);
         if (!result.events().isEmpty()) {
-            persistence.saveBatch(result.state(), result.events());
+            persistence.save(result.state());
         }
         session = candidate;
         queue = candidateQueue;

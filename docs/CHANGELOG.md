@@ -14,6 +14,7 @@ Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay 
 - Server gửi trạng thái cho từng người qua hàng đợi riêng; người mạng chậm nhận bản gộp mới nhất và không làm chậm người khác.
 - Giới hạn mỗi địa chỉ: 120 lần đăng nhập và 120 lần vào phòng mỗi phút, 200 tài khoản mới mỗi giờ, 200 màn hướng dẫn và 200 trận với bot mỗi 10 phút.
 - Server giữ cùng lúc 200 màn hướng dẫn và 200 trận một mình với bot.
+- Server tự xóa trận đã kết thúc sau 1 giờ và phòng không ai dùng sau 24 giờ.
 
 ### Fixed
 
@@ -22,6 +23,7 @@ Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay 
 ### Removed
 
 - Danh sách mã lệnh đã xử lý trong trạng thái gửi cho người chơi.
+- Lịch sử từng lệnh của trận và `GET /api/matches/{matchId}/history`.
 
 ## 2026-12-16 — Chạy game bằng một lệnh
 

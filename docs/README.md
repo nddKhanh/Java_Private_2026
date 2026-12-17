@@ -136,7 +136,8 @@ Terminal thứ nhất chạy server:
 .\scripts\start-server.ps1
 ```
 
-Server mặc định lưu account, lobby, snapshot và event history vào `game-server/data/ant-colony-wars.mv.db`.
+Server mặc định lưu account, lobby và snapshot vào `game-server/data/ant-colony-wars.mv.db`.
+Trận đã kết thúc bị xóa sau 1 giờ, phòng hoặc trận không ai dùng bị xóa sau 24 giờ.
 Muốn chạy một trận tạm thời từ state seed mà không đọc hoặc sửa database đã lưu, dùng `.\scripts\start-server.ps1 -Fresh`.
 
 Terminal thứ hai chạy Phaser viewer:
@@ -218,7 +219,6 @@ Sau khi join team, dùng session token làm tham số thứ hai của `GameClien
 Tối đa 5 account có thể join cùng team và dùng chung unit cùng state server-authoritative; account thứ 6 nhận lỗi `TEAM_FULL`.
 Các demo token `blue-token` và `red-token` vẫn hoạt động cho kịch bản local cũ.
 
-Lịch sử event của trận mặc định đọc tại `GET /api/matches/match-default/history`.
 Danh sách match và tick latency đọc tại `GET /api/matches`; match training dùng WebSocket `ws://localhost:8080/game?matchId=match-training` hoặc thay `localhost` bằng IPv4 máy chủ khi chạy qua LAN.
 
 ## Đóng gói desktop
@@ -316,7 +316,7 @@ Không dùng các token này cho môi trường public hoặc production.
 - Resource node, harvest và building đã có, chỉ WORKER được harvest và build; công trình chặn/nhận damage, bị phá hủy ở HP 0 và mỗi TOWER tự bắn tối đa một phát mỗi giây trong tầm 5.
 - Projectile bỏ qua đối tượng cùng phe và viewer dùng model riêng kèm ID thực tế cho mọi unit, HQ và building.
 - Unit, HQ và building mang `maxHp` lấy từ `game-rules.yml`; giao thức WebSocket ở schema 9, snapshot lưu theo định dạng cũ bị bỏ khi server khởi động.
-- Account, lobby membership, session, snapshot và event history được lưu bằng H2/Flyway; file database mặc định nằm trong `game-server/data/`.
+- Account, lobby membership, session và snapshot được lưu bằng H2/Flyway; file database mặc định nằm trong `game-server/data/`.
 - Hai match được route độc lập theo `matchId`; reconnect nhận snapshot authoritative mới nhất.
 - Chưa có danh sách phòng công khai, matchmaking tự động, email verification, quên mật khẩu, backup hoặc database production.
 - Đã giả lập tới 50 người chơi, xem `LOAD-TEST.md`; chưa có kiểm thử trực quan projectile trên nhiều trình duyệt.

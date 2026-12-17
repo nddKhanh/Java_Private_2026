@@ -43,25 +43,48 @@ Kiểm không có ai đang chơi trước khi đo, và tắt server thử ngay s
 
 ## Kết quả trên VPS
 
-EC2 `t3.small`, 2 CPU, 1,9 GB RAM; đo ngày 2026-12-16 với bản `bd0efe6`, nối qua SSH, mỗi lần 35–40 giây.
-Các cột "Giữa trận" có `--units 25`.
+EC2 `t3.small`, 2 CPU, 1,9 GB RAM; đo ngày 2026-12-17 với bản `5df18c8`, server thử `-Xmx640m`, nối qua SSH, mỗi lần 35 giây.
+Đường mạng từ máy đo tới VPS đi và về mất khoảng 45 ms, đã nằm trong các số đo độ trễ.
 CPU tính cho cả máy, 200% là dùng hết 2 CPU.
 
-| Trung vị, trừ chỗ ghi khác | 10 người | 30 người | 50 người | 30 người, giữa trận | 50 người, giữa trận | 50 người, giữa trận, tốc độ 8 |
-|---|---|---|---|---|---|---|
-| Khoảng cách hai lần bản đồ đổi | 251 ms | 248 ms | 246 ms | 243 ms | 232 ms | 229 ms (cần 125) |
-| Người nhận cuối chậm hơn người đầu | 15 ms | 47 ms | 81 ms | 95 ms | 180 ms | 223 ms |
-| Gửi lệnh → thấy trên trang mình | 55 ms | 94 ms | 94 ms | 138 ms | 218 ms | 243 ms |
-| Gửi lệnh → thấy, p95 | 80 ms | 141 ms | 153 ms | 327 ms | 320 ms | 504 ms |
-| Tải về mỗi người | 1 KB/giây | 2 KB/giây | 1 KB/giây | 29 KB/giây | 31 KB/giây | 33 KB/giây |
-| Server gửi ra, tổng | 0,1 Mbps | 0,5 Mbps | 0,5 Mbps | 7,2 Mbps | 12,7 Mbps | 13,5 Mbps |
-| CPU trung bình | 21% | 36% | 42% | 60% | 92% | 115% |
-| CPU đỉnh | 74% | 55% | 80% | 94% | 141% | 169% |
-| RAM server thử, cao nhất | 342 MB | 533 MB | 747 MB | 716 MB | 843 MB | 704 MB |
-| Đăng ký và đăng nhập cùng lúc | 1,5 giây | 2,6 giây | 4,1 giây | 2,5 giây | 4,1 giây | 5,5 giây |
+### Chung một trận
 
-Không ai bị rớt kết nối.
-Năm cột đầu chạy nối tiếp trên cùng một server nên RAM cộng dồn; cột cuối chạy trên server mới bật.
+Các cột có `--units 25` trừ cột 10 người; tốc độ 4 trừ chỗ ghi khác.
+
+| Trung vị, trừ chỗ ghi khác | 10 người | 30 người | 50 người | 50 người, tốc độ 8 | 50 người, 5 người mất sóng | 2 trận 25 người cùng lúc |
+|---|---|---|---|---|---|---|
+| Khoảng cách hai lần bản đồ đổi | 250 ms | 248 ms | 249 ms | 137 ms (cần 125) | 249 ms | 246 ms |
+| Đứng hình lâu nhất | 0,6 giây | 0,6 giây | 0,6 giây | 0,4 giây | 1,0 giây | 0,9 giây |
+| Người nhận cuối chậm hơn người đầu | 12 ms | 92 ms | 100 ms | 97 ms | 147 ms | 52 ms |
+| Bấm Chạy → nhận trạng thái | 90 ms | 145 ms | 161 ms | 226 ms | 192 ms | 153 ms |
+| Gửi lệnh → thấy trên trang mình | 46 ms | 122 ms | 132 ms | 143 ms | 171 ms | 119 ms |
+| Gửi lệnh → thấy, p95 | 109 ms | 236 ms | 233 ms | 662 ms | 295 ms | 185 ms |
+| Tải về mỗi người | 1 KB/giây | 16 KB/giây | 16 KB/giây | 27 KB/giây | 161 KB/giây, không nén | 16 KB/giây |
+| Server gửi ra, tổng | 0,1 Mbps | 3,8 Mbps | 6,7 Mbps | 11,1 Mbps | 59,2 Mbps, không nén | 6,5 Mbps |
+| CPU trung bình | 27% | 80% | 116% | 167% | 97% | 117% |
+| CPU đỉnh | 89% | 109% | 187% | 187% | 169% | 194% |
+| RAM server thử, cao nhất | 342 MB | 506 MB | 705 MB | 845 MB | 884 MB | 673 MB |
+| Đăng ký và đăng nhập cùng lúc | 1,5 giây | 2,6 giây | 4,2 giây | 3,9 giây | 4,0 giây | 4,2 giây |
+
+Không ai bị rớt kết nối, trừ người cố ý ngừng nhận.
+Các lần đo chạy nối tiếp trên cùng một server nên RAM cộng dồn.
+
+### Qua tên miền thật
+
+50 người, mỗi người một màn riêng, 30 giây, qua Caddy và HTTPS vào server thật.
+
+| | Trận với bot Khó | Màn hướng dẫn |
+|---|---|---|
+| Mở màn cùng lúc, trung vị | 715 ms | 304 ms |
+| Khoảng cách hai lần bản đồ đổi, trung vị | 334 ms | không đo được |
+| Bấm Chạy → nhận trạng thái, p95 | 173 ms | 165 ms |
+| Gửi lệnh → thấy trên trang mình, p95 | 61 ms | 50 ms |
+| CPU server game | 123% | 8% |
+| RAM server game | 779 MB | 915 MB |
+| CPU và RAM của Caddy | 2%, 49 MB | 2%, 50 MB |
+
+Mở trang chủ lần đầu mất 0,53 giây, các lần sau khoảng 0,2 giây; tệp mã của trang nặng 417 KB và tải trong 0,44 giây.
+Giới hạn số lần gọi tính theo địa chỉ thật của người chơi, kể cả khi người gọi tự đặt `X-Forwarded-For`.
 
 ## Kết quả trên máy phát triển
 
@@ -100,9 +123,8 @@ Người giả ở màn hướng dẫn không làm theo các bước, nên chưa
 
 ## Chưa đo
 
-1. Bản có hàng đợi gửi riêng trên VPS, gồm cả tốc độ 8.
-2. Đường thật qua Caddy và HTTPS, và địa chỉ người chơi mà Caddy chuyển vào.
-3. Nhiều trận cùng lúc và 50 người ở màn riêng trên VPS.
-4. Trận dài hàng giờ: RAM có tăng dần không, kích thước bản tin cuối trận.
-5. Độ mượt khi vẽ trên trình duyệt thật.
-6. Mạng trễ và mất gói như Wi-Fi lớp học, và người rớt mạng nối lại giữa trận.
+1. Trận chung nhiều người qua Caddy và HTTPS, vì cần tạo tài khoản trên server thật.
+2. Trận dài hàng giờ: RAM có tăng dần không, kích thước bản tin cuối trận, và CPU của `t3.small` khi hết lượng dùng tích lũy.
+3. Độ mượt khi vẽ trên trình duyệt thật.
+4. Mạng trễ và mất gói như Wi-Fi lớp học, và người rớt mạng nối lại giữa trận.
+5. 50 người làm theo các bước của màn hướng dẫn.

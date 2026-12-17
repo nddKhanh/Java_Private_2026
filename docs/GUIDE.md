@@ -41,7 +41,7 @@ Trên Ubuntu, chạy `bash start.sh`; các tùy chọn giống `start.bat`.
 Một cửa sổ này bật máy chủ, trang game và Desktop, rồi mở trang offline, trang online và `Main.java`.
 Giữ cửa sổ mở trong khi chơi; nó in kết quả mỗi lần chạy code.
 Trang game ở `http://localhost:8080/`; cổng 8080 bận thì game dùng cổng khác và in địa chỉ ra cửa sổ.
-Account, lobby và trận được lưu lại cho lần chạy sau.
+Account, lobby và trận đang chơi được lưu lại cho lần chạy sau; trận đã kết thúc hoặc bỏ quá 24 giờ thì tự xóa.
 
 > [!TIP]
 > Muốn chạy một trận tạm thời mà không đụng dữ liệu đã lưu, chạy `.\start.bat --fresh`.
@@ -466,7 +466,7 @@ Nút **Hướng dẫn** mở bảng ở góc trên bên phải, liệt kê lện
 - [x] Năm account cùng team điều khiển chung state và chung hàng chờ của từng bot.
 - [x] Account thứ sáu bị từ chối khi team đã đủ chỗ.
 - [x] Reconnect nhận lại snapshot mới nhất; `matchId` tách biệt giữa các match.
-- [x] Snapshot cùng event history được ghi vào H2 qua Flyway migration.
+- [x] Snapshot được ghi vào H2 qua Flyway migration.
 - [x] State đã lưu được nạp lại và tiếp tục revision, processed command cùng simulation state.
 - [x] Bấm **Chạy** trên trang trận đấu để Desktop biên dịch và chạy `Main.java` đã lưu bằng phiên đăng nhập web; lỗi và kết quả từng lệnh hiện trong khung **Kết quả chạy**.
 - [~] Bấm **Chơi màn hướng dẫn** ở sảnh và đi hết 20 bước; test máy tự chơi đi hết màn, chạy thật code mẫu qua Desktop mới kiểm tới bước 12.

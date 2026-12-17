@@ -2,7 +2,6 @@ package com.antcolonywars.client;
 
 import com.antcolonywars.bot.GameBot;
 import com.antcolonywars.bot.GameBots;
-import com.antcolonywars.core.GameEvent;
 import com.antcolonywars.core.GameSession;
 import com.antcolonywars.core.MatchSetup;
 import com.antcolonywars.core.Unit;
@@ -290,20 +289,12 @@ class GameClientIntegrationTest {
 
         var persistedState = persistence.load("match-default").orElseThrow();
         assertEquals(2, persistedState.revision());
-        assertEquals(2, persistence.history("match-default").size());
-        assertEquals("MOVE", persistence.history("match-default").getFirst().action());
 
         GameSession restored = new GameSession(matchSetup, persistedState);
         assertTrue(restored.apply(new WaitCommand(
                 "wait-after-jdbc-restore", "BLUE", "worker-blue"
         )).accepted());
         assertEquals(3, restored.state().revision());
-
-        ResponseEntity<GameEvent[]> historyResponse = restTemplate.getForEntity(
-                apiUrl("/matches/match-default/history"), GameEvent[].class
-        );
-        assertEquals(HttpStatus.OK, historyResponse.getStatusCode());
-        assertEquals(2, historyResponse.getBody().length);
     }
 
     @Test

@@ -11,7 +11,6 @@ import com.antcolonywars.core.RuleSet;
 import com.antcolonywars.core.Team;
 import com.antcolonywars.core.Unit;
 import com.antcolonywars.core.WaitCommand;
-import com.antcolonywars.core.GameEvent;
 import com.antcolonywars.core.MatchState;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -34,14 +33,10 @@ class MatchCoordinatorTest {
         MatchPersistence failing = new MatchPersistence() {
             private MatchState stored;
             @Override public Optional<MatchState> load(String matchId) { return Optional.ofNullable(stored); }
-            @Override public void save(MatchState state, GameEvent event) {
-                if (event != null) throw new IllegalStateException("injected database failure");
+            @Override public void save(MatchState state) {
+                if (stored != null) throw new IllegalStateException("injected database failure");
                 stored = state;
             }
-            @Override public void saveBatch(MatchState state, List<GameEvent> events) {
-                throw new IllegalStateException("injected database failure");
-            }
-            @Override public List<GameEvent> history(String matchId) { return List.of(); }
         };
         MatchCoordinator coordinator = new MatchCoordinator(
                 DefaultMatchSetup.create(), null, LIMITS, Clock.systemUTC(), failing
@@ -146,7 +141,7 @@ class MatchCoordinatorTest {
 
         assertTrue(next.rejections().isEmpty());
         assertEquals(2, next.state().revision());
-        assertEquals(2, persistence.history(setup.matchId()).size());
+        assertEquals(2, persistence.load(setup.matchId()).orElseThrow().revision());
     }
 
     @Test
@@ -176,8 +171,7 @@ class MatchCoordinatorTest {
             @Override public Optional<MatchState> load(String matchId) {
                 throw new IllegalStateException("Cannot deserialize persisted match data");
             }
-            @Override public void save(MatchState state, GameEvent event) { }
-            @Override public List<GameEvent> history(String matchId) { return List.of(); }
+            @Override public void save(MatchState state) { }
         };
 
         MatchRegistry registry = new MatchRegistry(
@@ -221,7 +215,6 @@ class MatchCoordinatorTest {
 
     private static final class RecordingPersistence implements MatchPersistence {
         private MatchState state;
-        private final java.util.ArrayList<GameEvent> events = new java.util.ArrayList<>();
 
         @Override
         public Optional<MatchState> load(String matchId) {
@@ -229,16 +222,8 @@ class MatchCoordinatorTest {
         }
 
         @Override
-        public void save(MatchState state, GameEvent event) {
+        public void save(MatchState state) {
             this.state = state;
-            if (event != null) {
-                events.add(event);
-            }
-        }
-
-        @Override
-        public List<GameEvent> history(String matchId) {
-            return events.stream().filter(event -> state.matchId().equals(matchId)).toList();
         }
     }
 }

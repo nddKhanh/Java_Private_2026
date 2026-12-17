@@ -88,6 +88,12 @@ public class BotMatchService {
         ));
     }
 
+    /** Drops what is kept of a lobby match that has been removed. */
+    void detach(String matchId) {
+        lobbyMatches.remove(matchId);
+        takenOver.remove(matchId);
+    }
+
     /** Script of a map for that many teams, two to MAX_TEAMS. */
     String randomScript(int teams) {
         return teams == 2 ? script("bot/map-" + (1 + random.nextInt(MAPS)) + ".json")

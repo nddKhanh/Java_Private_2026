@@ -1,6 +1,7 @@
 package com.antcolonywars.server;
 
 import com.antcolonywars.core.MatchSetup;
+import com.antcolonywars.core.MatchStatus;
 import com.antcolonywars.core.Team;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -8,6 +9,7 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,6 +20,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 
 @Service
 public class LobbyService {
@@ -26,6 +29,10 @@ public class LobbyService {
     /** Fewest units a team may own, and the units every seated player adds to the whole match. */
     private static final int MIN_UNITS_PER_TEAM = 30;
     private static final int UNITS_PER_PLAYER = 10;
+    /** How long a finished match stays open for its players to look at. */
+    private static final long FINISHED_KEPT_MS = 60 * 60_000L;
+    /** How long a lobby or match in which nothing happens is kept. */
+    private static final long IDLE_KEPT_MS = 24 * 60 * 60_000L;
     private static final char[] CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".toCharArray();
 
     private final JdbcTemplate jdbcTemplate;
@@ -69,6 +76,29 @@ public class LobbyService {
             } catch (RuntimeException ignored) {
                 // A match whose map script no longer fits the current rules stays unavailable.
             }
+        });
+        removeOldMatches();
+    }
+
+    /** Removes the matches that ended or that nobody has touched for long. */
+    @Scheduled(initialDelay = 60, fixedDelay = 60, timeUnit = TimeUnit.MINUTES)
+    public void removeOldMatches() {
+        long now = clock.millis();
+        jdbcTemplate.query(
+                "SELECT l.match_code, GREATEST(l.created_at_ms, COALESCE(l.started_at_ms, 0), COALESCE(s.updated_at_ms, 0)) AS used_at "
+                        + "FROM game_lobby l LEFT JOIN match_snapshot s ON s.match_id = l.match_code",
+                (resultSet, rowNumber) -> Map.entry(resultSet.getString("match_code"), resultSet.getLong("used_at"))
+        ).forEach(match -> {
+            String code = match.getKey();
+            boolean finished = matchRegistry.find(code)
+                    .map(coordinator -> coordinator.state().status() == MatchStatus.FINISHED).orElse(false);
+            if (now - match.getValue() < (finished ? FINISHED_KEPT_MS : IDLE_KEPT_MS)) {
+                return;
+            }
+            jdbcTemplate.update("DELETE FROM game_lobby WHERE match_code = ?", code);
+            jdbcTemplate.update("DELETE FROM match_snapshot WHERE match_id = ?", code);
+            matchRegistry.unregister(code);
+            botMatchService.detach(code);
         });
     }
 
