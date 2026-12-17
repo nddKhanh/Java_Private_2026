@@ -1,3 +1,4 @@
+import { applyDelta, type StateDelta } from './stateDelta';
 import { withTerrain } from './terrain';
 import type { StateUpdatedMessage } from './types';
 
@@ -9,6 +10,8 @@ export class GameSocket {
   private socket: WebSocket | null = null;
   /** Terrain of the last state; the server leaves it out of a state until it changes. */
   private terrain: string[] | undefined;
+  /** The last whole message, which the next delta changes. */
+  private last: StateUpdatedMessage | undefined;
   private reconnectTimer: number | null = null;
   private disposed = false;
 
@@ -24,9 +27,10 @@ export class GameSocket {
       return;
     }
     this.onStatus('connecting');
-    this.socket = new WebSocket(this.url);
+    this.socket = new WebSocket(`${this.url}${this.url.includes('?') ? '&' : '?'}delta=1`);
     // A new connection gets the terrain again with its first state.
     this.terrain = undefined;
+    this.last = undefined;
     this.socket.addEventListener('open', () => this.onStatus('online'));
     this.socket.addEventListener('message', (event) => this.receive(event.data));
     this.socket.addEventListener('error', () => this.socket?.close());
@@ -60,7 +64,10 @@ export class GameSocket {
     }
     let message: Partial<StateUpdatedMessage>;
     try {
-      message = JSON.parse(raw) as Partial<StateUpdatedMessage>;
+      const parsed = JSON.parse(raw) as Partial<StateUpdatedMessage> | StateDelta;
+      message = parsed.type === 'STATE_DELTA'
+        ? (this.last ? applyDelta(this.last, parsed) : {})
+        : parsed as Partial<StateUpdatedMessage>;
     } catch {
       // Ignore malformed messages and keep the last confirmed snapshot visible.
       return;
@@ -68,6 +75,7 @@ export class GameSocket {
     if (message.type === 'STATE_UPDATED' && message.schemaVersion === SCHEMA_VERSION && message.state) {
       message.state = withTerrain(message.state, this.terrain);
       this.terrain = message.state.terrain;
+      this.last = message as StateUpdatedMessage;
       try {
         this.onState(message as StateUpdatedMessage);
       } catch (error) {

@@ -68,6 +68,8 @@ Chỉ WORKER tấn công được cầu, của đội nào cũng được; cầu
 Đá (`ROCK`, 6 HP) chặn quân và mọi đường đạn; chỉ WORKER (3 sát thương mỗi giây) và SIEGE (24 lên công trình) phá được khi ngắm đúng nó bằng hướng hoặc ô, không ai xây được đá và đá vỡ không rơi tài nguyên.
 Mỗi phe chỉ nhận quân, boss, mũi tên, HQ và công trình của phe khác nằm trong ánh đuốc của mình; mỏ chưa từng được phe chiếu sáng không được gửi, mỏ đã thấy mà ngoài vùng sáng thì không có `amount`.
 Bán kính nằm ở khối `vision` của `game-rules.yml` (`headquarters`, `buildings`, `building-types` theo loại công trình, `units` theo loại quân), đo theo hình tròn từ ô gần nhất của nguồn sáng; `STATE_UPDATED` gửi kèm `vision` để viewer phủ tối, khán giả nhận state đầy đủ.
+Kết nối mở với `delta=1` nhận `STATE_UPDATED` đầy đủ một lần, sau đó `STATE_DELTA` chỉ chứa phần thay đổi; định dạng ghi ở `StateDelta.java` và `stateDelta.ts`.
+Kết nối không có `delta=1`, như SDK Java, luôn nhận `STATE_UPDATED` đầy đủ.
 Địa lôi tốn gỗ và lưu huỳnh, bị ẩn khỏi state gửi cho phe địch, nổ khi có quân bất kỳ bước lên: trong 3×3 ô, WORKER, MELEE và RANGED chết ngay, SIEGE, BOSS, công trình và HQ mất `damage` máu; mọi người xem trận, kể cả phe địch, nhận vị trí vụ nổ trong `explosions` của `STATE_UPDATED`.
 Boss thuộc đội trung lập `NEUTRAL`, server tự điều khiển: đuổi và đánh quân trong 4 ô (bằng tầm cung, xe nỏ vẫn bắn được từ ngoài tầm này), cứ 4 nhịp hành động một lần, không đánh công trình hay HQ, hết mục tiêu thì về ô canh.
 Web viewer có đăng ký/đăng nhập, tạo/tìm trận, phòng chờ theo đội có mã trận, cột tài nguyên và lực lượng, hàng chờ lệnh, nút **Chạy** cùng các bảng kết quả chạy và thông tin trận mở từ góc màn hình.

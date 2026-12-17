@@ -17,6 +17,9 @@ public class TokenHandshakeInterceptor implements HandshakeInterceptor {
     public static final String LOST_TEAM_ATTRIBUTE = "lostTeamId";
     public static final String MATCH_ID_ATTRIBUTE = "matchId";
 
+    /** Set when the client can put a state together from what changed. */
+    static final String DELTA_ATTRIBUTE = "delta";
+
     private final AccountService accountService;
     private final MatchRegistry matchRegistry;
     private final GameProfileProperties profile;
@@ -64,6 +67,9 @@ public class TokenHandshakeInterceptor implements HandshakeInterceptor {
             return false;
         }
         attributes.put(MATCH_ID_ATTRIBUTE, matchId);
+        if ("1".equals(queryParameter(query, "delta"))) {
+            attributes.put(DELTA_ATTRIBUTE, true);
+        }
 
         String token = queryParameter(query, "token");
         if (token == null) {

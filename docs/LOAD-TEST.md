@@ -33,6 +33,7 @@ Luôn dùng server thử riêng với database trong bộ nhớ, vì script tạ
 | `--every` | 8 | Số giây giữa hai lần bấm Chạy của một người |
 | `--slow` | 0 | Số người ngừng nhận dữ liệu từ giữa buổi đo |
 | `--scene` | `match` | `match` là chung một trận, `tutorial` là mỗi người một màn hướng dẫn, `bot` là mỗi người một trận với bot Khó |
+| `--full` | tắt | Nhận trạng thái đầy đủ mỗi lần thay vì chỉ phần thay đổi |
 | `--no-deflate` | tắt | Không nén, để bộ đệm của người chậm đầy nhanh |
 | `--map` | `hang-hai-canh` | Tên bản đồ trong `game-web/src/maps/` |
 
@@ -43,35 +44,40 @@ Kiểm không có ai đang chơi trước khi đo, và tắt server thử ngay s
 
 ## Kết quả trên VPS
 
-EC2 `t3.small`, 2 CPU, 1,9 GB RAM; đo ngày 2026-12-17 với bản `5df18c8`, server thử `-Xmx640m`, nối qua SSH, mỗi lần 35 giây.
+EC2 `t3.small`, 2 CPU, 1,9 GB RAM; đo ngày 2026-12-17, server thử `-Xmx640m`, nối qua SSH, mỗi lần 35 giây.
 Đường mạng từ máy đo tới VPS đi và về mất khoảng 45 ms, đã nằm trong các số đo độ trễ.
 CPU tính cho cả máy, 200% là dùng hết 2 CPU.
 
 ### Chung một trận
 
-Các cột có `--units 25` trừ cột 10 người; tốc độ 4 trừ chỗ ghi khác.
+Trang web chỉ nhận phần thay đổi.
+Mọi cột có `--units 25`, tức khoảng 30 quân mỗi đội và 300 quân cả trận; 30 người là mỗi người 10 bot.
+Tốc độ 4 trừ chỗ ghi khác.
 
-| Trung vị, trừ chỗ ghi khác | 10 người | 30 người | 50 người | 50 người, tốc độ 8 | 50 người, 5 người mất sóng | 2 trận 25 người cùng lúc |
-|---|---|---|---|---|---|---|
-| Khoảng cách hai lần bản đồ đổi | 250 ms | 248 ms | 249 ms | 137 ms (cần 125) | 249 ms | 246 ms |
-| Đứng hình lâu nhất | 0,6 giây | 0,6 giây | 0,6 giây | 0,4 giây | 1,0 giây | 0,9 giây |
-| Người nhận cuối chậm hơn người đầu | 12 ms | 92 ms | 100 ms | 97 ms | 147 ms | 52 ms |
-| Bấm Chạy → nhận trạng thái | 90 ms | 145 ms | 161 ms | 226 ms | 192 ms | 153 ms |
-| Gửi lệnh → thấy trên trang mình | 46 ms | 122 ms | 132 ms | 143 ms | 171 ms | 119 ms |
-| Gửi lệnh → thấy, p95 | 109 ms | 236 ms | 233 ms | 662 ms | 295 ms | 185 ms |
-| Tải về mỗi người | 1 KB/giây | 16 KB/giây | 16 KB/giây | 27 KB/giây | 161 KB/giây, không nén | 16 KB/giây |
-| Server gửi ra, tổng | 0,1 Mbps | 3,8 Mbps | 6,7 Mbps | 11,1 Mbps | 59,2 Mbps, không nén | 6,5 Mbps |
-| CPU trung bình | 27% | 80% | 116% | 167% | 97% | 117% |
-| CPU đỉnh | 89% | 109% | 187% | 187% | 169% | 194% |
-| RAM server thử, cao nhất | 342 MB | 506 MB | 705 MB | 845 MB | 884 MB | 673 MB |
-| Đăng ký và đăng nhập cùng lúc | 1,5 giây | 2,6 giây | 4,2 giây | 3,9 giây | 4,0 giây | 4,2 giây |
+| Trung vị, trừ chỗ ghi khác | 10 người | 30 người | 30 người, tốc độ 8 | 50 người | 50 người, tốc độ 8 |
+|---|---|---|---|---|---|
+| Khoảng cách hai lần bản đồ đổi | 250 ms | 246 ms | 134 ms (cần 125) | 246 ms | 136 ms (cần 125) |
+| Đứng hình lâu nhất | 0,6 giây | 0,4 giây | 0,3 giây | 0,3 giây | 0,3 giây |
+| Bấm Chạy → nhận trạng thái | 107 ms | 162 ms | 156 ms | 158 ms | 157 ms |
+| Gửi lệnh → thấy trên trang mình | 56 ms | 95 ms | 94 ms | 91 ms | 93 ms |
+| Gửi lệnh → thấy, p95 | 83 ms | 138 ms | 140 ms | 141 ms | 138 ms |
+| Gửi lệnh → thấy, chậm nhất | 161 ms | 143 ms | 142 ms | 146 ms | 147 ms |
+| Tải về mỗi người | 1 KB/giây | 1 KB/giây | 1 KB/giây | 1 KB/giây | 1 KB/giây |
+| Server gửi ra, tổng | 0,1 Mbps | 0,3 Mbps | 0,3 Mbps | 0,5 Mbps | 0,6 Mbps |
+| CPU trung bình | 26% | 34% | 31% | 36% | 49% |
+| CPU đỉnh | 54% | 67% | 54% | 105% | 96% |
+| RAM server thử, cao nhất | 342 MB | 536 MB | 647 MB | 865 MB | 871 MB |
+| Đăng ký và đăng nhập cùng lúc | 2,4 giây | 2,8 giây | 2,6 giây | 4,2 giây | 4,2 giây |
 
+Cùng 30 người nhưng nhận trạng thái đầy đủ (`--full`): 3,9 Mbps, CPU trung bình 52%, chậm nhất 275 ms.
+50 người có 5 người mất sóng: những người còn lại đứng hình lâu nhất 0,4 giây, gửi lệnh đến khi thấy chậm nhất 237 ms.
 Không ai bị rớt kết nối, trừ người cố ý ngừng nhận.
 Các lần đo chạy nối tiếp trên cùng một server nên RAM cộng dồn.
 
 ### Qua tên miền thật
 
 50 người, mỗi người một màn riêng, 30 giây, qua Caddy và HTTPS vào server thật.
+Đo với bản `5df18c8`, khi server còn gửi trạng thái đầy đủ.
 
 | | Trận với bot Khó | Màn hướng dẫn |
 |---|---|---|

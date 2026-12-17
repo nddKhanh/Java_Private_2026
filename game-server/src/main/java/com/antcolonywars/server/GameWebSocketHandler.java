@@ -63,10 +63,11 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
     private static final String SENT_TERRAIN_ATTRIBUTE = "sentTerrain";
     /** Session attribute naming the team a viewer has just lost, until the viewer is told. */
     private static final String DEFEATED_ATTRIBUTE = "defeated";
-    /** Torchlight of each faction for the state last sent, so one update computes it once per faction. */
-    private MatchState visionState;
-    private boolean visionAllLit;
+    /** Torchlight and view of each faction for the state last sent, so one update works them out once per faction. */
+    private MatchState sharedState;
+    private boolean sharedAllLit;
     private final Map<Set<String>, VisionFilter.View> visionViews = new java.util.HashMap<>();
+    private final Map<Set<String>, SharedView> sharedViews = new java.util.HashMap<>();
 
     @Autowired
     public GameWebSocketHandler(
@@ -554,44 +555,24 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                 .map(RejectionMessage::onTurn)
                 .toList();
         MatchCoordinator coordinator = coordinator(session);
-        java.util.Set<String> hidden = new java.util.HashSet<>();
-        java.util.Set<String> dimResources = java.util.Set.of();
-        MatchState visible = state;
-        boolean[][] lit = null;
         String watchTeamId = viewerTeamId != null ? viewerTeamId : alliedLight(session, state);
-        if (watchTeamId != null && vision != null) {
-            VisionFilter.View view = visionView(state, watchTeamId, coordinator.allLit());
-            visible = view.state();
-            lit = view.lit();
-            hidden.addAll(view.hiddenIds());
-            dimResources = view.dimResourceIds();
-        }
-        if (watchTeamId != null) {
-            String viewerFaction = factionOf(state, watchTeamId);
-            state.buildings().stream()
-                    .filter(building -> building.type() == BuildingType.MINE
-                            && !factionOf(state, building.teamId()).equals(viewerFaction))
-                    .forEach(mine -> hidden.add(mine.id()));
-        }
-        // The tutorial keeps what lies outside its open area off the player's screen.
-        Set<String> closed = tutorial(state.matchId()).map(director -> director.closedIds(state)).orElse(Set.of());
-        hidden.addAll(closed);
+        SharedView view = sharedView(state, watchTeamId, coordinator);
+        Set<String> hidden = view.hiddenIds();
         java.util.function.Predicate<GameEvent> shown = event -> !hidden.contains(event.unitId())
                 && (event.targetId() == null || !hidden.contains(event.targetId()));
         List<GameEvent> visibleEvents = events.stream().filter(shown).toList();
-        ObjectNode payload = objectMapper.valueToTree(StateUpdatedMessage.from(
-                viewerTeamId, visible, visibleEvents, queues, ownRejections, coordinator.speed(),
+        ObjectNode payload = objectMapper.valueToTree(new StateUpdatedMessage(
+                "STATE_UPDATED", SCHEMA_VERSION, state.matchId(), state.revision(), state.eventSequence(),
+                viewerTeamId, null, visibleEvents, queues, ownRejections, coordinator.speed(),
                 coordinator.maxUnitsPerTeam(), coordinator.moveTicks(), vision, coordinator.costs(),
                 tutorial(state.matchId()).map(TutorialDirector::view).orElse(null)
         ));
-        // The server alone needs the recent command ids; an empty list keeps older clients able to read the state.
-        if (payload.path("state") instanceof ObjectNode stateNode) {
-            stateNode.putArray("processedCommandIds");
-        }
+        // Everything inside is shared with the other viewers: replace it, never change it.
+        ObjectNode stateNode = objectMapper.createObjectNode().setAll(view.state());
+        payload.set("state", stateNode);
         // Terrain is large on big maps and rarely changes: it goes out once per connection and again only when it
         // changes, such as when a tutorial step opens more of the map. A state without it keeps the last one.
-        if (session.getAttributes().get(SENT_TERRAIN_ATTRIBUTE) == state.terrain()
-                && payload.path("state") instanceof ObjectNode stateNode) {
+        if (session.getAttributes().get(SENT_TERRAIN_ATTRIBUTE) == state.terrain()) {
             stateNode.remove("terrain");
         }
         session.getAttributes().put(SENT_TERRAIN_ATTRIBUTE, state.terrain());
@@ -609,39 +590,99 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
         if (viewerTeamId == null && watchTeamId != null) {
             payload.put("watchTeamId", watchTeamId);
         }
-        if (lit != null) {
-            hideUnseenMines((ObjectNode) payload.path("state"),
-                    coordinator.see(factionOf(state, watchTeamId), lit), state.mapWidth());
-            // The page cannot work the light out itself: buildings the player has not seen also block it.
-            payload.set("lit", objectMapper.valueToTree(VisionFilter.runs(lit)));
+        if (view.lit() != null) {
+            payload.set("lit", view.lit());
         }
-        if (!hidden.isEmpty() && payload.path("state").path("buildings") instanceof com.fasterxml.jackson.databind.node.ArrayNode buildings) {
-            for (int index = buildings.size() - 1; index >= 0; index--) {
-                if (hidden.contains(buildings.get(index).path("id").asText())) {
-                    buildings.remove(index);
-                }
-            }
+        com.fasterxml.jackson.databind.node.ArrayNode teams = objectMapper.createArrayNode();
+        for (JsonNode team : view.state().path("teams")) {
+            teams.add(team.path("id").asText().equals(viewerTeamId) ? team
+                    : ((ObjectNode) team).deepCopy().remove(List.of("wood", "meat", "sulfur")));
         }
-        for (String list : List.of("units", "headquarters", "resourceNodes")) {
-            if (!closed.isEmpty() && payload.path("state").path(list) instanceof com.fasterxml.jackson.databind.node.ArrayNode items) {
-                for (int index = items.size() - 1; index >= 0; index--) {
-                    if (closed.contains(items.get(index).path("id").asText())) {
-                        items.remove(index);
-                    }
-                }
-            }
-        }
-        for (JsonNode node : payload.path("state").path("resourceNodes")) {
-            if (node instanceof ObjectNode resource && dimResources.contains(resource.path("id").asText())) {
-                resource.remove("amount");
-            }
-        }
-        for (JsonNode team : payload.path("state").path("teams")) {
-            if (team instanceof ObjectNode node && !node.path("id").asText().equals(viewerTeamId)) {
-                node.remove(List.of("wood", "meat", "sulfur"));
-            }
-        }
+        stateNode.set("teams", teams);
         outbox(session).addState(payload);
+    }
+
+    /** What the faction of watchTeamId sees, or everything when it is null. */
+    private SharedView sharedView(MatchState state, String watchTeamId, MatchCoordinator coordinator) {
+        // A tutorial has one viewer, and its open area can change without a new state.
+        if (tutorial(state.matchId()).isPresent()) {
+            return createView(state, watchTeamId, coordinator);
+        }
+        forgetOldViews(state, coordinator.allLit());
+        return sharedViews.computeIfAbsent(
+                watchTeamId == null ? Set.of() : VisionFilter.factionTeams(state, watchTeamId),
+                faction -> createView(state, watchTeamId, coordinator));
+    }
+
+    private VisionFilter.View visionView(MatchState state, String viewerTeamId, boolean allLit) {
+        forgetOldViews(state, allLit);
+        return visionViews.computeIfAbsent(VisionFilter.factionTeams(state, viewerTeamId),
+                faction -> VisionFilter.apply(state, viewerTeamId, vision, allLit));
+    }
+
+    private void forgetOldViews(MatchState state, boolean allLit) {
+        if (state != sharedState || allLit != sharedAllLit) {
+            sharedState = state;
+            sharedAllLit = allLit;
+            visionViews.clear();
+            sharedViews.clear();
+        }
+    }
+
+    private SharedView createView(MatchState state, String watchTeamId, MatchCoordinator coordinator) {
+        Set<String> hidden = new java.util.HashSet<>();
+        Set<String> dimResources = Set.of();
+        MatchState visible = state;
+        boolean[][] lit = null;
+        if (watchTeamId != null && vision != null) {
+            VisionFilter.View view = visionView(state, watchTeamId, coordinator.allLit());
+            visible = view.state();
+            lit = view.lit();
+            hidden.addAll(view.hiddenIds());
+            dimResources = view.dimResourceIds();
+        }
+        if (watchTeamId != null) {
+            String viewerFaction = factionOf(state, watchTeamId);
+            state.buildings().stream()
+                    .filter(building -> building.type() == BuildingType.MINE
+                            && !factionOf(state, building.teamId()).equals(viewerFaction))
+                    .forEach(mine -> hidden.add(mine.id()));
+        }
+        // The tutorial keeps what lies outside its open area off the player's screen.
+        Set<String> closed = tutorial(state.matchId()).map(director -> director.closedIds(state)).orElse(Set.of());
+        hidden.addAll(closed);
+        ObjectNode node = objectMapper.valueToTree(visible);
+        // The server alone needs the recent command ids; an empty list keeps older clients able to read the state.
+        node.putArray("processedCommandIds");
+        if (lit != null) {
+            hideUnseenMines(node, coordinator.see(factionOf(state, watchTeamId), lit), state.mapWidth());
+        }
+        removeItems(node, "buildings", hidden);
+        for (String list : List.of("units", "headquarters", "resourceNodes")) {
+            removeItems(node, list, closed);
+        }
+        for (JsonNode resource : node.path("resourceNodes")) {
+            if (dimResources.contains(resource.path("id").asText())) {
+                ((ObjectNode) resource).remove("amount");
+            }
+        }
+        // The page cannot work the light out itself: buildings the player has not seen also block it.
+        return new SharedView(hidden, node, lit == null ? null : objectMapper.valueToTree(VisionFilter.runs(lit)));
+    }
+
+    private static void removeItems(ObjectNode state, String list, Set<String> ids) {
+        if (ids.isEmpty() || !(state.path(list) instanceof com.fasterxml.jackson.databind.node.ArrayNode items)) {
+            return;
+        }
+        for (int index = items.size() - 1; index >= 0; index--) {
+            if (ids.contains(items.get(index).path("id").asText())) {
+                items.remove(index);
+            }
+        }
+    }
+
+    /** One faction's view, shared by its viewers; lit is null where nothing is dark. */
+    private record SharedView(Set<String> hiddenIds, ObjectNode state, JsonNode lit) {
     }
 
     /** The team whose light a player who has lost still sees by: their own while an ally fights on, else none. */
@@ -653,16 +694,6 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
         String faction = factionOf(state, lost);
         return state.headquarters().stream().anyMatch(hq -> hq.hp() > 0 && factionOf(state, hq.teamId()).equals(faction))
                 ? lost : null;
-    }
-
-    private VisionFilter.View visionView(MatchState state, String viewerTeamId, boolean allLit) {
-        if (state != visionState || allLit != visionAllLit) {
-            visionAllLit = allLit;
-            visionState = state;
-            visionViews.clear();
-        }
-        return visionViews.computeIfAbsent(VisionFilter.factionTeams(state, viewerTeamId),
-                faction -> VisionFilter.apply(state, viewerTeamId, vision, allLit));
     }
 
     private String factionOf(MatchState state, String teamId) {
@@ -683,7 +714,8 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
 
     private SessionOutbox outbox(WebSocketSession session) {
         return (SessionOutbox) session.getAttributes().computeIfAbsent(OUTBOX_ATTRIBUTE,
-                key -> new SessionOutbox(session, objectMapper, senders));
+                key -> new SessionOutbox(session, objectMapper, senders,
+                        session.getAttributes().containsKey(TokenHandshakeInterceptor.DELTA_ATTRIBUTE)));
     }
 
     private MatchCoordinator coordinator(WebSocketSession session) {

@@ -28,15 +28,20 @@ final class SessionOutbox {
     private final WebSocketSession session;
     private final ObjectMapper objectMapper;
     private final Executor executor;
+    /** Whether the client takes what changed since the last state instead of the whole state. */
+    private final boolean delta;
     private final Queue<Object> results = new ArrayDeque<>();
     private ObjectNode state;
+    /** The last state sent, kept for the next delta; only the sending task touches it. */
+    private ObjectNode sent;
     private boolean sending;
     private boolean closed;
 
-    SessionOutbox(WebSocketSession session, ObjectMapper objectMapper, Executor executor) {
+    SessionOutbox(WebSocketSession session, ObjectMapper objectMapper, Executor executor, boolean delta) {
         this.session = session;
         this.objectMapper = objectMapper;
         this.executor = executor;
+        this.delta = delta;
     }
 
     synchronized void addResult(Object result) {
@@ -95,7 +100,7 @@ final class SessionOutbox {
     private void sendAll() {
         try {
             for (Object next = take(); next != null; next = take()) {
-                session.sendMessage(new TextMessage(objectMapper.writeValueAsString(next)));
+                session.sendMessage(new TextMessage(objectMapper.writeValueAsString(toSend(next))));
             }
         } catch (IOException | RuntimeException exception) {
             synchronized (this) {
@@ -105,6 +110,15 @@ final class SessionOutbox {
             }
             close();
         }
+    }
+
+    private Object toSend(Object next) {
+        if (!delta || !(next instanceof ObjectNode nextState)) {
+            return next;
+        }
+        ObjectNode last = sent;
+        sent = nextState;
+        return last == null ? nextState : StateDelta.between(last, nextState);
     }
 
     private synchronized Object take() {

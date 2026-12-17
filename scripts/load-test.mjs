@@ -25,6 +25,8 @@ const { values: options } = parseArgs({
     every: { type: 'string', default: '8' },
     // Players who stop reading halfway, like a phone that lost its signal.
     slow: { type: 'string', default: '0' },
+    // Ask for whole states instead of what changed.
+    full: { type: 'boolean', default: false },
     'no-deflate': { type: 'boolean', default: false },
   },
 });
@@ -196,6 +198,8 @@ const runConnect = [];
 const problems = new Map();
 const problem = (text) => problems.set(text, (problems.get(text) ?? 0) + 1);
 let rejected = 0;
+/** The state Desktop last read; the page gets only what changed. */
+let wholeState = '';
 let sent = 0;
 
 /** One press of Chạy: Desktop opens its own connection, reads the state, sends a batch and closes. */
@@ -216,6 +220,7 @@ async function run(player) {
     const text = await Promise.race([state, sleep(15_000)]);
     if (!text) throw new Error('không nhận được trạng thái khi bấm Chạy');
     runConnect.push(now() - startedAt);
+    wholeState = text;
     const message = JSON.parse(text);
     const match = message.state;
     player.team ??= message.viewerTeamId;
@@ -323,8 +328,9 @@ async function main() {
   let drops = 0;
   let finished = false;
   let sample = '';
+  let lastUpdate = '';
   for (const player of players) {
-    player.socket = new Socket({ matchId: player.matchId, token: player.token }, (text, size) => {
+    player.socket = new Socket({ matchId: player.matchId, token: player.token, ...(options.full ? {} : { delta: '1' }) }, (text, size) => {
       const at = now();
       player.size += size;
       player.messages++;
@@ -335,7 +341,10 @@ async function main() {
         player.arrivals.set(revision, at);
       }
       player.last = text;
-      if (player === owner) sample = text;
+      if (player === owner) {
+        lastUpdate = text;
+        if (text.startsWith('{"type":"STATE_UPDATED"')) sample = text;
+      }
       for (const [batchId, sentAt] of player.waiting) {
         if (text.includes(batchId)) {
           runVisible.push(at - sentAt);
@@ -398,7 +407,7 @@ async function main() {
     if (!alive) throw new Error('không ai nhận được trạng thái');
     sample = alive.last;
   }
-  const state = JSON.parse(sample).state;
+  const state = JSON.parse(wholeState || sample).state;
   console.log(`\nSau ${elapsed.toFixed(0)} giây: ${state.units.length} quân người đầu tiên thấy, ${sent} lệnh đã gửi, ${rejected} lệnh bị từ chối khi nhận, ${drops} lần rớt kết nối`);
   console.log(`Khoảng cách giữa hai lần bản đồ đổi: ${summary(gaps)}`);
   console.log(`Người cuối nhận chậm hơn người đầu:  ${summary(spreads)}`);
@@ -408,8 +417,8 @@ async function main() {
   console.log(`Tải về mỗi người: giữa ${percentile(rates, 0.5).toFixed(0)}, nhiều nhất ${Math.max(...rates).toFixed(0)} KB/giây; ${(percentile(messages, 0.5) / elapsed).toFixed(1)} bản tin/giây`);
   console.log(`Server gửi ra:    ${(wire / elapsed * 8 / 1e6).toFixed(1)} Mbps trên dây, ${(plain / elapsed * 8 / 1e6).toFixed(1)} Mbps trước khi nén; mỗi bản tin ${(plain / messages.reduce((a, b) => a + b, 0) / 1024).toFixed(1)} KB trước khi nén`);
   console.log(`Máy giả lập trễ:  p99 ${(delay.percentile(99) / 1e6).toFixed(0)} ms (lớn thì số đo trên kém tin cậy)`);
-  const parsed = JSON.parse(sample);
-  const parts = [...Object.entries(parsed).filter(([key]) => key !== 'state'), ...Object.entries(parsed.state).map(([key, value]) => [`state.${key}`, value])]
+  const parsed = JSON.parse(lastUpdate || sample);
+  const parts = [...Object.entries(parsed).filter(([key]) => key !== 'state'), ...Object.entries({ ...parsed.state, ...parsed.state?.set, ...parsed.state?.lists, set: null, lists: null }).map(([key, value]) => [`state.${key}`, value])]
     .map(([key, value]) => [key, JSON.stringify(value ?? null).length]).sort((a, b) => b[1] - a[1]).slice(0, 7);
   console.log(`Phần nặng nhất của một bản tin: ${parts.map(([key, size]) => `${key} ${(size / 1024).toFixed(1)} KB`).join(', ')}`);
   problems.forEach((count, text) => console.log(`✗ ${count} lần: ${text}`));

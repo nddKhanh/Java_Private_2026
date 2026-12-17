@@ -42,37 +42,4 @@ public record StateUpdatedMessage(
         rejections = List.copyOf(rejections);
         moveTicks = Map.copyOf(moveTicks);
     }
-
-    public static StateUpdatedMessage from(
-            String viewerTeamId,
-            MatchState state,
-            List<GameEvent> events,
-            Map<String, List<QueuedCommandView>> queues,
-            List<RejectionMessage> rejections,
-            int speed,
-            int maxUnitsPerTeam,
-            Map<String, Integer> moveTicks,
-            GameProfileProperties.Vision vision,
-            Map<String, com.antcolonywars.core.Cost> costs,
-            TutorialDirector.View tutorial
-    ) {
-        return new StateUpdatedMessage(
-                "STATE_UPDATED",
-                GameWebSocketHandler.SCHEMA_VERSION,
-                state.matchId(),
-                state.revision(),
-                state.eventSequence(),
-                viewerTeamId,
-                state,
-                events,
-                queues,
-                rejections,
-                speed,
-                maxUnitsPerTeam,
-                moveTicks,
-                vision,
-                costs,
-                tutorial
-        );
-    }
 }
