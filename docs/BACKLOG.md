@@ -5,14 +5,17 @@ Mục nào xong thì xóa hẳn khỏi file, không ghi lại diễn biến.
 
 ## A. Đúng đắn khi chơi thật
 
-### P1-02. Khóa WebSocket toàn server — chỉ cần khi đông người chơi
+### P1-02. Khóa WebSocket toàn server — chỉ cần khi nhiều trận lớn cùng lúc
 
-- **Hiện trạng:** `handleTextMessage()` vẫn `synchronized` trên một handler chung cho mọi trận; broadcast gửi tuần tự tới từng socket.
-- **Hậu quả:** một trận bận hoặc viewer chậm làm tăng độ trễ của trận khác.
-  Với khoảng 30 người chơi, chưa cần xử lý.
-- **Sửa:** tuần tự hóa theo trận thay vì khóa toàn server; giới hạn hoặc đệm gửi tới viewer chậm.
-- **Test:** hai trận gửi đồng thời không chặn nhau; load test nhiều kết nối.
+- **Hiện trạng:** `handleTextMessage()` và broadcast vẫn `synchronized` trên một handler chung cho mọi trận; phần ghi ra mạng đã nằm ngoài khóa.
+- **Hậu quả:** một trận bận có thể làm tăng độ trễ của trận khác; hai trận 25 người trên máy phát triển chưa thấy chậm.
+- **Sửa:** tuần tự hóa theo trận thay vì khóa toàn server.
+- **Test:** chạy `scripts/load-test.mjs` cho hai trận cùng lúc và so độ trễ với một trận.
 - **File:** `game-server/.../GameWebSocketHandler.java`, `MatchCoordinator.java`.
+
+### P1-03. Đo tiếp với người chơi giả lập
+
+Các việc chưa đo nằm ở mục "Chưa đo" trong [`LOAD-TEST.md`](LOAD-TEST.md).
 
 ## B. Đồ họa và trải nghiệm (B-06)
 
@@ -46,8 +49,7 @@ Bản online chạy ở https://ant-colony-wars.duckdns.org; mục C áp dụng 
 2. **CI trên Linux:** chưa chạy lần nào; test Desktop có thể lệ thuộc đường dẫn Windows.
 3. **Thử nút Chạy trên tên miền thật:** trình duyệt có thể hỏi quyền hoặc chặn trang gọi Desktop ở `127.0.0.1`.
 4. **Mật khẩu:** `AccountService.validatePassword()` chấp nhận 1 ký tự; nâng tối thiểu lên 8.
-5. **Màn hướng dẫn:** cả server giữ tối đa 20 màn, người thứ 21 làm mất màn cũ nhất; nâng lên 200.
-6. **Tài liệu:** thêm mục "Chơi qua Internet" vào `GUIDE.md` cho người mở server và người chơi, viết sau khi đã thử trên tên miền thật.
+5. **Tài liệu:** thêm mục "Chơi qua Internet" vào `GUIDE.md` cho người mở server và người chơi, viết sau khi đã thử trên tên miền thật.
 
 ## Không làm
 

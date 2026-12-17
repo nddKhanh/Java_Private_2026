@@ -319,7 +319,7 @@ Không dùng các token này cho môi trường public hoặc production.
 - Account, lobby membership, session, snapshot và event history được lưu bằng H2/Flyway; file database mặc định nằm trong `game-server/data/`.
 - Hai match được route độc lập theo `matchId`; reconnect nhận snapshot authoritative mới nhất.
 - Chưa có danh sách phòng công khai, matchmaking tự động, email verification, quên mật khẩu, backup hoặc database production.
-- Chưa có load test quy mô lớn hoặc kiểm thử trực quan projectile trên nhiều trình duyệt.
+- Đã giả lập tới 50 người chơi, xem `LOAD-TEST.md`; chưa có kiểm thử trực quan projectile trên nhiều trình duyệt.
 - Desktop chỉ biên dịch và chạy source trên máy local; source/class không được gửi lên server.
 - JVM con có heap 64 MB, timeout 30 giây và output giới hạn 64 KiB mỗi stream.
 - Các giới hạn process không phải sandbox an toàn cho code không tin cậy.
@@ -347,3 +347,4 @@ Không dùng các token này cho môi trường public hoặc production.
 - `CHANGELOG.md`: thay đổi đã hoàn thành.
 - `PROGRESS.md`: tiến độ và bằng chứng.
 - `BACKLOG.md`: việc còn mở và quyết định chờ chốt.
+- `LOAD-TEST.md`: cách giả lập nhiều người chơi và kết quả đo.

@@ -42,7 +42,7 @@ public class BotMatchService {
     /** Maps for each number of teams from three on. */
     private static final int TEAM_MAPS = 2;
     /** Matches kept at once; the oldest is dropped beyond this. */
-    private static final int MAX_MATCHES = 20;
+    private static final int MAX_MATCHES = 200;
 
     private final MatchRegistry matchRegistry;
     private final MapScriptParser mapScriptParser;

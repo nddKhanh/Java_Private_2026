@@ -21,7 +21,7 @@ import java.util.Optional;
 public class TutorialService {
     public static final String MATCH_PREFIX = "tutorial-";
     /** Tutorials kept at once; the oldest is dropped beyond this. */
-    private static final int MAX_TUTORIALS = 20;
+    private static final int MAX_TUTORIALS = 200;
 
     private final MatchRegistry matchRegistry;
     private final TutorialScenario scenario;

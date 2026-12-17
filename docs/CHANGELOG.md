@@ -3,6 +3,26 @@
 Ghi các thay đổi đã hoàn thành theo kết quả cuối cùng.
 Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay đổi.
 
+## 2026-12-17 — Chơi đông người
+
+### Added
+
+- `scripts/load-test.mjs` giả lập tới 50 người trong một trận hoặc mỗi người một màn riêng; cách chạy và kết quả ở `LOAD-TEST.md`.
+
+### Changed
+
+- Server gửi trạng thái cho từng người qua hàng đợi riêng; người mạng chậm nhận bản gộp mới nhất và không làm chậm người khác.
+- Giới hạn mỗi địa chỉ: 120 lần đăng nhập và 120 lần vào phòng mỗi phút, 200 tài khoản mới mỗi giờ, 200 màn hướng dẫn và 200 trận với bot mỗi 10 phút.
+- Server giữ cùng lúc 200 màn hướng dẫn và 200 trận một mình với bot.
+
+### Fixed
+
+- Giới hạn số lần gọi tính theo địa chỉ thật của người chơi sau Caddy.
+
+### Removed
+
+- Danh sách mã lệnh đã xử lý trong trạng thái gửi cho người chơi.
+
 ## 2026-12-16 — Chạy game bằng một lệnh
 
 ### Added
