@@ -1,6 +1,5 @@
-# Bài kiểm tra: Đặt vé xem phim
+# Bài đánh giá năng lực: Đặt vé xem phim
 
-- **Thời gian:** 60 phút
 - **Phạm vi:** kiến thức từ buổi 1 đến buổi 9
 - **Được dùng:** giáo án và code cũ của chính bạn, kể cả `pom.xml` và phần kết nối database
 - **Không được dùng:** công cụ AI, trao đổi với bạn khác
@@ -110,7 +109,7 @@ Phần này không bắt buộc. Thêm chức năng xuất danh sách vé và t�
 
 ## Nộp bài
 
-Đưa lên một repository GitHub và gửi đường dẫn trước khi hết giờ. Repository gồm:
+Đưa lên một repository GitHub và gửi đường dẫn vào phần bình luận của bài đăng. Repository gồm:
 
 - Source code.
 - Câu lệnh SQL tạo bảng.
