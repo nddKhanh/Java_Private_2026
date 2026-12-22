@@ -140,6 +140,32 @@ function plainRoot() {
   throw new PlayError('✗ Java không chạy được trong thư mục có dấu tiếng Việt.\n  Chuyển thư mục game sang chỗ khác, ví dụ C:\\ant-colony-wars, rồi chạy lại.');
 }
 
+/** Warns about a game folder that OneDrive syncs, or files of the game that were deleted, for example by an antivirus. */
+function checkFolder() {
+  const synced = [process.env.OneDrive, process.env.OneDriveConsumer, process.env.OneDriveCommercial]
+    .filter(Boolean).some((folder) => realRoot.toLowerCase().startsWith(path.resolve(folder).toLowerCase() + path.sep));
+  if (windows && synced) {
+    console.log('⚠ Thư mục game nằm trong OneDrive: khi đồng bộ, OneDrive có thể khóa hoặc tạm xóa tệp làm game lỗi.');
+    console.log('  Nên chuyển thư mục game ra ngoài, ví dụ C:\\ant-colony-wars.');
+  }
+  if (!fs.existsSync(path.join(realRoot, '.git'))) return;
+  const result = spawnSync('git', ['-c', 'core.quotepath=false', 'ls-files', '--deleted'], { cwd: realRoot, encoding: 'utf8' });
+  const deleted = result.status === 0 ? result.stdout.split('\n').filter(Boolean) : [];
+  if (!deleted.length) return;
+  console.log(`⚠ ${deleted.length} tệp của game đã bị xóa, ví dụ ${deleted.slice(0, 3).join(', ')}.`);
+  console.log('  Nếu không phải bạn xóa, khôi phục tệp trong phần mềm diệt virus hoặc chạy "git checkout -- ." trong thư mục game.');
+}
+
+/** IPv4 addresses of this machine that other machines on the same Wi-Fi can open, without virtual adapters. */
+function lanAddresses() {
+  return Object.entries(os.networkInterfaces())
+    .filter(([name]) => !/virtual|vmware|vethernet|wsl|hyper-v|docker|br-|veth|tailscale|zerotier/i.test(name))
+    .flatMap(([, addresses]) => addresses ?? [])
+    .filter((address) => address.family === 'IPv4' && !address.internal
+      && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(address.address))
+    .map((address) => address.address);
+}
+
 // ---------------------------------------------------------------- JDK
 
 /** Version of a usable 64-bit JDK, or 0. Spring Boot 3.5 supports Java up to 25. */
@@ -530,6 +556,7 @@ async function main() {
   try {
     stamps = JSON.parse(fs.readFileSync(stampFile, 'utf8'));
   } catch { /* First run. */ }
+  checkFolder();
 
   const root = plainRoot();
   const javaHome = await findJdk(root);
@@ -577,6 +604,11 @@ async function main() {
   }
   console.log(`\n=== Game đã sẵn sàng: ${url} ===`);
   if (online) console.log(`Chơi online: ${online}`);
+  const lan = lanAddresses().map((address) => `http://${address}:${port}/`);
+  if (lan.length) {
+    console.log(`Máy khác cùng Wi-Fi mở: ${lan.join(' hoặc ')}`);
+    if (windows) console.log('  Không vào được thì cho phép Java qua Windows Firewall trên máy này.');
+  }
   console.log('Viết code trong Main.java, lưu (Ctrl+S), rồi bấm ▶ Chạy trên trang game.');
   const running = [['Server game', server], ['Desktop', desktop]].filter(([, child]) => child);
   if (!running.length) {

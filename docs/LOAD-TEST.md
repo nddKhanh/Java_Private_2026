@@ -74,6 +74,13 @@ Cùng 30 người nhưng nhận trạng thái đầy đủ (`--full`): 3,9 Mbps,
 Không ai bị rớt kết nối, trừ người cố ý ngừng nhận.
 Các lần đo chạy nối tiếp trên cùng một server nên RAM cộng dồn.
 
+### Trận dài
+
+30 người chung một trận trong 30 phút, `--units 25`, tốc độ 4, đo ngày 2026-12-22 với bản `c442ca7`.
+Cả trận có 334.047 lệnh được gửi, không lệnh nào bị từ chối khi nhận và không ai rớt kết nối; cuối trận còn 150 quân.
+RAM của server thử lên 825 MB sau 3 phút đầu rồi đứng ở 832–839 MB tới hết trận, không tăng dần.
+CPU của server thử khoảng 16–21% một nhân trong suốt trận.
+
 ### Qua tên miền thật
 
 50 người, mỗi người một màn riêng, 30 giây, qua Caddy và HTTPS vào server thật.
@@ -130,7 +137,7 @@ Người giả ở màn hướng dẫn không làm theo các bước, nên chưa
 ## Chưa đo
 
 1. Trận chung nhiều người qua Caddy và HTTPS, vì cần tạo tài khoản trên server thật.
-2. Trận dài hàng giờ: RAM có tăng dần không, kích thước bản tin cuối trận, và CPU của `t3.small` khi hết lượng dùng tích lũy.
+2. Trận dài hàng giờ: kích thước bản tin cuối trận, và CPU của `t3.small` khi hết lượng dùng tích lũy.
 3. Độ mượt khi vẽ trên trình duyệt thật.
 4. Mạng trễ và mất gói như Wi-Fi lớp học, và người rớt mạng nối lại giữa trận.
 5. 50 người làm theo các bước của màn hướng dẫn.

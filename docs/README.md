@@ -120,6 +120,8 @@ bash start.sh
 Server phát luôn trang đã build trên cổng 8080, hoặc cổng trống kế tiếp khi 8080 bận.
 `mvnw.cmd` và `mvnw` tải Maven vào `.mvn/` bằng `curl` và `tar`.
 Trên Windows, thư mục game có dấu tiếng Việt hoặc ký tự đặc biệt thì được gắn thành ổ ảo bằng `subst` trong lúc chạy.
+Khi bắt đầu, `play.mjs` cảnh báo nếu thư mục game nằm trong OneDrive hoặc có tệp của repo đã bị xóa.
+Khi sẵn sàng, nó in địa chỉ IPv4 trong mạng LAN để máy khác cùng Wi-Fi mở.
 Log nằm ở `.tools/logs/`.
 
 | Tùy chọn | Tác dụng |

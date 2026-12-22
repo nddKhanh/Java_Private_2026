@@ -3,6 +3,13 @@
 Ghi các thay đổi đã hoàn thành theo kết quả cuối cùng.
 Mỗi mục chỉ nên có một câu ngắn và bỏ qua nhóm không có thay đổi.
 
+## 2026-12-22 — Chơi ổn định trên nhiều máy
+
+### Added
+
+- `start.bat` và `start.sh` in địa chỉ LAN để máy khác cùng Wi-Fi mở, và cảnh báo thư mục game trong OneDrive hoặc có tệp bị xóa.
+- `GUIDE.md` có mục chuyển sang một laptop làm máy chủ khi bản online gặp sự cố.
+
 ## 2026-12-17 — Chơi đông người
 
 ### Added

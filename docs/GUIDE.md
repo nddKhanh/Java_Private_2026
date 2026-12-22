@@ -81,12 +81,12 @@ Account, lobby và trận đang chơi được lưu lại cho lần chạy sau; 
 ### Chơi cùng Wi-Fi trong mạng LAN
 
 Một máy làm máy chủ và chạy `start.bat`.
-Tìm địa chỉ IPv4 của máy đó bằng `ipconfig`, ví dụ `192.168.1.23`.
+Khi game sẵn sàng, cửa sổ đó in dòng `Máy khác cùng Wi-Fi mở: http://192.168.1.23:8080/`.
 
 > [!WARNING]
-> Mở cổng TCP `8080` trên Windows Firewall nếu máy khác không truy cập được.
+> Nếu Windows hỏi có cho Java dùng mạng không, bấm cho phép; nếu máy khác vẫn không truy cập được, mở cổng TCP `8080` trên Windows Firewall.
 
-Người chơi khác cùng Wi-Fi mở `http://192.168.1.23:8080/` bằng địa chỉ IPv4 vừa tìm.
+Người chơi khác cùng Wi-Fi mở địa chỉ vừa in.
 Viewer tự nối API và WebSocket về đúng máy đang phát trang, nên không cần sửa mã nguồn hay đặt `localhost` thủ công.
 LAN nhanh hơn đường Internet vì dữ liệu đi thẳng trong mạng nội bộ.
 
@@ -94,6 +94,12 @@ Người chơi khác cũng chạy `start.bat` trên máy của mình để có D
 
 > [!NOTE]
 > Desktop chỉ nghe tại `127.0.0.1:17321`, nên mở trang trận đấu trên chính máy chạy Desktop thì mới bấm **Chạy** được.
+
+### Khi bản online gặp sự cố
+
+Cả lớp chuyển sang chơi cùng Wi-Fi như trên, với một laptop làm máy chủ.
+Mọi người đăng ký lại tài khoản trên trang của laptop, vì tài khoản của bản online không đi theo.
+Nếu mạng của phòng chặn các máy nhìn thấy nhau, laptop phát Wi-Fi riêng cho cả lớp.
 
 ### Viết bot trong IntelliJ
 

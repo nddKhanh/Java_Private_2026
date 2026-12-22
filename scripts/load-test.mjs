@@ -46,7 +46,7 @@ function percentile(list, share) {
   return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))];
 }
 const summary = (list, unit = 'ms') => (list.length
-  ? `giữa ${percentile(list, 0.5).toFixed(0)}, p95 ${percentile(list, 0.95).toFixed(0)}, lớn nhất ${Math.max(...list).toFixed(0)} ${unit} (${list.length} mẫu)`
+  ? `giữa ${percentile(list, 0.5).toFixed(0)}, p95 ${percentile(list, 0.95).toFixed(0)}, lớn nhất ${percentile(list, 1).toFixed(0)} ${unit} (${list.length} mẫu)`
   : 'không có mẫu');
 
 async function api(path, body, token) {
